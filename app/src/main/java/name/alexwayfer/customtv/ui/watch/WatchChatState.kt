@@ -1,5 +1,7 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardRequest
+
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable

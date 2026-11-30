@@ -1,6 +1,8 @@
 package name.alexwayfer.customtv.player
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -242,6 +244,7 @@ private fun PlayerHostEffects(
     }
     val appSettings by AppSettingsStore.restored.collectAsStateWithLifecycle()
     val screenUnlocked by rememberScreenUnlocked(lifecycleState)
+    OfflinePlayerLifecycleEffects(host, inPictureInPicture, screenUnlocked)
     val soundOnly = playerAudioOnly(
         // Not RESUMED: entering or leaving picture-in-picture pauses first and reports the mode after, which would
         // switch to sound only and back on the way. A visible activity stays STARTED.
@@ -265,6 +268,31 @@ private fun PlayerHostEffects(
     DisposableEffect(host, fullscreenQuality) {
         host?.quality?.setFullscreen(fullscreenQuality)
         onDispose { }
+    }
+}
+
+@Composable
+private fun OfflinePlayerLifecycleEffects(
+    host: TwitchWebViewHost?,
+    inPictureInPicture: Boolean,
+    screenUnlocked: Boolean,
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(host, lifecycleOwner, inPictureInPicture, screenUnlocked) {
+        val lifecycle = lifecycleOwner.lifecycle
+        val updateOfflineBackground = {
+            host?.offlinePage?.updateBackground(
+                offlinePlayerInBackground(
+                    started = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
+                    inPictureInPicture = inPictureInPicture,
+                    screenUnlocked = screenUnlocked,
+                ),
+            )
+        }
+        val observer = LifecycleEventObserver { _, _ -> updateOfflineBackground() }
+        lifecycle.addObserver(observer)
+        updateOfflineBackground()
+        onDispose { lifecycle.removeObserver(observer) }
     }
 }
 
@@ -340,7 +368,8 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
     private var loadedTarget: TwitchPlaybackTarget? = null
     private var surfaceRevealed = false
     private var released = false
-    private val offlinePage: OfflinePlayerPage = OfflinePlayerPage(
+    val offlinePage: OfflinePlayerPage = OfflinePlayerPage(
+        isReleased = { released },
         unload = {
             AppLog.i(PLAYER_LOG_TAG, "Unloading offline player in the background")
             recovery.resetAutomaticReloads()
@@ -387,7 +416,6 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
         webView,
         scripts,
         isReleased = { released || offlinePage.suspended },
-        onBackgroundChanged = { if (!released) offlinePage.update(it, StreamPlayback.channelOffline) },
     )
     private var soundOnly = false
     val smoothSound = PlayerSmoothSound(webView, scripts, isReleased = { released })
@@ -498,6 +526,7 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
                     onHoverAreaMissing = {
                         AppLog.w(PLAYER_LOG_TAG, "Recording controls cannot hide: the player's hover area is missing")
                     },
+                    onCopyText = { text -> if (!released) copyToClipboard(appContext, text) },
                 ),
             ),
             "CustomTvControls",
@@ -767,4 +796,10 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
         const val PLAY_STATE_REPEAT_MS = 200L
         const val PLAY_LATE_REPEAT_MS = 700L
     }
+}
+
+private fun copyToClipboard(context: Context, text: String) {
+    if (text.isBlank()) return
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText(null, text))
 }

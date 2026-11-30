@@ -28,6 +28,28 @@ import name.alexwayfer.customtv.links.openOutsideApp
 import name.alexwayfer.customtv.ui.GestureHintReporter
 import name.alexwayfer.customtv.ui.LocalGestureHints
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
+import name.alexwayfer.customtv.ui.watch.chatter.LocalChatterLabels
+import name.alexwayfer.customtv.ui.watch.composer.ChatCompose
+import name.alexwayfer.customtv.ui.watch.composer.ChatInputBar
+import name.alexwayfer.customtv.ui.watch.composer.ChatInputBarLook
+import name.alexwayfer.customtv.ui.watch.composer.ChatInputChannel
+import name.alexwayfer.customtv.ui.watch.composer.ChatInputEmotes
+import name.alexwayfer.customtv.ui.watch.composer.ChatInputUser
+import name.alexwayfer.customtv.ui.watch.composer.ChatMenu
+import name.alexwayfer.customtv.ui.watch.composer.ChatModeControl
+import name.alexwayfer.customtv.ui.watch.composer.ChatRecapSource
+import name.alexwayfer.customtv.ui.watch.composer.StreamHideToggle
+import name.alexwayfer.customtv.ui.watch.composer.chatFollowsAfterSend
+import name.alexwayfer.customtv.ui.watch.composer.foldedAway
+import name.alexwayfer.customtv.ui.watch.composer.rememberSentHistory
+import name.alexwayfer.customtv.ui.watch.drops.LocalChatDropsNotices
+import name.alexwayfer.customtv.ui.watch.notices.ChatNotices
+import name.alexwayfer.customtv.ui.watch.notices.rememberShoutoutFollow
+import name.alexwayfer.customtv.ui.watch.player.MinimizablePlayerLayout
+import name.alexwayfer.customtv.ui.watch.player.chatInputBarFolded
+import name.alexwayfer.customtv.ui.watch.polls.PollCreateSheetHost
+import name.alexwayfer.customtv.ui.watch.polls.rememberPollCommand
+import name.alexwayfer.customtv.ui.watch.predictions.rememberPredictionCommand
 
 /** The live chat with its notices over it and the reply thread under it. */
 @Composable
@@ -38,6 +60,7 @@ internal fun ColumnScope.WatchChatPane(scene: WatchScene, layout: MinimizablePla
         shown = !scene.placement.minimized && !scene.placement.inPictureInPicture,
     )
     ChannelPanelsPreloadEffect(channelId = scene.profile.id)
+    PollCreateSheetHost(scene.profile.id, scene.profile.channelPointsIconUrl)
     ProvideSharedChatSources(
         channelId = scene.profile.id,
         collaboration = scene.collaboration,
@@ -259,6 +282,7 @@ private fun watchCompose(scene: WatchScene): ChatCompose {
         },
         onOpenChatterCard = scene::openChatterCard,
         onOpenPrediction = rememberPredictionCommand(scene.profile.id),
+        onOpenPoll = rememberPollCommand(scene.profile.id),
         imageRetention = settings.chatImageRetention,
     )
 }

@@ -1,5 +1,8 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.composer.historyAppearance
+import name.alexwayfer.customtv.ui.watch.highlights.TemporaryHighlightPins
+
 import android.app.Application
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState

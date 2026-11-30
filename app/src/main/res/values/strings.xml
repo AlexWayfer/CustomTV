@@ -46,7 +46,7 @@
     <string name="channel_not_found">This channel doesn’t exist</string>
     <string name="channel_lookup_failed">Couldn’t check this channel. Try again</string>
     <string name="remove_recent">Remove from recent</string>
-    <string name="chat_input_hint">Send a message</string>
+    <string name="chat_input_hint">Write a message</string>
     <string name="chat_input_logged_out">Log in to chat</string>
     <string name="chat_rules_title">Chat rules</string>
     <string name="view_chat_rules">View chat rules</string>
@@ -78,6 +78,7 @@
     <string name="chat_command_user_argument">[username]</string>
     <string name="chat_command_user_description">Display profile information about a user on this channel</string>
     <string name="chat_command_prediction_description">Show or start a prediction</string>
+    <string name="chat_command_poll_description">Open a setup menu to create a poll</string>
     <string name="chat_command_slow_argument">[seconds]</string>
     <string name="chat_command_slow_description">Limit how often users may send messages</string>
     <string name="chat_command_slow_off_description">Turn off slow mode</string>
@@ -517,6 +518,10 @@
     <string name="settings_section_updates">Updates</string>
     <string name="app_update_open_group">Open group</string>
     <string name="settings_section_premium">Premium</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="amoled_black_theme">AMOLED black theme</string>
+    <string name="amoled_black_theme_hint">Pure black background for OLED screens</string>
+    <string name="settings_search_appearance_keywords">oled dark</string>
     <string name="settings_section_language">Language</string>
     <string name="settings_section_app_links">Opening links</string>
     <string name="app_links_setting">Open Twitch links in the app</string>

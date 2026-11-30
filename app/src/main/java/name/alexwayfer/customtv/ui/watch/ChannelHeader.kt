@@ -1,5 +1,13 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.player.HEADER_SIZE_MS
+import name.alexwayfer.customtv.ui.watch.player.HeaderEmphasizedAccelerate
+import name.alexwayfer.customtv.ui.watch.player.HeaderEmphasizedDecelerate
+import name.alexwayfer.customtv.ui.watch.player.HeaderFadeIn
+import name.alexwayfer.customtv.ui.watch.player.HeaderFadeOut
+import name.alexwayfer.customtv.ui.watch.player.HeaderPanelEasing
+import name.alexwayfer.customtv.ui.watch.player.StreamLiveMeta
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -49,7 +57,7 @@ import name.alexwayfer.customtv.ui.components.StreamTagPill
 import name.alexwayfer.customtv.ui.components.collapsibleTextMaxLines
 import name.alexwayfer.customtv.ui.components.revealLines
 import name.alexwayfer.customtv.ui.theme.ChatLink
-import name.alexwayfer.customtv.ui.theme.TwitchSurface
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchText
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
 import kotlin.math.roundToInt
@@ -85,7 +93,7 @@ internal fun StreamInfoPanel(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(TwitchSurface)
+            .background(appColors.surface)
             // What slides up out of the panel goes under its top edge, not under its padding.
             .clipToBounds()
             .clickable(onClick = onToggle)

@@ -81,6 +81,7 @@ class AppSettingsStore(context: Context) {
             portraitLanguage = storedPortraitLanguage(prefs[PORTRAIT_LANGUAGE]),
             portraitModel = storedPortraitModelKind(prefs[PORTRAIT_MODEL]),
             sleepTimerMinutes = prefs[SLEEP_TIMER_MINUTES] ?: defaults.sleepTimerMinutes,
+            amoledBlack = prefs[AMOLED_BLACK] ?: defaults.amoledBlack,
         )
     }
 

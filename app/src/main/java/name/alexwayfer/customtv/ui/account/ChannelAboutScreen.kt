@@ -41,7 +41,7 @@ import name.alexwayfer.customtv.data.ProfileDetailsRepository
 import name.alexwayfer.customtv.data.TwitchCategory
 import name.alexwayfer.customtv.ui.components.ChannelPreview
 import name.alexwayfer.customtv.ui.components.rememberChannelProfile
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
+import name.alexwayfer.customtv.ui.theme.appColors
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -255,7 +255,7 @@ private fun ProfileBanner(url: String?) {
     AsyncImage(
         model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(PROFILE_IMAGE_FADE_MS).build(),
         contentDescription = null,
-        modifier = Modifier.fillMaxWidth().height(BannerHeight).background(TwitchSurfaceAlt),
+        modifier = Modifier.fillMaxWidth().height(BannerHeight).background(appColors.surfaceAlt),
         contentScale = ContentScale.Crop,
     )
 }

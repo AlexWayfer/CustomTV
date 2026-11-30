@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import name.alexwayfer.customtv.R
-import name.alexwayfer.customtv.ui.watch.openTwitchReportInBrowser
+import name.alexwayfer.customtv.ui.watch.chatter.openTwitchReportInBrowser
 
 /**
  * A channel's actions. The free build has no report sheet of its own, so Report opens Twitch's report page

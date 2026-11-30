@@ -41,9 +41,8 @@ import name.alexwayfer.customtv.data.followedLastBroadcastAge
 import name.alexwayfer.customtv.data.followedLastBroadcastMillis
 import name.alexwayfer.customtv.ui.components.StreamPreviewImage
 import name.alexwayfer.customtv.ui.components.VIDEO_ASPECT_RATIO
-import name.alexwayfer.customtv.ui.theme.TwitchBg
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
 import name.alexwayfer.customtv.ui.theme.TwitchText
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.recentLastLiveText
 import name.alexwayfer.customtv.ui.rememberMinuteClock
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
@@ -84,7 +83,7 @@ internal fun LazyListScope.sectionStickyHeader(
                 .animateItem()
                 .onSizeChanged { onHeight(it.height) }
                 .fillMaxWidth()
-                .background(TwitchBg)
+                .background(appColors.background)
                 .padding(bottom = SECTION_HEADER_BAND),
         )
     }
@@ -128,7 +127,7 @@ internal fun FollowedLiveChannelRow(
                     channel = channel.login,
                     profile = followedChannelProfile(channel),
                     collaboratorAvatarUrls = channel.collaboratorAvatarUrls,
-                    ringColor = TwitchBg,
+                    ringColor = appColors.background,
                     size = 20.dp,
                 )
                 ChannelListTitle(
@@ -171,7 +170,7 @@ private fun FollowedLivePreview(channel: FollowedChannel) {
             .width(PREVIEW_WIDTH)
             .aspectRatio(VIDEO_ASPECT_RATIO)
             .clip(RoundedCornerShape(6.dp))
-            .background(TwitchSurfaceAlt),
+            .background(appColors.surfaceAlt),
     ) {
         StreamPreviewImage(url = followedPreviewUrl(channel), modifier = Modifier.fillMaxSize())
         if (channel.viewerCount != null) {
@@ -211,7 +210,7 @@ internal fun FollowedOfflineChannelRow(
             channel = channel.login,
             profile = followedChannelProfile(channel),
             collaboratorAvatarUrls = channel.collaboratorAvatarUrls,
-            ringColor = TwitchBg,
+            ringColor = appColors.background,
             size = 40.dp,
         )
         Column(

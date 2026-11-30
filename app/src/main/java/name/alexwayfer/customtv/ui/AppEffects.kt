@@ -27,8 +27,8 @@ import name.alexwayfer.customtv.ui.components.HiddenCategoryUndoSnackbar
 import name.alexwayfer.customtv.ui.components.preview
 import name.alexwayfer.customtv.ui.home.FollowedLoadFailedSnackbar
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
-import name.alexwayfer.customtv.ui.watch.SleepTimerEffect
 import name.alexwayfer.customtv.ui.watch.closeWatchedChannels
+import name.alexwayfer.customtv.ui.watch.sleep.SleepTimerEffect
 import name.alexwayfer.customtv.ui.watch.watchRoute
 import name.alexwayfer.customtv.ui.whispers.WhispersBackground
 import name.alexwayfer.customtv.update.AppUpdateOpenRequest
@@ -165,7 +165,11 @@ internal fun AppPipEffects(scene: AppScene) {
     val watching = scene.watching
     LaunchedEffect(inPip, watching) {
         if (shell.wasInPip && !inPip) {
+            val returnsToSection = shell.player.pipReturnsToSection(watching, shell.section)
             shell.player = shell.player.pipExpanded(watching, shell.section)
+            if (!returnsToSection) {
+                shell.section = sectionBehindOpenPlayer(shell.section, playerCovering = watching || scene.recordingOpen)
+            }
         }
         shell.wasInPip = inPip
     }

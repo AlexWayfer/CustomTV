@@ -30,6 +30,9 @@ internal fun settingsSearchEntries(
     add(SettingsSearchEntry(SettingsPage.Main, R.string.app_update_check,
         anchorTitle = R.string.settings_section_updates))
     add(SettingsSearchEntry(SettingsPage.Main, R.string.settings_section_premium))
+    add(SettingsSearchEntry(SettingsPage.Main, R.string.settings_section_appearance))
+    add(SettingsSearchEntry(SettingsPage.Main, R.string.amoled_black_theme, R.string.amoled_black_theme_hint,
+        R.string.settings_search_appearance_keywords))
     if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
         add(SettingsSearchEntry(SettingsPage.Main, R.string.settings_section_language))
     }

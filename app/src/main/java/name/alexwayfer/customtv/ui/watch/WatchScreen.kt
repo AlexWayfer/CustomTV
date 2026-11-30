@@ -38,6 +38,25 @@ import name.alexwayfer.customtv.ui.components.rememberChannelProfile
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
 import name.alexwayfer.customtv.ui.settings.SettingsViewModel
 import name.alexwayfer.customtv.ui.settings.beforeRestore
+import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardRequest
+import name.alexwayfer.customtv.ui.watch.chatter.OwnChannelFollow
+import name.alexwayfer.customtv.ui.watch.composer.chatterCardRequestForLogin
+import name.alexwayfer.customtv.ui.watch.drops.WatchDrops
+import name.alexwayfer.customtv.ui.watch.drops.WatchDropsSession
+import name.alexwayfer.customtv.ui.watch.highlights.TemporaryHighlightPins
+import name.alexwayfer.customtv.ui.watch.highlights.rememberLiveTemporaryHighlightPins
+import name.alexwayfer.customtv.ui.watch.player.FullscreenOverlayChatHeight
+import name.alexwayfer.customtv.ui.watch.player.MinimizablePlayer
+import name.alexwayfer.customtv.ui.watch.player.MinimizablePlayerLayout
+import name.alexwayfer.customtv.ui.watch.player.MinimizablePlayerState
+import name.alexwayfer.customtv.ui.watch.player.PlayerActions
+import name.alexwayfer.customtv.ui.watch.player.PlayerChromeVisibility
+import name.alexwayfer.customtv.ui.watch.player.StreamHiding
+import name.alexwayfer.customtv.ui.watch.player.rememberMinimizablePlayerState
+import name.alexwayfer.customtv.ui.watch.player.rememberStreamHiding
+import name.alexwayfer.customtv.ui.watch.player.rememberWatchStreamHideDrag
+import name.alexwayfer.customtv.ui.watch.player.streamHideDrag
+import name.alexwayfer.customtv.ui.watch.player.streamInfoCornersPadding
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -201,6 +220,7 @@ private fun WatchPlayer(scene: WatchScene) {
         minimized = scene.placement.minimized,
         actions = scene.playerActions(),
         inPictureInPicture = scene.placement.inPictureInPicture,
+        keepScreenAwake = !scene.placement.hidden,
         appNavigationBarHeightPx = scene.placement.appNavigationBarHeightPx,
         streamHiding = scene.streamHiding,
         fullscreenInfo = { WatchChannelHeader(scene, expanded = true, fullscreen = true) },

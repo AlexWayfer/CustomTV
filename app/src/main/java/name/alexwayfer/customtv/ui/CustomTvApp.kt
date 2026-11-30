@@ -22,8 +22,8 @@ import name.alexwayfer.customtv.MainActivity
 import name.alexwayfer.customtv.data.OwnChannelReads
 import name.alexwayfer.customtv.ui.account.AccountViewModel
 import name.alexwayfer.customtv.ui.home.HomeViewModel
-import name.alexwayfer.customtv.ui.theme.TwitchBg
-import name.alexwayfer.customtv.ui.watch.ChatImageViewerHost
+import name.alexwayfer.customtv.ui.theme.appColors
+import name.alexwayfer.customtv.ui.watch.preview.ChatImageViewerHost
 import name.alexwayfer.customtv.ui.watch.ClearFocusWhenImeDismissed
 import name.alexwayfer.customtv.ui.watch.ImeDismissFocus
 import name.alexwayfer.customtv.ui.watch.LocalImeDismissFocus
@@ -85,7 +85,7 @@ private fun AppScreens(scene: AppScene) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(TwitchBg),
+            .background(appColors.background),
     ) {
         AppHomeLayer(scene)
         if (scene.watching && !shell.player.liveMinimized && !scene.inPip) {

@@ -34,10 +34,11 @@ import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChannelProfile
 import name.alexwayfer.customtv.ui.home.ChannelAvatarWithCollaborators
 import name.alexwayfer.customtv.ui.home.ChannelListTitle
-import name.alexwayfer.customtv.ui.theme.TwitchBg
 import name.alexwayfer.customtv.ui.theme.TwitchLive
-import name.alexwayfer.customtv.ui.watch.StreamViewersIcon
-import name.alexwayfer.customtv.ui.watch.formatStreamUptime
+import name.alexwayfer.customtv.ui.theme.appColors
+import name.alexwayfer.customtv.ui.theme.tabularFigures
+import name.alexwayfer.customtv.ui.watch.player.StreamViewersIcon
+import name.alexwayfer.customtv.ui.watch.player.formatStreamUptime
 import java.text.NumberFormat
 
 private val LiveStreamAvatarSize = 40.dp
@@ -79,7 +80,7 @@ internal fun LiveStreamCard(
                     channel = profile.login,
                     profile = profile,
                     collaboratorAvatarUrls = profile.collaboratorAvatarUrls,
-                    ringColor = TwitchBg,
+                    ringColor = appColors.background,
                     size = LiveStreamAvatarSize,
                     modifier = Modifier.padding(end = 12.dp),
                 )
@@ -141,7 +142,7 @@ private fun LiveStreamPreview(profile: ChannelProfile, previewUrl: String) {
             ) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(TwitchLive))
                 Spacer(Modifier.width(4.dp))
-                Text(uptime, color = Color.White, style = MaterialTheme.typography.labelMedium)
+                Text(uptime, color = Color.White, style = MaterialTheme.typography.labelMedium.tabularFigures())
             }
         }
     }
@@ -163,7 +164,7 @@ private fun LiveStreamViewers(viewers: Int, sharedViewerCount: Int?, modifier: M
     LiveStreamBadge(modifier = modifier.clearAndSetSemantics { contentDescription = description }) {
         StreamViewersIcon(Color.White, Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
-        Text(formatted, color = Color.White, style = MaterialTheme.typography.labelMedium)
+        Text(formatted, color = Color.White, style = MaterialTheme.typography.labelMedium.tabularFigures())
         if (sharedViewerCount != null) SharedViewerCount(sharedViewerCount, Color.White)
     }
 }

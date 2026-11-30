@@ -53,6 +53,8 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.chat.MAX_CHAT_TEXT_SIZE
+import name.alexwayfer.customtv.ui.watch.composer.StreamHideToggle
+import name.alexwayfer.customtv.ui.watch.drops.ChatMenuIconDot
 import name.alexwayfer.customtv.chat.MIN_CHAT_TEXT_SIZE
 import name.alexwayfer.customtv.chat.chatTextSizeFromStored
 import name.alexwayfer.customtv.data.ChatModerator

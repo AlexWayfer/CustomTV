@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.ui.theme.tabularTextStyle
 
 @Composable
 fun SharedViewerCount(viewerCount: Int, color: Color, parenthesized: Boolean = true) {
@@ -32,6 +33,7 @@ fun SharedViewerCount(viewerCount: Int, color: Color, parenthesized: Boolean = t
             color = color,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
+            style = tabularTextStyle(),
         )
     }
 }

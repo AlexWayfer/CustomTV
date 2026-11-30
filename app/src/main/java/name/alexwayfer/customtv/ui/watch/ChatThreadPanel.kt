@@ -69,8 +69,7 @@ import name.alexwayfer.customtv.chat.threadPanelDragCloses
 import name.alexwayfer.customtv.chat.threadPinnedMaxHeightPx
 import name.alexwayfer.customtv.chat.threadWindow
 import name.alexwayfer.customtv.ui.theme.TwitchPurpleText
-import name.alexwayfer.customtv.ui.theme.TwitchSurface
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchText
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
 
@@ -106,7 +105,7 @@ internal fun ChatThreadPanel(
             .clipToBounds()
             .threadSwipeDown(panel.offset) { reveal.value }
             .onSizeChanged { panel.panelHeight = it.height }
-            .background(TwitchSurface),
+            .background(appColors.surface),
     ) {
         ThreadTitleRow(starterName, panel)
         ThreadMessages(session, appearance, onChoose)
@@ -273,7 +272,7 @@ private fun ReplyingToRow(name: String, onCancel: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(TwitchSurfaceAlt)
+            .background(appColors.surfaceAlt)
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

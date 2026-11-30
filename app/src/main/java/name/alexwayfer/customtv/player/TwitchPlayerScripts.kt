@@ -104,7 +104,13 @@ internal class TwitchPlayerScripts(
         } else {
             ""
         }
-        return "${load(COMMON)}\n${load(DIAGNOSTICS)}$quality$audioHandoff$mediaNetwork$startMediaNetwork"
+        val overlayModules = if (name == HIDE_TOP_OVERLAY) {
+            "\n${load(OVERLAY_PAGE_STATE)}\n${load(OVERLAY_CHROME)}\n${load(OVERLAY_PLAYBACK)}"
+        } else {
+            ""
+        }
+        return "${load(COMMON)}\n${load(DIAGNOSTICS)}" +
+            "$quality$audioHandoff$mediaNetwork$startMediaNetwork$overlayModules"
     }
 
     private fun load(name: String): String = loaded.getOrPut(name) {
@@ -117,6 +123,9 @@ internal class TwitchPlayerScripts(
         const val DIAGNOSTICS = "diagnostics.js"
         const val QUALITY_FLOW = "quality-flow.js"
         const val MEDIA_NETWORK = "media-network.js"
+        const val OVERLAY_PAGE_STATE = "overlay-page-state.js"
+        const val OVERLAY_CHROME = "overlay-chrome.js"
+        const val OVERLAY_PLAYBACK = "overlay-playback.js"
         const val HIDE_TOP_OVERLAY = "hide-top-overlay.js"
         val QUALITY_SCRIPTS = setOf("quality.js", "sound-only.js", "video-quality.js", "hide-top-overlay.js")
         val MEDIA_NETWORK_SCRIPTS = setOf("hide-top-overlay.js", "restart-live.js")

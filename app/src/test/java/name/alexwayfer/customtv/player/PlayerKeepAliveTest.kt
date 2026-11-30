@@ -45,7 +45,6 @@ class PlayerKeepAliveTest {
         webView = webView,
         scripts = TwitchPlayerScripts(context.assets) { "page" },
         isReleased = { false },
-        onBackgroundChanged = {},
     )
 
     @Before

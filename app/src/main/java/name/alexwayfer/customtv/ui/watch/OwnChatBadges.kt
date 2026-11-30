@@ -1,5 +1,7 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardRequest
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf

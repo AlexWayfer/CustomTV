@@ -50,11 +50,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.ui.rememberHeldWhileLoading
-import name.alexwayfer.customtv.ui.theme.TwitchDivider
 import name.alexwayfer.customtv.ui.theme.TwitchHint
 import name.alexwayfer.customtv.ui.theme.TwitchPurple
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
 import name.alexwayfer.customtv.ui.theme.TwitchText
+import name.alexwayfer.customtv.ui.theme.appColors
 
 private val SearchErrorColor = Color(0xFFEB0400)
 
@@ -72,8 +71,8 @@ internal fun searchInputColors(): TextFieldColors = SearchBarDefaults.inputField
 
 @Composable
 internal fun searchBarColors(): SearchBarColors = SearchBarDefaults.colors(
-    containerColor = TwitchSurfaceAlt,
-    dividerColor = TwitchDivider,
+    containerColor = appColors.surfaceAlt,
+    dividerColor = appColors.divider,
     inputFieldColors = searchInputColors(),
 )
 
@@ -227,7 +226,7 @@ private fun SearchTrailingIcon(showChecking: Boolean, onClear: (() -> Unit)?) {
         CircularProgressIndicator(
             modifier = Modifier.size(22.dp),
             color = TwitchPurple,
-            trackColor = TwitchDivider,
+            trackColor = appColors.divider,
             strokeWidth = 2.dp,
         )
     } else if (onClear != null) {

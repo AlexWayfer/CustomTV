@@ -15,6 +15,7 @@ import name.alexwayfer.customtv.chat.ReadableChatColor
 import name.alexwayfer.customtv.chat.findChatNicks
 import name.alexwayfer.customtv.chat.findChatUrls
 import name.alexwayfer.customtv.ui.theme.ChatLink
+import name.alexwayfer.customtv.ui.theme.TABULAR_FIGURES
 import name.alexwayfer.customtv.ui.theme.TwitchBg
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
 
@@ -100,7 +101,7 @@ private fun AnnotatedString.Builder.appendChatLink(
 /** The time a chat line starts with, in the secondary color and a space after it; nothing without a [timestamp]. */
 internal fun AnnotatedString.Builder.appendChatTimestamp(timestamp: String?, size: TextUnit) {
     if (timestamp == null) return
-    withStyle(SpanStyle(color = TwitchTextSecondary, fontSize = size)) {
+    withStyle(SpanStyle(color = TwitchTextSecondary, fontSize = size, fontFeatureSettings = TABULAR_FIGURES)) {
         append(timestamp)
         append(" ")
     }

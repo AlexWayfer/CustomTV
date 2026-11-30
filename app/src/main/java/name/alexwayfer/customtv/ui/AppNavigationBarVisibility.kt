@@ -1,5 +1,11 @@
 package name.alexwayfer.customtv.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+
 /**
  * [keyboardInHomeSearch]: the keyboard belongs to the full-screen home search's window. The app window
  * then gets the keyboard height at once, without its animation, so it ignores it: the keyboard
@@ -29,3 +35,15 @@ internal fun homeUsesImePadding(
     keepNavigationBarWhileImeCloses: Boolean,
     keyboardInHomeSearch: Boolean,
 ): Boolean = !keepNavigationBarWhileImeCloses && !keyboardInHomeSearch
+
+/**
+ * Reserves room for the app navigation bar or rail and consumes the same padding from window insets so a section's
+ * own `imePadding` or `Scaffold` does not pad for the covered navigation bar again while the keyboard closes.
+ */
+internal fun Modifier.appSectionNavigationPadding(
+    railWidth: Dp,
+    bottomBarHeight: Dp,
+): Modifier {
+    val padding = PaddingValues(start = railWidth, bottom = bottomBarHeight)
+    return padding(padding).consumeWindowInsets(padding)
+}

@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import name.alexwayfer.customtv.data.ActivityStatisticsPreferences
 import name.alexwayfer.customtv.data.AppSettings
 import name.alexwayfer.customtv.data.AppSettingsStore
+import name.alexwayfer.customtv.data.AppearanceSettingsStore
 import name.alexwayfer.customtv.data.ChatPageSettingsStore
 import name.alexwayfer.customtv.data.HiddenMessageSettingsStore
 import name.alexwayfer.customtv.data.MentionPageSettingsStore
@@ -16,6 +17,7 @@ import name.alexwayfer.customtv.data.PortraitModelKind
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val store = AppSettingsStore(application)
+    internal val appearance = AppearanceSettingsActions(viewModelScope, AppearanceSettingsStore(application))
     internal val activityStatistics = ActivityStatisticsSettingsActions(
         viewModelScope, ActivityStatisticsPreferences(application),
     )

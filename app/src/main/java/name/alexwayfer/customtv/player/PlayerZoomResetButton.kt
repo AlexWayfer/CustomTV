@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.ui.components.rememberLastNonNull
-import name.alexwayfer.customtv.ui.watch.FULLSCREEN_OVERLAY_CHAT_ALPHA
+import name.alexwayfer.customtv.ui.watch.player.FULLSCREEN_OVERLAY_CHAT_ALPHA
 
 /**
  * How far the picture is zoomed, at the top of the player while it is: a tap brings back the whole picture. [scale] is

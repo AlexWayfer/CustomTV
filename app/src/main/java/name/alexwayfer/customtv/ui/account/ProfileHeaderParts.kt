@@ -23,7 +23,7 @@ import name.alexwayfer.customtv.ui.components.ChannelAvatar
 import name.alexwayfer.customtv.ui.components.rememberLastNonNull
 import name.alexwayfer.customtv.ui.recentLastLiveText
 import name.alexwayfer.customtv.ui.rememberMinuteClock
-import name.alexwayfer.customtv.ui.watch.formatChatterCreatedDate
+import name.alexwayfer.customtv.ui.watch.chatter.formatChatterCreatedDate
 import java.time.ZoneId
 
 /** The profile's large avatar, ringed in the background color where it overlaps the banner. */

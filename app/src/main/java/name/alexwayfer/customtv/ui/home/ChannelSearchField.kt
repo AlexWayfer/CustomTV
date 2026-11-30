@@ -44,7 +44,7 @@ import name.alexwayfer.customtv.data.ChannelSearchDetails
 import name.alexwayfer.customtv.data.FollowedChannel
 import name.alexwayfer.customtv.ui.rememberMinuteClock
 import name.alexwayfer.customtv.ui.theme.TwitchHint
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchText
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
 
@@ -203,7 +203,7 @@ private fun ChannelSearchItem(
             channel = login,
             profile = profile,
             collaboratorAvatarUrls = if (live) profile?.collaboratorAvatarUrls.orEmpty() else emptyList(),
-            ringColor = TwitchSurfaceAlt,
+            ringColor = appColors.surfaceAlt,
             size = 32.dp,
         )
         Spacer(Modifier.width(16.dp))

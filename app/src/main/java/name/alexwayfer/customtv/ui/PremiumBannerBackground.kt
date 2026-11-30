@@ -1,13 +1,14 @@
 package name.alexwayfer.customtv.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import name.alexwayfer.customtv.ui.theme.PremiumGold
-import name.alexwayfer.customtv.ui.theme.TwitchBg
 import name.alexwayfer.customtv.ui.theme.TwitchPurple
+import name.alexwayfer.customtv.ui.theme.appColors
 
 // How far toward the diagonal each glow reaches before it fades out, leaving the middle dark.
 private const val PURPLE_GLOW_REACH = 0.6f
@@ -21,22 +22,26 @@ private const val GLOW_SIDEWAYS = 0.35f
  * corner and a gold one from the bottom left, each fading out before the diagonal between the other two corners,
  * whatever the screen's proportions. [strength] scales both glows alike, for a calmer copy of the background.
  */
-internal fun Modifier.premiumBannerBackground(strength: Float = 1f): Modifier = drawWithCache {
-    val glows = premiumBannerGlows(size.width, size.height)
-    val purple = Brush.linearGradient(
-        colors = listOf(TwitchPurple.copy(alpha = 0.25f * strength), Color.Transparent),
-        start = glows.purpleFrom,
-        end = premiumBannerGlowEnd(glows.purpleFrom, glows.purpleTo, PURPLE_GLOW_REACH, GLOW_SIDEWAYS),
-    )
-    val gold = Brush.linearGradient(
-        colors = listOf(PremiumGold.copy(alpha = 0.15f * strength), Color.Transparent),
-        start = glows.goldFrom,
-        end = premiumBannerGlowEnd(glows.goldFrom, glows.goldTo, GOLD_GLOW_REACH, GLOW_SIDEWAYS),
-    )
-    onDrawBehind {
-        drawRect(TwitchBg)
-        drawRect(purple)
-        drawRect(gold)
+@Composable
+internal fun Modifier.premiumBannerBackground(strength: Float = 1f): Modifier {
+    val ground = appColors.background
+    return drawWithCache {
+        val glows = premiumBannerGlows(size.width, size.height)
+        val purple = Brush.linearGradient(
+            colors = listOf(TwitchPurple.copy(alpha = 0.25f * strength), Color.Transparent),
+            start = glows.purpleFrom,
+            end = premiumBannerGlowEnd(glows.purpleFrom, glows.purpleTo, PURPLE_GLOW_REACH, GLOW_SIDEWAYS),
+        )
+        val gold = Brush.linearGradient(
+            colors = listOf(PremiumGold.copy(alpha = 0.15f * strength), Color.Transparent),
+            start = glows.goldFrom,
+            end = premiumBannerGlowEnd(glows.goldFrom, glows.goldTo, GOLD_GLOW_REACH, GLOW_SIDEWAYS),
+        )
+        onDrawBehind {
+            drawRect(ground)
+            drawRect(purple)
+            drawRect(gold)
+        }
     }
 }
 

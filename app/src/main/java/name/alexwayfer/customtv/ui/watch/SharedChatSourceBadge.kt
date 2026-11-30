@@ -36,7 +36,7 @@ import name.alexwayfer.customtv.data.SharedChatSource
 import name.alexwayfer.customtv.data.sharedChatSources
 import name.alexwayfer.customtv.data.sharedChatSourcesToLoad
 import name.alexwayfer.customtv.ui.components.SharedEmoteImage
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
+import name.alexwayfer.customtv.ui.theme.appColors
 
 /** The channels of a shared chat by room ID; empty outside one. */
 internal val LocalSharedChatSources = compositionLocalOf<Map<String, SharedChatSource>> { emptyMap() }
@@ -122,7 +122,7 @@ internal fun AnnotatedString.Builder.appendSharedChatSource(
                 modifier = Modifier
                     .size(sizes.badge)
                     .clip(CircleShape)
-                    .background(TwitchSurfaceAlt),
+                    .background(appColors.surfaceAlt),
             ) {
                 // The source repeats on many rows; the shared store loads its avatar once.
                 source.avatarUrl?.let { url ->

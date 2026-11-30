@@ -55,7 +55,7 @@
     <string name="channel_not_found">Такого канала нет</string>
     <string name="channel_lookup_failed">Не удалось проверить канал. Попробуйте ещё раз</string>
     <string name="remove_recent">Убрать из недавних</string>
-    <string name="chat_input_hint">Отправить сообщение</string>
+    <string name="chat_input_hint">Написать сообщение</string>
     <string name="chat_input_logged_out">Войдите, чтобы писать в чат</string>
     <string name="chat_rules_title">Правила чата</string>
     <string name="view_chat_rules">Правила чата</string>
@@ -92,6 +92,7 @@
     <string name="chat_command_user_argument">[имя пользователя]</string>
     <string name="chat_command_user_description">Показать профиль пользователя на этом канале</string>
     <string name="chat_command_prediction_description">Показать или начать прогноз</string>
+    <string name="chat_command_poll_description">Открыть меню создания опроса</string>
     <string name="chat_command_slow_argument">[секунды]</string>
     <string name="chat_command_slow_description">Ограничить, как часто можно писать</string>
     <string name="chat_command_slow_off_description">Выключить медленный режим</string>
@@ -579,6 +580,10 @@
     <string name="settings_section_updates">Обновления</string>
     <string name="app_update_open_group">Открыть группу</string>
     <string name="settings_section_premium">Premium</string>
+    <string name="settings_section_appearance">Оформление</string>
+    <string name="amoled_black_theme">Чёрная тема (AMOLED)</string>
+    <string name="amoled_black_theme_hint">Чисто чёрный фон для экранов OLED</string>
+    <string name="settings_search_appearance_keywords">oled тёмная</string>
     <string name="settings_section_language">Язык</string>
     <string name="settings_section_app_links">Открытие ссылок</string>
     <string name="app_links_setting">Открывать ссылки Twitch в приложении</string>

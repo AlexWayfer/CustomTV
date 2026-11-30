@@ -1,5 +1,7 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.highlights.TemporaryHighlightPins
+
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.RingtoneManager

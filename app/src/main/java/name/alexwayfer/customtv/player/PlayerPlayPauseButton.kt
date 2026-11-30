@@ -22,9 +22,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.ui.components.rememberLastNonNull
-import name.alexwayfer.customtv.ui.watch.FULLSCREEN_OVERLAY_CHAT_ALPHA
-import name.alexwayfer.customtv.ui.watch.HeaderFadeIn
-import name.alexwayfer.customtv.ui.watch.HeaderFadeOut
+import name.alexwayfer.customtv.ui.watch.player.FULLSCREEN_OVERLAY_CHAT_ALPHA
+import name.alexwayfer.customtv.ui.watch.player.HeaderFadeIn
+import name.alexwayfer.customtv.ui.watch.player.HeaderFadeOut
 
 /** Play or Pause in the middle of the player, fading with the controls; [button] is null while neither shows. */
 @Composable

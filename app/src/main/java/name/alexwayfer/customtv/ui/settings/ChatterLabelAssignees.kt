@@ -62,8 +62,8 @@ import androidx.compose.ui.unit.dp
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChatterLabelAssignee
 import name.alexwayfer.customtv.ui.UiText
-import name.alexwayfer.customtv.ui.watch.NoticeExpandArrow
-import name.alexwayfer.customtv.ui.watch.formatChatterLabelAssignedAt
+import name.alexwayfer.customtv.ui.watch.notices.NoticeExpandArrow
+import name.alexwayfer.customtv.ui.watch.chatter.formatChatterLabelAssignedAt
 
 /** The list's height limit in lines of its text, as the extension limits its list to 18em. */
 private const val ASSIGNEES_MAX_HEIGHT_EM = 18

@@ -86,11 +86,19 @@ class PlayerSessionTest {
     }
 
     @Test
-    fun expandingPipFromAMiniStreamOverSettingsReturnsToSettings() {
+    fun expandingPipFromAMiniStreamOverSettingsExpandsTheStream() {
         val session = PlayerSession(liveMinimized = true)
 
-        assertTrue(session.pipReturnsToSection(watching = true, section = AppSection.Settings))
-        assertTrue(session.pipExpanded(watching = true, section = AppSection.Settings).liveMinimized)
+        assertFalse(session.pipReturnsToSection(watching = true, section = AppSection.Settings))
+        assertFalse(session.pipExpanded(watching = true, section = AppSection.Settings).liveMinimized)
+    }
+
+    @Test
+    fun expandingPipFromAMiniRecordingOverSettingsExpandsTheRecording() {
+        val session = PlayerSession(video = video, videoMinimized = true)
+
+        assertFalse(session.pipReturnsToSection(watching = false, section = AppSection.Settings))
+        assertFalse(session.pipExpanded(watching = false, section = AppSection.Settings).videoMinimized)
     }
 
     @Test
@@ -112,8 +120,9 @@ class PlayerSessionTest {
     fun theSectionAMiniStreamReturnsToStaysComposedInPip() {
         val session = PlayerSession(liveMinimized = true)
 
-        assertTrue(session.sectionKeptInPip(inPictureInPicture = true, watching = true, AppSection.Settings))
-        assertFalse(session.sectionKeptInPip(inPictureInPicture = false, watching = true, AppSection.Settings))
+        assertTrue(session.sectionKeptInPip(inPictureInPicture = true, watching = true, AppSection.Whispers))
+        assertFalse(session.sectionKeptInPip(inPictureInPicture = false, watching = true, AppSection.Whispers))
+        assertFalse(session.sectionKeptInPip(inPictureInPicture = true, watching = true, AppSection.Settings))
         assertFalse(session.sectionKeptInPip(inPictureInPicture = true, watching = true, AppSection.Home))
     }
 

@@ -29,7 +29,7 @@ import kotlinx.coroutines.delay
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChannelAvatarRepository
 import name.alexwayfer.customtv.data.ChannelProfile
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
+import name.alexwayfer.customtv.ui.theme.appColors
 import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -106,7 +106,7 @@ fun ChannelAvatar(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(TwitchSurfaceAlt)
+            .background(appColors.surfaceAlt)
             .semantics { contentDescription = avatarDescription },
         contentAlignment = Alignment.Center,
     ) {

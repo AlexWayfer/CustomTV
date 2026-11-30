@@ -25,6 +25,7 @@ import name.alexwayfer.customtv.ui.components.SharedViewerCount
 import name.alexwayfer.customtv.ui.theme.TwitchLive
 import name.alexwayfer.customtv.ui.theme.TwitchText
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
+import name.alexwayfer.customtv.ui.theme.tabularTextStyle
 import java.text.NumberFormat
 
 /** A live channel's viewers in a channel list, with the shared audience on a second line under them. */
@@ -62,6 +63,7 @@ internal fun ChannelListViewers(
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp,
                 maxLines = 1,
+                style = tabularTextStyle(),
             )
         }
         if (sharedViewerCount != null) {

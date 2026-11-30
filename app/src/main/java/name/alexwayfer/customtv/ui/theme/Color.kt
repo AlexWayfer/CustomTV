@@ -4,8 +4,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 
 val TwitchBg = Color(0xFF0E0E10)
+internal val TwitchSurfaceLowest = Color(0xFF0A0A0C)
+internal val TwitchSurfaceLow = Color(0xFF141417)
 val TwitchSurface = Color(0xFF18181B)
 val TwitchSurfaceAlt = Color(0xFF1F1F23)
+internal val TwitchSurfaceHighest = Color(0xFF26262C)
+internal val AmoledSurfaceLow = Color(0xFF0C0C0F)
+internal val AmoledSurface = Color(0xFF101014)
+internal val AmoledSurfaceAlt = Color(0xFF17171C)
+internal val AmoledSurfaceHighest = Color(0xFF202026)
+internal val AmoledDivider = Color(0xFF26262C)
 val TwitchPurple = Color(0xFF9147FF)
 val TwitchPurpleHover = Color(0xFF772CE8)
 

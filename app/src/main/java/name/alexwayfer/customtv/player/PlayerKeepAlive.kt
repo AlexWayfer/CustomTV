@@ -21,7 +21,6 @@ internal class PlayerKeepAlive(
     private val webView: WebView,
     scripts: TwitchPlayerScripts,
     private val isReleased: () -> Boolean,
-    private val onBackgroundChanged: (Boolean) -> Unit,
 ) {
     private var inBackground = false
     private val audioManager = appContext.getSystemService(AudioManager::class.java)
@@ -63,7 +62,6 @@ internal class PlayerKeepAlive(
     }
 
     fun keepAwake(background: Boolean) {
-        onBackgroundChanged(background)
         if (isReleased()) return
         if (background && inBackground) return
         webView.onResume()

@@ -28,6 +28,14 @@ class OfflinePlayerPageTest {
     }
 
     @Test
+    fun aVisiblePausedActivityIsNotTreatedAsBackgroundForOfflinePage() {
+        assertFalse(offlinePlayerInBackground(started = true, inPictureInPicture = false, screenUnlocked = true))
+        assertTrue(offlinePlayerInBackground(started = false, inPictureInPicture = false, screenUnlocked = true))
+        assertFalse(offlinePlayerInBackground(started = true, inPictureInPicture = true, screenUnlocked = true))
+        assertTrue(offlinePlayerInBackground(started = true, inPictureInPicture = false, screenUnlocked = false))
+    }
+
+    @Test
     fun anOfflineReportAfterMinimizingUnloadsOnceAndReturningReloadsOnce() {
         val actions = mutableListOf<String>()
         val page = OfflinePlayerPage(unload = { actions += "unload" }, reload = { actions += "reload" })

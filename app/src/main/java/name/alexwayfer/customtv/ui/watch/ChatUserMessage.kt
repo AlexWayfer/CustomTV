@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -26,12 +27,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import name.alexwayfer.customtv.R
@@ -44,6 +48,12 @@ import name.alexwayfer.customtv.ui.components.resolvedEmoteAspectRatio
 import name.alexwayfer.customtv.ui.components.revealLines
 import kotlin.math.roundToInt
 import name.alexwayfer.customtv.ui.theme.TwitchBg
+import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardRequest
+import name.alexwayfer.customtv.ui.watch.chatter.LocalChatterLabels
+import name.alexwayfer.customtv.ui.watch.chatter.LocalOpenChatterCard
+import name.alexwayfer.customtv.ui.watch.emotes.ChatEmotePreview
+import name.alexwayfer.customtv.ui.watch.emotes.stackedEmoteSlotAspect
+import name.alexwayfer.customtv.ui.watch.preview.ChatGifPreview
 
 internal val LocalOnChatLinkClick = compositionLocalOf<(String) -> Unit> { {} }
 
@@ -207,32 +217,37 @@ private fun ChatMessageTextWithLinks(
     var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var menuLink by remember { mutableStateOf<ChatLinkMenuTarget?>(null) }
     val context = LocalContext.current
+    val inlineWithTouchTargets = rememberInlineWithTouchTargets(text, inlineContent)
     Box {
-        Text(
-            text = text,
-            color = color,
-            inlineContent = inlineContent,
-            lineHeight = lines.lineHeight,
-            maxLines = lines.maxLines,
-            overflow = lines.overflow,
-            onTextLayout = {
-                textLayout = it
-                onLayout(it)
-            },
-            // A folding card lays every line out and cuts them off from the bottom as it closes.
-            modifier = lines.foldProgress?.let { progress ->
-                Modifier.revealLines({ textLayout?.getLineBottom(0)?.roundToInt() ?: 0 }, progress)
-            } ?: Modifier,
-            style = LocalTextStyle.current.copy(
-                lineHeightStyle = LineHeightStyle(
-                    alignment = LineHeightStyle.Alignment.Center,
-                    trim = LineHeightStyle.Trim.None,
+        WithoutMinimumTouchTarget {
+            Text(
+                text = text,
+                color = color,
+                inlineContent = inlineWithTouchTargets,
+                lineHeight = lines.lineHeight,
+                maxLines = lines.maxLines,
+                overflow = lines.overflow,
+                onTextLayout = {
+                    textLayout = it
+                    onLayout(it)
+                },
+                // A folding card lays every line out and cuts them off from the bottom as it closes.
+                modifier = lines.foldProgress?.let { progress ->
+                    Modifier.revealLines({ textLayout?.getLineBottom(0)?.roundToInt() ?: 0 }, progress)
+                } ?: Modifier,
+                style = LocalTextStyle.current.copy(
+                    lineHeightStyle = LineHeightStyle(
+                        alignment = LineHeightStyle.Alignment.Center,
+                        trim = LineHeightStyle.Trim.None,
+                    ),
                 ),
-            ),
-        )
+            )
+        }
         Box(Modifier.matchParentSize()) {
             textLayout?.takeIf { layoutTextMatches(it.layoutInput.text, text) }?.let { layout ->
-                ChatLinkTouchTargets(text, layout, onSelectMessage, onLinkMenu = { menuLink = it })
+                WithoutMinimumTouchTarget {
+                    ChatLinkTouchTargets(text, layout, onSelectMessage, onLinkMenu = { menuLink = it })
+                }
                 menuLink?.let { target ->
                     ChatLinkMenuPopup(
                         layout = layout,
@@ -248,6 +263,40 @@ private fun ChatMessageTextWithLinks(
                         },
                         onDismiss = { menuLink = null },
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Leaves link touch targets at the bounds they ask for; a 48 dp minimum bleeds into adjacent lines and words. */
+@Composable
+private fun WithoutMinimumTouchTarget(content: @Composable () -> Unit) {
+    val viewConfiguration = LocalViewConfiguration.current
+    val exact = remember(viewConfiguration) {
+        object : ViewConfiguration by viewConfiguration {
+            override val minimumTouchTargetSize: DpSize get() = DpSize.Zero
+        }
+    }
+    CompositionLocalProvider(LocalViewConfiguration provides exact, content = content)
+}
+
+/** Keeps the caller's [LocalViewConfiguration] on badges and emotes when their [Text] turns link padding off. */
+@Composable
+private fun rememberInlineWithTouchTargets(
+    text: AnnotatedString,
+    inlineContent: Map<String, InlineTextContent>,
+): Map<String, InlineTextContent> {
+    val viewConfiguration = LocalViewConfiguration.current
+    return remember(text, inlineContent, viewConfiguration) {
+        if (inlineContent.isEmpty()) {
+            inlineContent
+        } else {
+            inlineContent.mapValues { (_, item) ->
+                InlineTextContent(item.placeholder) { alternateText ->
+                    CompositionLocalProvider(LocalViewConfiguration provides viewConfiguration) {
+                        item.children(alternateText)
+                    }
                 }
             }
         }

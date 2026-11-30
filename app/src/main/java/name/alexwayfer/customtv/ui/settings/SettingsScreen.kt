@@ -201,6 +201,7 @@ private fun SettingsMainEntries(
         UpdateSettings(showUpdateNotes)
     }
     PremiumSettings()
+    AppearanceSettings(viewModel)
     LanguageSettings()
     AppLinksSettings()
     ActivityStatisticsSettings(viewModel)

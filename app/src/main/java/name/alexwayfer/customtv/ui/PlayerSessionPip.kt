@@ -7,11 +7,14 @@ internal fun PlayerSession.livePipClosed(): PlayerSession =
 internal fun PlayerSession.livePipResumed(): PlayerSession = copy(liveClosedWithPip = false)
 
 /**
- * The player in picture-in-picture was minimized over [section], a section other than Home, so expanding it brings
- * that section back with the mini player, as it was left.
+ * The player in picture-in-picture was minimized over [section], a section other than Home or Settings, so expanding
+ * it brings that section back with the mini player, as it was left. Settings hides the mini player and is left behind
+ * when expanding the player from picture-in-picture.
  */
 internal fun PlayerSession.pipReturnsToSection(watching: Boolean, section: AppSection): Boolean =
-    section != AppSection.Home && if (video != null) videoMinimized else watching && liveMinimized
+    section != AppSection.Home &&
+        section != AppSection.Settings &&
+        if (video != null) videoMinimized else watching && liveMinimized
 
 /**
  * While picture-in-picture shows only the player, the section it returns to stays composed out of sight, so its open

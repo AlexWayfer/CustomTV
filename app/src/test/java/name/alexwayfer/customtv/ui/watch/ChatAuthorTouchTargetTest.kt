@@ -14,13 +14,35 @@ import org.junit.Test
 
 class ChatAuthorTouchTargetTest {
     @Test
-    fun expandsAboveAndBelowWithoutWideningNickname() {
-        assertEquals(Rect(20f, 6f, 90f, 34f), authorTouchBounds(Rect(20f, 10f, 90f, 30f), 4f))
+    fun singleLineExpandsAboveAndBelowWithoutWideningNickname() {
+        assertEquals(
+            Rect(20f, 6f, 90f, 34f),
+            authorTouchBounds(Rect(20f, 10f, 90f, 30f), extra = 4f, line = 0, lineCount = 1),
+        )
     }
 
     @Test
-    fun firstLineCanExtendAboveTextWithoutChangingTextLayout() {
-        assertEquals(Rect(0f, -4f, 30f, 24f), authorTouchBounds(Rect(0f, 0f, 30f, 20f), 4f))
+    fun firstOfSeveralLinesExpandsAboveWithoutCrossingIntoSecondLine() {
+        assertEquals(
+            Rect(0f, -4f, 30f, 20f),
+            authorTouchBounds(Rect(0f, 0f, 30f, 20f), extra = 4f, line = 0, lineCount = 2),
+        )
+    }
+
+    @Test
+    fun lastOfSeveralLinesExpandsBelowWithoutCrossingIntoPreviousLine() {
+        assertEquals(
+            Rect(0f, 20f, 120f, 44f),
+            authorTouchBounds(Rect(0f, 20f, 120f, 40f), extra = 4f, line = 1, lineCount = 2),
+        )
+    }
+
+    @Test
+    fun middleLineKeepsItsOwnVerticalBounds() {
+        assertEquals(
+            Rect(0f, 20f, 120f, 40f),
+            authorTouchBounds(Rect(0f, 20f, 120f, 40f), extra = 4f, line = 1, lineCount = 3),
+        )
     }
 
     @Test

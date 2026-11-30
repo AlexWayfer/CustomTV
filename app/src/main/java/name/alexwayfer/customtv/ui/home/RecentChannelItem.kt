@@ -52,7 +52,7 @@ import name.alexwayfer.customtv.data.ChannelProfile
 import name.alexwayfer.customtv.data.GestureHint
 import name.alexwayfer.customtv.ui.LocalGestureHints
 import name.alexwayfer.customtv.ui.theme.TwitchLive
-import name.alexwayfer.customtv.ui.theme.TwitchSurface
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
 import kotlin.math.roundToInt
 
@@ -175,7 +175,7 @@ private fun RecentChannelRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(TwitchSurface)
+            .background(appColors.surface)
             .combinedClickable(
                 interactionSource = null,
                 indication = ripple(color = Color.White),
@@ -190,7 +190,7 @@ private fun RecentChannelRow(
             channel = channel,
             profile = profile,
             collaboratorAvatarUrls = if (profile.isLive) profile.collaboratorAvatarUrls else emptyList(),
-            ringColor = TwitchSurface,
+            ringColor = appColors.surface,
             size = 40.dp,
             grayscale = !profile.isLive,
         )

@@ -26,10 +26,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
-import name.alexwayfer.customtv.ui.theme.TwitchDivider
 import name.alexwayfer.customtv.ui.theme.TwitchPurple
-import name.alexwayfer.customtv.ui.watch.HeaderEmphasizedAccelerate
-import name.alexwayfer.customtv.ui.watch.HeaderEmphasizedDecelerate
+import name.alexwayfer.customtv.ui.theme.appColors
+import name.alexwayfer.customtv.ui.watch.player.HeaderEmphasizedAccelerate
+import name.alexwayfer.customtv.ui.watch.player.HeaderEmphasizedDecelerate
 
 internal val LOADING_BAR_HEIGHT = 4.dp
 
@@ -116,7 +116,7 @@ internal fun LoadingBar(state: LoadingBarState, modifier: Modifier = Modifier, h
                         drawRect(growColor, alpha = solid.value)
                     },
                 color = TwitchPurple,
-                trackColor = TwitchDivider,
+                trackColor = appColors.divider,
                 gapSize = 0.dp,
             )
         }

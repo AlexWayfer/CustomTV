@@ -23,4 +23,19 @@ class TwitchPlayerScriptsTest {
             assertTrue(controller < script.lastIndexOf("customTvQuality"))
         }
     }
+
+    @Test
+    fun hideTopOverlayReceivesItsModulesBeforeUsingThem() {
+        val scripts = TwitchPlayerScripts(RuntimeEnvironment.getApplication().assets) { "page" }
+        val script = scripts.hideTopOverlay
+        val pageState = script.indexOf("var customTvOverlayPageState =")
+        val chrome = script.indexOf("var customTvOverlayChrome =")
+        val playback = script.indexOf("var customTvOverlayPlayback =")
+        assertTrue(pageState >= 0)
+        assertTrue(chrome > pageState)
+        assertTrue(playback > chrome)
+        assertTrue(playback < script.lastIndexOf("customTvOverlayPlayback"))
+        assertTrue(chrome < script.lastIndexOf("customTvOverlayChrome"))
+        assertTrue(pageState < script.lastIndexOf("customTvOverlayPageState"))
+    }
 }

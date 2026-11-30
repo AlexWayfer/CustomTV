@@ -18,8 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import name.alexwayfer.customtv.ui.theme.TwitchPurple
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
 import name.alexwayfer.customtv.ui.theme.TwitchText
+import name.alexwayfer.customtv.ui.theme.appColors
 
 internal val LocalSnackbarLift = staticCompositionLocalOf<SnackbarLift?> { null }
 
@@ -48,7 +48,7 @@ internal fun LiftSnackbar(active: Boolean, px: () -> Int) {
 internal fun AppSnackbar(data: SnackbarData) {
     if (data.visuals is GestureTipSnackbarVisuals) {
         SwipeAway(onDismiss = data::dismiss) {
-            Snackbar(containerColor = TwitchSurfaceAlt, contentColor = TwitchText) {
+            Snackbar(containerColor = appColors.surfaceHighest, contentColor = TwitchText) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Outlined.Info,
@@ -63,7 +63,7 @@ internal fun AppSnackbar(data: SnackbarData) {
     } else {
         Snackbar(
             snackbarData = data,
-            containerColor = TwitchSurfaceAlt,
+            containerColor = appColors.surfaceHighest,
             contentColor = TwitchText,
             actionColor = TwitchPurple,
             dismissActionContentColor = TwitchText,

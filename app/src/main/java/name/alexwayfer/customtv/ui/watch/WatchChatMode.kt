@@ -1,5 +1,8 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.composer.SlowModeSendState
+import name.alexwayfer.customtv.ui.watch.composer.rememberSlowModeSend
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect

@@ -1,5 +1,32 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardRequest
+import name.alexwayfer.customtv.ui.watch.chatter.LocalChatterCardCache
+import name.alexwayfer.customtv.ui.watch.chatter.LocalChatterCheckChannel
+import name.alexwayfer.customtv.ui.watch.chatter.LocalChatterLabels
+import name.alexwayfer.customtv.ui.watch.chatter.LocalOpenChatterProfile
+import name.alexwayfer.customtv.ui.watch.chatter.LocalOwnChannelFollow
+import name.alexwayfer.customtv.ui.watch.chatter.LocalOwnChatBadges
+import name.alexwayfer.customtv.ui.watch.chatter.LocalSuspiciousChatters
+import name.alexwayfer.customtv.ui.watch.chatter.OwnChannelFollow
+import name.alexwayfer.customtv.ui.watch.emotes.EmotePreviewChannel
+import name.alexwayfer.customtv.ui.watch.emotes.LocalEmotePreviewChannel
+import name.alexwayfer.customtv.ui.watch.highlights.TemporaryHighlightPins
+import name.alexwayfer.customtv.ui.watch.highlights.TemporaryHighlightedMessageHost
+import name.alexwayfer.customtv.ui.watch.player.COMPACT_CHAT_MESSAGES
+import name.alexwayfer.customtv.ui.watch.player.COMPACT_CHAT_MESSAGE_MILLIS
+import name.alexwayfer.customtv.ui.watch.player.CompactChatBubbleGap
+import name.alexwayfer.customtv.ui.watch.player.CompactChatSideGap
+import name.alexwayfer.customtv.ui.watch.player.FullscreenCompactChat
+import name.alexwayfer.customtv.ui.watch.player.FullscreenCompactChatHeight
+import name.alexwayfer.customtv.ui.watch.player.FullscreenOverlayChatHeight
+import name.alexwayfer.customtv.ui.watch.player.OverlayChatRowMorph
+import name.alexwayfer.customtv.ui.watch.player.compactChatCandidates
+import name.alexwayfer.customtv.ui.watch.player.compactChatFadedId
+import name.alexwayfer.customtv.ui.watch.player.compactChatShownAt
+import name.alexwayfer.customtv.ui.watch.player.compactChatVisibleIds
+import name.alexwayfer.customtv.ui.watch.player.compactRowsHeightPx
+
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -55,7 +82,7 @@ import name.alexwayfer.customtv.data.ChatterCheckChannel
 import name.alexwayfer.customtv.ui.components.ChannelPreview
 import name.alexwayfer.customtv.ui.settings.SettingsViewModel
 import name.alexwayfer.customtv.ui.settings.beforeRestore
-import name.alexwayfer.customtv.ui.theme.TwitchBg
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchHighlightDefault
 import name.alexwayfer.customtv.ui.theme.TwitchPurple
 import name.alexwayfer.customtv.ui.theme.parseTwitchHexColor
@@ -308,6 +335,7 @@ private fun ColumnScope.ChatPaneBody(
                 sideInset = if (overlay.height == FullscreenOverlayChatHeight.Full) CompactChatSideGap else 0.dp,
                 overlayRowMorph = rowMorph,
             )
+            val chatGround = appColors.background
             ChatList(
                 feed = feed,
                 settings = settings,
@@ -318,7 +346,7 @@ private fun ColumnScope.ChatPaneBody(
                     .drawBehind {
                         // The shared ground gives way to the bubbles as the chat turns compact.
                         val morph = overlay.morph().coerceIn(0f, 1f)
-                        drawRect(TwitchBg.copy(alpha = overlay.backgroundAlpha() * (1f - morph)))
+                        drawRect(chatGround.copy(alpha = overlay.backgroundAlpha() * (1f - morph)))
                     },
             )
             ChatNoticesOverlay(slots.noticesHidden, onHeightChange = { overlayHeightPx = it }) {

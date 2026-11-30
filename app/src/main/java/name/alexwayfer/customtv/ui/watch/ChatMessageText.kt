@@ -1,5 +1,13 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.chatter.BadgeGap
+import name.alexwayfer.customtv.ui.watch.chatter.appendChatterLabelBadges
+import name.alexwayfer.customtv.ui.watch.chatter.badgeInlineContent
+import name.alexwayfer.customtv.ui.watch.emotes.ChatEmoteEffectImage
+import name.alexwayfer.customtv.ui.watch.emotes.emoteGapWidth
+import name.alexwayfer.customtv.ui.watch.emotes.isWhitespaceBetweenEmotes
+import name.alexwayfer.customtv.ui.watch.emotes.stackedEmoteSlotAspect
+
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

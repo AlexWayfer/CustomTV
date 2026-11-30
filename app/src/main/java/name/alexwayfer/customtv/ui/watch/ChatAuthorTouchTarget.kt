@@ -11,13 +11,44 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
+import androidx.compose.ui.unit.roundToIntRect
 
-/** Expand vertically only; leave the neighbouring badges and message text outside the target. */
-internal fun authorTouchBounds(bounds: Rect, extra: Float): Rect =
-    Rect(bounds.left, bounds.top - extra, bounds.right, bounds.bottom + extra)
+/**
+ * Expand vertically into the outer margins only; keep the boundary with an adjacent text line so one line's target
+ * never overlaps another's. Leave the neighbouring badges and message text outside the target.
+ */
+internal fun authorTouchBounds(bounds: Rect, extra: Float, line: Int, lineCount: Int): Rect = Rect(
+    left = bounds.left,
+    top = if (line == 0) bounds.top - extra else bounds.top,
+    right = bounds.right,
+    bottom = if (line >= lineCount - 1) bounds.bottom + extra else bounds.bottom,
+)
+
+/**
+ * The bounds of [from] until [to] on [line] of [layout]. When [line] wraps without a space, [to] is the start of the
+ * next line, where [TextLayoutResult.getPathForRange] adds a zero-width segment at x = 0 and stretches the bounds
+ * across the whole first line.
+ */
+internal fun lineRangeBounds(layout: TextLayoutResult, line: Int, from: Int, to: Int): Rect = when {
+    layout.getLineForOffset(to) == line -> layout.getPathForRange(from, to).getBounds()
+    from == to - 1 -> layout.getBoundingBox(from)
+    else -> {
+        val head = layout.getPathForRange(from, to - 1).getBounds()
+        val tail = layout.getBoundingBox(to - 1)
+        if (head.isEmpty) {
+            tail
+        } else {
+            Rect(
+                left = minOf(head.left, tail.left),
+                top = minOf(head.top, tail.top),
+                right = maxOf(head.right, tail.right),
+                bottom = maxOf(head.bottom, tail.bottom),
+            )
+        }
+    }
+}
 
 /**
  * Whether the text a layout was made for ([laidOut]) is [text], so its offsets match the link ranges. Text with
@@ -40,15 +71,10 @@ internal fun ChatAuthorTouchTarget(
     val firstLine = layout.getLineForOffset(start)
     val lastLine = layout.getLineForOffset(end - 1)
     for (line in firstLine..lastLine) {
-        val from = maxOf(start, layout.getLineStart(line))
-        val to = minOf(end, layout.getLineEnd(line, visibleEnd = true))
-        if (from >= to) continue
-        val bounds = authorTouchBounds(
-            layout.getPathForRange(from, to).getBounds(), extra,
-        )
+        val bounds = lineTouchRect(layout, line, start, end, extra) ?: continue
         Box(
             Modifier
-                .offset { IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt()) }
+                .offset { bounds.topLeft }
                 .size(with(density) { bounds.width.toDp() }, with(density) { bounds.height.toDp() })
                 .combinedClickable(
                     onClick = onClick,
@@ -58,4 +84,14 @@ internal fun ChatAuthorTouchTarget(
                 .clearAndSetSemantics {},
         )
     }
+}
+
+private fun lineTouchRect(layout: TextLayoutResult, line: Int, start: Int, end: Int, extra: Float): IntRect? {
+    val from = maxOf(start, layout.getLineStart(line))
+    val to = minOf(end, layout.getLineEnd(line, visibleEnd = true))
+    if (from >= to) return null
+    val lineBounds = lineRangeBounds(layout, line, from, to).takeUnless { it.isEmpty } ?: return null
+    return authorTouchBounds(lineBounds, extra, line, layout.lineCount)
+        .roundToIntRect()
+        .takeIf { it.width > 0 && it.height > 0 }
 }

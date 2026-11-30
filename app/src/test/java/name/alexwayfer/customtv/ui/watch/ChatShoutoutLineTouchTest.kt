@@ -1,5 +1,8 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardRequest
+import name.alexwayfer.customtv.ui.watch.chatter.LocalOpenChatterCard
+
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset

@@ -116,6 +116,12 @@ private fun WatchRoute(scene: AppScene, entry: NavBackStackEntry) {
         placement = WatchPlacement(
             inPictureInPicture = scene.inPip,
             minimized = shell.player.liveMinimized && !scene.inPip,
+            hidden = miniPlayerHidden(
+                shell.section,
+                minimized = shell.player.liveMinimized,
+                inPictureInPicture = scene.inPip,
+                whisperConversationOpen = shell.whisperConversationOpen,
+            ),
             appNavigationBarHeightPx = scene.layout.bottomBarHeightPx,
         ),
         account = scene.watchAccount(),
@@ -238,6 +244,12 @@ internal fun AppMiniPlayerBack(scene: AppScene) {
 internal fun BoxScope.AppRecordingPlayer(scene: AppScene) {
     val shell = scene.shell
     val player = shell.player
+    val hidden = player.videoMinimized && !scene.inPip && miniPlayerHidden(
+        shell.section,
+        minimized = true,
+        inPictureInPicture = false,
+        whisperConversationOpen = shell.whisperConversationOpen,
+    )
     PremiumVideoPlayer(
         playback = player.video,
         onClose = {
@@ -261,6 +273,7 @@ internal fun BoxScope.AppRecordingPlayer(scene: AppScene) {
         onBack = player.videoBackReturnChannel?.let { channel -> { scene.returnFromVideoToStream(channel) } },
         appNavigationBarHeightPx = scene.layout.bottomBarHeightPx,
         inPictureInPicture = scene.inPip,
+        keepScreenAwake = !hidden,
         selfLogin = scene.account?.login.orEmpty(),
         selfDisplayName = scene.account?.displayName.orEmpty(),
         selfUserId = scene.account?.userId,
@@ -268,15 +281,7 @@ internal fun BoxScope.AppRecordingPlayer(scene: AppScene) {
             Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 12.dp, bottom = scene.layout.miniPlayerBottom)
-                .offscreenWhen(
-                    miniPlayerHidden(
-                        shell.section,
-                        minimized = true,
-                        inPictureInPicture = false,
-                        whisperConversationOpen = shell.whisperConversationOpen,
-                    ),
-                    scene.layout.screenWidthPx,
-                )
+                .offscreenWhen(hidden, scene.layout.screenWidthPx)
                 .zIndex(2f)
         } else {
             Modifier.fillMaxSize().zIndex(2f)

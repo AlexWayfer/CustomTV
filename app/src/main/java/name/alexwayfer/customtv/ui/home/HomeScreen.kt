@@ -40,7 +40,7 @@ import name.alexwayfer.customtv.ui.components.ChannelPreview
 import name.alexwayfer.customtv.ui.notifications.HomeAlertsPrompts
 import name.alexwayfer.customtv.ui.notifications.HomeNotificationPrompt
 import name.alexwayfer.customtv.ui.rememberLifecycleResumed
-import name.alexwayfer.customtv.ui.theme.TwitchBg
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.watch.OneShotRequest
 
 /** From the title row to the title of the list below it. */
@@ -96,7 +96,7 @@ internal fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(TwitchBg)
+                .background(appColors.background)
                 .statusBarsPadding()
                 .then(if (padForIme) Modifier.imePadding() else Modifier)
                 .padding(horizontal = 16.dp),

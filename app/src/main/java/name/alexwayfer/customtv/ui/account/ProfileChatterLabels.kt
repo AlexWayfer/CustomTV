@@ -30,7 +30,7 @@ import coil.compose.AsyncImage
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChatterLabelIcon
 import name.alexwayfer.customtv.data.ChatterLabelsRepository
-import name.alexwayfer.customtv.ui.watch.ChatterLabelsSheet
+import name.alexwayfer.customtv.ui.watch.chatter.ChatterLabelsSheet
 
 /**
  * The channel's labels, each icon with its name, or that it has none, while Chatter Labels is connected. A tap on

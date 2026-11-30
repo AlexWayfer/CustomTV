@@ -16,9 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.launch
-import name.alexwayfer.customtv.ui.watch.ChatSwipeSettleTween
-import name.alexwayfer.customtv.ui.watch.FULLSCREEN_CHAT_SWIPE_SHARE
-import name.alexwayfer.customtv.ui.watch.MINIMIZE_FLING_VELOCITY
+import name.alexwayfer.customtv.ui.watch.player.ChatSwipeSettleTween
+import name.alexwayfer.customtv.ui.watch.player.FULLSCREEN_CHAT_SWIPE_SHARE
+import name.alexwayfer.customtv.ui.watch.player.MINIMIZE_FLING_VELOCITY
 import kotlin.math.abs
 
 /**

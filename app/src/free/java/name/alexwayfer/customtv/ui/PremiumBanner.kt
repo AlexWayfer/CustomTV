@@ -59,7 +59,7 @@ import name.alexwayfer.customtv.ui.settings.goldButtonColors
 import name.alexwayfer.customtv.ui.settings.goldButtonFill
 import name.alexwayfer.customtv.ui.settings.premiumUpgradeOpener
 import name.alexwayfer.customtv.ui.theme.PremiumGold
-import name.alexwayfer.customtv.ui.theme.TwitchBg
+import name.alexwayfer.customtv.ui.theme.appColors
 
 /**
  * Offers Premium on a full screen from time to time: when a stream or a recording closes back to the app, or when
@@ -152,7 +152,7 @@ private fun PremiumBannerDialog(onDismiss: () -> Unit) {
                 .premiumBannerBackground()
                 .premiumGlow(screenCorners, PremiumGlowEdgeStyle, angle = { glowAngle }),
             color = Color.Transparent,
-            contentColor = contentColorFor(TwitchBg),
+            contentColor = contentColorFor(appColors.background),
         ) {
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                 BoxWithConstraints(Modifier.weight(1f)) {

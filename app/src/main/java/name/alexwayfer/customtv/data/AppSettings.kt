@@ -62,6 +62,8 @@ data class AppSettings(
     val portraitModel: PortraitModelKind = PortraitModelKind.GroqQwen,
     /** The sleep timer's time set last, in minutes, which its picker opens on; zero before the first one. */
     val sleepTimerMinutes: Int = 0,
+    /** Pure black background for OLED screens instead of the default dark gray. */
+    val amoledBlack: Boolean = false,
 ) {
     /** Title and category alerts go with the go-live ones: with those off, the saved switch waits and sends nothing. */
     val streamChangesActive: Boolean get() = streamStartNotifications && streamChangeNotifications

@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
@@ -33,7 +34,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import name.alexwayfer.customtv.ui.theme.TwitchDivider
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchPurple
 
 @Composable
@@ -93,12 +94,13 @@ internal fun SettingsStepSlider(
             )
         },
         track = { state ->
+            val trackColor = appColors.divider
             Canvas(
                 Modifier
                     .fillMaxWidth()
                     .height(16.dp),
             ) {
-                drawStepTrack(state.coercedValueAsFraction, state.steps)
+                drawStepTrack(state.coercedValueAsFraction, state.steps, trackColor)
             }
         },
         modifier = Modifier
@@ -110,7 +112,7 @@ internal fun SettingsStepSlider(
 }
 
 /** The track on both sides of the thumb, with a gap around it, and a dot for each step away from the thumb. */
-private fun DrawScope.drawStepTrack(fraction: Float, steps: Int) {
+private fun DrawScope.drawStepTrack(fraction: Float, steps: Int, trackColor: Color) {
     val y = center.y
     val thumbX = size.width * fraction
     val gap = 8.dp.toPx()
@@ -118,7 +120,7 @@ private fun DrawScope.drawStepTrack(fraction: Float, steps: Int) {
     fun drawSegment(from: Float, to: Float, active: Boolean) {
         if (to - from < 1f) return
         drawLine(
-            color = if (active) TwitchPurple else TwitchDivider,
+            color = if (active) TwitchPurple else trackColor,
             start = Offset(from, y),
             end = Offset(to, y),
             strokeWidth = stroke,
@@ -134,7 +136,7 @@ private fun DrawScope.drawStepTrack(fraction: Float, steps: Int) {
             val x = size.width * index / (steps + 1)
             if (abs(x - thumbX) < gap) continue
             drawCircle(
-                color = if (x < thumbX) TwitchDivider else TwitchPurple,
+                color = if (x < thumbX) trackColor else TwitchPurple,
                 radius = tickRadius,
                 center = Offset(x, y),
             )

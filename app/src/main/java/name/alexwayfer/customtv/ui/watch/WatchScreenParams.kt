@@ -51,5 +51,6 @@ data class WatchAccount(
 data class WatchPlacement(
     val inPictureInPicture: Boolean = false,
     val minimized: Boolean = false,
+    val hidden: Boolean = false,
     val appNavigationBarHeightPx: Int = 0,
 )

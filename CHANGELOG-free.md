@@ -1,5 +1,27 @@
 # CustomTV (free version)
 
+## v1.20.0 (2026-11-30)
+
+*   Add an optional AMOLED black theme
+*   Prevent live timers, counters, and chat timestamps from jumping as they update
+*   Improve the appearance of poll and prediction action buttons
+*   Expand the player instead of returning to Settings when leaving picture-in-picture
+*   Allow the screen to sleep when the mini player is hidden
+*   Fix the offline channel banner reloading when a sheet or dialog opens
+*   Fix tapping a chatter's name or badge above a wrapped link in chat
+*   Fix the chat input hint wrapping onto a second line
+
+### Russian
+
+*   Добавлена опциональная чёрная AMOLED-тема
+*   Таймеры, счётчики и время сообщений в чате больше не дёргаются при обновлении
+*   Улучшен внешний вид кнопок действий в опросах и предсказаниях
+*   При выходе из режима «Картинка в картинке» теперь разворачивается плеер вместо возврата в настройки
+*   Экран теперь может гаснуть, когда мини-плеер скрыт
+*   Исправлена перезагрузка баннера неактивного канала при открытии окон и панелей
+*   Исправлено нажатие на имя или значок автора в чате над перенесённой ссылкой
+*   Исправлен перенос подсказки в поле ввода чата на вторую строку
+
 ## v1.19.0 (2026-11-27)
 
 *   Automatically update Hype Train names and colors for limited-time Twitch events, including Heist Trains

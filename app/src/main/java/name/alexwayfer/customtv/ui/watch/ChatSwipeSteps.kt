@@ -33,7 +33,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import name.alexwayfer.customtv.ui.theme.TwitchSurface
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchText
 
 /** How much farther each step of a swipe toward the end lies than the one before; the first is at the threshold. */
@@ -122,7 +122,7 @@ internal fun BoxScope.SwipeStepIndicator(
         derivedStateOf { chatSwipeStep(-offsetPx(), thresholdPx, towardEnd) }
     }
     val colors = steps.look(step.coerceAtLeast(0)).colors.takeIf { step >= 0 }
-    val background by animateColorAsState(colors?.background ?: TwitchSurface, chatSwipeMotion())
+    val background by animateColorAsState(colors?.background ?: appColors.surface, chatSwipeMotion())
     val content by animateColorAsState(colors?.content ?: TwitchText, chatSwipeMotion())
     val edgePadding = (CHAT_REPLY_SWIPE_THRESHOLD - CHAT_REPLY_SWIPE_CIRCLE_SIZE) / 2
     Box(

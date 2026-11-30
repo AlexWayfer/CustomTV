@@ -56,8 +56,7 @@ import name.alexwayfer.customtv.ui.components.TextButton
 import name.alexwayfer.customtv.ui.components.rememberLastNonNull
 import name.alexwayfer.customtv.ui.theme.ChatLink
 import name.alexwayfer.customtv.ui.theme.TwitchPurpleText
-import name.alexwayfer.customtv.ui.theme.TwitchSurface
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchText
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
 import kotlin.math.roundToInt
@@ -161,7 +160,7 @@ private fun ChatActionPopup(
     ) {
         Surface(
             shape = RoundedCornerShape(8.dp),
-            color = TwitchSurfaceAlt,
+            color = appColors.surfaceHighest,
             shadowElevation = 6.dp,
         ) {
             Column(modifier = Modifier.width(IntrinsicSize.Max), content = content)
@@ -222,7 +221,7 @@ internal fun ChatOpenLinkOverlay(
         ) {
             Surface(
                 modifier = Modifier.padding(horizontal = 28.dp).blockClicks(),
-                color = TwitchSurface,
+                color = appColors.surfaceAlt,
                 shape = RoundedCornerShape(12.dp),
             ) {
                 Column(modifier = Modifier.padding(start = 20.dp, top = 18.dp, end = 12.dp, bottom = 8.dp)) {

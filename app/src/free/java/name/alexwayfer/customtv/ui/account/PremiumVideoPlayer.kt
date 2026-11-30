@@ -19,6 +19,7 @@ internal fun PremiumVideoPlayer(
     onBack: (() -> Unit)? = null,
     appNavigationBarHeightPx: Int = 0,
     inPictureInPicture: Boolean = false,
+    keepScreenAwake: Boolean = true,
     selfLogin: String = "",
     selfDisplayName: String = "",
     selfUserId: String? = null,

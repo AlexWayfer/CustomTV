@@ -19,6 +19,7 @@ internal data class PlayerControlsEvents(
     val onSeekbar: (PlayerSeekbar) -> Unit,
     val onSettingsMenu: (Boolean) -> Unit,
     val onHoverAreaMissing: () -> Unit,
+    val onCopyText: (String) -> Unit = {},
 )
 
 /** Hands [PlayerControlsEvents] to the page as `CustomTvControls`. */
@@ -70,6 +71,15 @@ internal class PlayerControlsBridge(
     fun onControlBar(fraction: Double) {
         if (fraction.isFinite() && fraction >= 0.0) {
             handler.post { events.onControlBarFraction(fraction) }
+        }
+    }
+
+    /** Copies text from the player page (such as a clip's share link) to Android's clipboard. */
+    @JavascriptInterface
+    @Suppress("unused")
+    fun copyText(text: String) {
+        if (text.isNotBlank()) {
+            handler.post { events.onCopyText(text) }
         }
     }
 }

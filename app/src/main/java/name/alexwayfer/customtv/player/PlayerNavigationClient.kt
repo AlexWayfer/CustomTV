@@ -1,6 +1,10 @@
 package name.alexwayfer.customtv.player
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Handler
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -31,10 +35,13 @@ internal class PlayerNavigationClient(
     override fun shouldOverrideUrlLoading(
         view: WebView,
         request: WebResourceRequest,
-    ): Boolean = shouldBlockPlayerNavigation(
-        request.url,
-        request.isForMainFrame,
-    )
+    ): Boolean {
+        val blocked = shouldBlockPlayerNavigation(request.url, request.isForMainFrame)
+        if (blocked && request.isForMainFrame && request.hasGesture()) {
+            openExternalPlayerLink(view.context, request.url)
+        }
+        return blocked
+    }
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
         if (isReleased()) null else workerScripts.intercept(request, view.context.assets, mediaNetworkPage())
@@ -98,5 +105,16 @@ internal class PlayerNavigationClient(
 
     private companion object {
         val OVERLAY_RETRY_DELAYS_MS = longArrayOf(400, 1_200, 2_500)
+    }
+}
+
+private fun openExternalPlayerLink(context: Context, uri: Uri) {
+    val scheme = uri.scheme?.lowercase() ?: return
+    if (scheme != "http" && scheme != "https") return
+    try {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    } catch (_: ActivityNotFoundException) {
     }
 }

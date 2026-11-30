@@ -1,6 +1,6 @@
 package name.alexwayfer.customtv.ui
 
-import name.alexwayfer.customtv.ui.watch.ChatterCardRequest
+import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardRequest
 import name.alexwayfer.customtv.ui.watch.OneShotRequest
 import name.alexwayfer.customtv.ui.watch.PlayerSheetReturn
 

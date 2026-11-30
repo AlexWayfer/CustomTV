@@ -35,7 +35,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import name.alexwayfer.customtv.data.ChannelProfile
 import name.alexwayfer.customtv.ui.components.ChannelAvatar
-import name.alexwayfer.customtv.ui.theme.TwitchSurfaceAlt
+import name.alexwayfer.customtv.ui.theme.appColors
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val COLLABORATOR_AVATAR_SCALE = 0.75f
@@ -166,7 +166,7 @@ private fun CollaboratorAvatarCarousel(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(CircleShape)
-                .background(TwitchSurfaceAlt),
+                .background(appColors.surfaceAlt),
             contentScale = ContentScale.Crop,
         )
     }

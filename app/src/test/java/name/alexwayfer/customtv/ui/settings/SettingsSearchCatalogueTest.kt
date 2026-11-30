@@ -39,6 +39,12 @@ class SettingsSearchCatalogueTest {
     }
 
     @Test
+    fun appearanceSettingsAreSearchableOnMainPageInBothEditions() {
+        val entries = settingsSearchEntries(null, sdkInt = 30)
+        assertEquals(SettingsPage.Main, entries.single { it.title == R.string.amoled_black_theme }.page)
+    }
+
+    @Test
     fun systemSettingsAreOfferedOnlyOnSupportedAndroidVersions() {
         val old = settingsSearchEntries(null, sdkInt = 30)
         val links = settingsSearchEntries(null, sdkInt = 31)

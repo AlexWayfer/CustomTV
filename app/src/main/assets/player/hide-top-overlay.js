@@ -1,13 +1,12 @@
 (function() {
-  var OFFLINE_EMBED = '.offline-embeds';
+  var pageState = customTvOverlayPageState;
+  var chrome = customTvOverlayChrome;
+  var playback = customTvOverlayPlayback;
+  var OFFLINE_EMBED = pageState.OFFLINE_EMBED;
+  var AUDIENCE_GATE = pageState.AUDIENCE_GATE;
+  var recordingPage = pageState.recordingPage;
+  var clipPage = pageState.clipPage;
 
-  function playerDoc() {
-    var docs = customTvDocs();
-    for (var i = 0; i < docs.length; i++) {
-      if (docs[i].querySelector && docs[i].querySelector('video')) return docs[i];
-    }
-    return docs[0];
-  }
   function disclosureText(el) {
     var label = el && (el.getAttribute('aria-label') || '');
     return (label + ' ' + ((el && el.textContent) || '')).toLowerCase();
@@ -96,8 +95,6 @@
       || el.closest('.dt-attach-top-right')
       || el;
   }
-  // The full-player "Start Watching" gate also says "certain audiences"; it stays where Twitch puts it.
-  var AUDIENCE_GATE = '[data-a-target="content-classification-gate-overlay"]';
   function touchesAudienceGate(el) {
     return !!(el.closest(AUDIENCE_GATE) || el.querySelector(AUDIENCE_GATE));
   }
@@ -231,6 +228,15 @@
         recordingPage ? RECORDING_CONTROLS_TOUCH_CSS : '',
         // A clip turns its sound on as it starts (setUpClip), but Twitch's hint to tap for sound stays a few seconds.
         clipPage ? '.click-to-unmute__container { display: none !important; }' : '',
+        // On a compact phone player the share card's title overlaps the close button in the top-right corner,
+        // and the underlying seekbar in .player-controls sits over the copy button row.
+        clipPage ? '.player-overlay-background--darkness-3 { z-index: 6 !important; }' : '',
+        clipPage ? '.player-overlay-background--darkness-3 button[aria-label] { z-index: 2 !important; }' : '',
+        clipPage
+          ? '.video-player__default-player:has(.player-overlay-background--darkness-3 .copy-button) .player-controls,' +
+            ' .video-player__default-player:has(.player-overlay-background--darkness-3 .copy-button) .player-controls *' +
+            ' { display: none !important; pointer-events: none !important; }'
+          : '',
         '[data-a-target*="overlay-gift"] { display: none !important; }',
         '[data-a-target="follow-button"] { display: none !important; }',
         '[data-a-target="subscribe-button"] { display: none !important; }',
@@ -326,7 +332,7 @@
         observeDoc(docs[i]);
         watchIframes(docs[i]);
       }
-      armPlayerReload();
+      pageState.armPlayerReload();
     } finally {
       injecting = false;
     }
@@ -341,571 +347,57 @@
       armAllPlayback();
     });
   }
-  function isAdBreak(doc) {
-    if (!doc || !doc.querySelector) return false;
-    if (doc.querySelector('[data-a-target*="ad-notice"], [data-a-target*="video-ad"], ' +
-        '[data-test-selector*="ad-"], [class*="ad-overlay"], [class*="video-ads"]')) {
-      return true;
-    }
-    var labeled = doc.querySelectorAll('[aria-label]');
-    for (var i = 0; i < labeled.length; i++) {
-      var a = (labeled[i].getAttribute('aria-label') || '').toLowerCase();
-      if (a.indexOf('advertisement') !== -1 || a.indexOf('ad break') !== -1 ||
-          a.indexOf('реклам') !== -1) {
-        return true;
-      }
-    }
-    return false;
-  }
-  // An offline screen can appear after hours of playback, and the same page can go live again.
-  var reportedOffline = false;
-  function notifyPlayback(playing) {
-    if (reportedOffline) return;
-    try { CustomTvPlayback.onState(playing); } catch (e) {}
-  }
-  function notifyInterrupted() {
-    try { CustomTvPlayback.onInterrupted(); } catch (e) {}
-  }
-  // Only a recording or a clip reads the position; a live stream would pay a bridge call per timeupdate.
-  var recordingPage = /[?&](video|clip)=/.test(location.search);
-  var clipPage = /[?&]clip=/.test(location.search);
-  // A clip plays with sound, though its embed starts muted whatever the URL asks, and over and over: at its end
-  // Twitch covers it with recommendations, and nothing plays on from there. Each once per video, so a mute the user
-  // chooses stays. Twitch plays a clip muted under its audience gate and keeps it muted once the viewer accepts, so
-  // the sound waits for the gate to go. The gate can show a moment after playback starts and mute a clip that was
-  // already turned up; that one is turned up again once the gate goes.
-  function setUpClip(doc, v) {
-    if (!clipPage) return;
-    var p = customTvPlayer(doc);
-    if (!p || !p.setLooping || !p.setMuted) return;
-    if (!v.__customTvClipLooped) {
-      v.__customTvClipLooped = true;
-      p.setLooping(true);
-    }
-    if (doc.querySelector(AUDIENCE_GATE)) {
-      v.__customTvClipUnmuted = false;
-      return;
-    }
-    if (v.__customTvClipUnmuted) return;
-    v.__customTvClipUnmuted = true;
-    if (p.isMuted && p.isMuted()) p.setMuted(false);
-  }
-  function notifyPosition(v) {
-    if (!recordingPage || !v || !isFinite(v.currentTime) || v.currentTime < 0) return;
-    try { CustomTvPlayback.onPosition(v.currentTime); } catch (e) {}
-  }
-  function notifySeek(v) {
-    if (!v || !isFinite(v.currentTime) || v.currentTime < 0) return;
-    try { CustomTvPlayback.onSeek(v.currentTime); } catch (e) {}
-  }
-  // A live stream can stall on a gap in its buffer while Twitch's player still reports it as playing, with no error:
-  // the app watches the position and the latency every tick.
-  var segmentRetryTimer = null;
-  function notifyLiveTick(doc, v, adBreak, retryDeadline) {
-    if (recordingPage || !doc || !v || !isFinite(v.currentTime) || v.currentTime < 0) return;
-    var handoff = doc.defaultView && doc.defaultView.__customTvAudioHandoff;
-    // The search walks the page's React tree, so the player found stays on its video.
-    var p = v.__customTvPlayer || (v.__customTvPlayer = customTvPlayer(doc));
-    var latency = -1;
-    var state = '';
-    try {
-      if (p && p.getLiveLatency) latency = p.getLiveLatency();
-      if (p && p.getState) state = String(p.getState());
-    } catch (e) {}
-    if (typeof latency !== 'number' || !isFinite(latency)) latency = -1;
-    var ranges = [];
-    try {
-      for (var i = 0; i < v.buffered.length; i++) {
-        ranges.push('[' + v.buffered.start(i).toFixed(1) + ', ' + v.buffered.end(i).toFixed(1) + ']');
-      }
-    } catch (e) {}
-    // The bridge receives ad break, pending playlist, playback buffer and retry eligibility as flags.
-    var flags = adBreak ? 1 : 0;
-    if (retryDeadline) flags |= 16;
-    var retry = null;
-    try {
-      var bufferedAhead = customTvBufferedAhead(v);
-      if (customTvWaitingForPlaylist(bufferedAhead)) flags |= 2;
-      if (customTvHasPlaybackBuffer(v, state, bufferedAhead)) flags |= 4;
-      retry = (!handoff || !handoff.isParallel()) && customTvSegmentRetry();
-      if (retry && customTvCanWaitForSegmentRetry(bufferedAhead)) {
-        flags |= 8;
-        if (segmentRetryTimer === null) {
-          segmentRetryTimer = setTimeout(function() {
-            segmentRetryTimer = null;
-            var currentDoc = playerDoc();
-            if (currentDoc === doc && currentDoc.querySelector('video') === v) {
-              notifyLiveTick(doc, v, isAdBreak(doc), true);
-            }
-          }, retry.remaining);
-        }
-      }
-    } catch (e) {}
-    var canRetryPlaylist = false;
-    try {
-      var status = retry ? flags + ':' + retry.id : String(flags);
-      canRetryPlaylist = CustomTvPlayback.onLiveTick(v.currentTime, latency, state, ranges.join(' '), status);
-    } catch (e) {}
-    try {
-      if (!retryDeadline && !adBreak && (!handoff || !handoff.isParallel()) && !v.seeking &&
-          (state === 'Playing' || state === 'Buffering') &&
-          p && p.isPaused && !p.isPaused()) {
-        customTvRetrySlowSegment(bufferedAhead);
-        if (v.currentTime > 0) customTvRetrySlowPlaylist(bufferedAhead, canRetryPlaylist);
-      }
-    } catch (e) {}
-  }
-  function notifyPlayerReady() {
-    try { CustomTvPlayback.onPlayerReady(); } catch (e) {}
-  }
-  function hasRenderedFrame(v, auxiliaryAudio) {
-    // Sound only has no frames at all; playing sound counts then.
-    var picture = customTvQualityHasPicture(v && v.videoWidth, v && v.videoHeight,
-      auxiliaryAudio || !!window.__customTvAudioOnlyRequested);
-    // A video that fades out to the app's pause still plays, but the app already counts it as paused.
-    return v && !v.paused && !customTvFadingOut(v) && v.readyState >= 3 && picture && v.currentTime > 0;
-  }
-  // A video that buffers is paused too, while Twitch's player still means to play it; only its own pause counts.
-  // Without the player at hand, a paused video counts as before.
-  function pausedByViewer(doc) {
-    var p = doc && customTvPlayer(doc);
-    if (!p || !p.isPaused) return true;
-    try { return p.isPaused(); } catch (e) { return true; }
-  }
-  function notifyPlaybackIfRendered(v) {
-    var owner = v && v.ownerDocument && v.ownerDocument.defaultView;
-    var handoff = owner && owner.__customTvAudioHandoff;
-    if (handoff && handoff.output()) return;
-    if (hasRenderedFrame(v)) notifyPlayback(true);
-  }
-  function visible(el) {
-    if (!el || !el.getBoundingClientRect) return false;
-    var r = el.getBoundingClientRect();
-    var s = el.ownerDocument && el.ownerDocument.defaultView &&
-      el.ownerDocument.defaultView.getComputedStyle(el);
-    return r.width > 0 && r.height > 0 && (!s || (s.display !== 'none' && s.visibility !== 'hidden'));
-  }
-  function isReloadButton(el) {
-    var target = (el.getAttribute('data-a-target') || '').toLowerCase();
-    if (target.indexOf('reload') !== -1 || target.indexOf('retry') !== -1) return true;
-    // The error gate's button has no stable attribute and a localized label;
-    // the gate's text carries the error code ("#2000") in every language.
-    var gate = el.closest && el.closest('[data-a-target="player-overlay-content-gate"]');
-    return !!gate && /#\d+/.test(gate.textContent || '');
-  }
-  function playerErrorButton() {
-    var docs = customTvDocs();
-    for (var d = 0; d < docs.length; d++) {
-      var buttons = docs[d].querySelectorAll('button, [role="button"]');
-      for (var b = 0; b < buttons.length; b++) {
-        if (isReloadButton(buttons[b]) && visible(buttons[b])) return buttons[b];
-      }
-    }
-    return null;
-  }
-  function armPlayerReload() {
-    var button = playerErrorButton();
-    if (!button || button.__customTvReloadBound) return;
-    button.__customTvReloadBound = true;
-    button.addEventListener('click', function(event) {
-      customTvDiagnosticErrorEvent(button.ownerDocument, button, event.isTrusted ? 'reload-click-manual' : 'reload-click-auto');
-      try { CustomTvPlayback.onPlayerReload(); } catch (e) {}
-    });
-  }
-  // Twitch's audience gate waits for a tap, and a stream, a recording, or a clip may not start under it, while the
-  // app shows the page only once the video plays: the app shows it for the gate.
-  var reportedAudienceGate = false;
-  function notifyAudienceGate() {
-    if (reportedAudienceGate) return;
-    var docs = customTvDocs();
-    for (var d = 0; d < docs.length; d++) {
-      var gate = docs[d].querySelector && docs[d].querySelector(AUDIENCE_GATE);
-      if (gate && visible(gate)) {
-        reportedAudienceGate = true;
-        try { CustomTvPlayback.onAudienceGate(); } catch (e) {}
-        return;
-      }
-    }
-  }
-  function notifyPlayerError() {
-    var button = playerErrorButton();
-    if (!button || button.__customTvErrorReported) return;
-    button.__customTvErrorReported = true;
-    customTvDiagnosticErrorEvent(button.ownerDocument, button, 'shown');
-    try { CustomTvPlayback.onPlayerError(); } catch (e) {}
-  }
-  function isOffline() {
-    var docs = customTvDocs();
-    for (var d = 0; d < docs.length; d++) {
-      var doc = docs[d];
-      if (!doc || !doc.querySelector) continue;
-      if (visible(doc.querySelector(OFFLINE_EMBED))) return true;
-      var overlay = doc.querySelector(
-        '[data-a-target*="offline"], [class*="player-overlay-offline"], [class*="offline-overlay"]'
-      );
-      if (visible(overlay)) {
-        return true;
-      }
-      var nodes = doc.querySelectorAll('h1, h2, h3, p, span, [data-a-target], [aria-label]');
-      for (var i = 0; i < nodes.length; i++) {
-        var t = ((nodes[i].getAttribute('aria-label') || '') + ' ' + (nodes[i].textContent || ''))
-          .toLowerCase().replace(/\s+/g, ' ').trim();
-        if (!t || t.length > 64) continue;
-        if (isOfflineLabel(t) && visible(nodes[i])) return true;
-      }
-    }
-    return false;
-  }
-  // Twitch says «не в сети» both of a channel and, as «Кажется, вы не в сети», of the viewer's lost connection.
-  function isOfflineLabel(t) {
-    if (/(^|[\s,.!])вы не в сети/.test(t)) return false;
-    return t === 'offline' || t.indexOf('is offline') !== -1 || t.indexOf('не в сети') !== -1;
-  }
-  function notifyOffline() {
-    if (recordingPage) return;
-    var offline = isOffline();
-    if (offline === reportedOffline) return;
-    reportedOffline = offline;
-    if (!offline) return;
-    try { CustomTvPlayback.onOffline(); } catch (e) {}
-  }
-  function readControlsVisible() {
-    var docs = customTvDocs();
-    for (var i = 0; i < docs.length; i++) {
-      var root = docs[i].querySelector && docs[i].querySelector('.video-player__default-player');
-      if (root) return root.classList.contains('video-player__inactive') === false;
-    }
-    return true;
-  }
-  // The share of the page under the top of the bottom-right control buttons, or on a recording
-  // under its time labels, which sit over the seek bar above those buttons. A stream keeps the
-  // buttons' top even when Twitch gives it a seek bar. Offsets ignore the transforms that slide
-  // the bar while it shows or hides.
-  function readControlBarFraction() {
-    var docs = customTvDocs();
-    for (var i = 0; i < docs.length; i++) {
-      var d = docs[i];
-      if (!d.querySelector) continue;
-      var labels = recordingPage && d.querySelector('.vod-seekbar-time-labels');
-      var el = (labels && labels.offsetHeight ? labels : null)
-        || d.querySelector('.player-controls__right-control-group')
-        || d.querySelector('[data-a-target="player-controls"]');
-      if (!el || !el.offsetHeight) continue;
-      var top = 0;
-      for (var node = el; node; node = node.offsetParent) top += node.offsetTop;
-      var height = d.documentElement.clientHeight;
-      if (!height) continue;
-      return Math.max(0, Math.min(1, (height - top) / height));
-    }
-    return -1;
-  }
-  var reportedControlBar = null;
-  function notifyControlBar() {
-    var fraction = Math.round(readControlBarFraction() * 1000) / 1000;
-    if (fraction < 0 || fraction === reportedControlBar) return;
-    reportedControlBar = fraction;
-    try { CustomTvControls.onControlBar(fraction); } catch (e) {}
-  }
-  function pageOffset(el) {
-    var left = 0, top = 0;
-    for (var node = el; node; node = node.offsetParent) {
-      left += node.offsetLeft;
-      top += node.offsetTop;
-    }
-    return { left: left, top: top };
-  }
-  // Where a recording's seek bar sits, as shares of the page: the bar's left and right edges, its top, and the top of
-  // the area that takes its touches. Offsets ignore the transforms that slide the bar while it shows or hides.
-  function readSeekbar() {
-    if (!recordingPage || clipPage) return null;
-    var docs = customTvDocs();
-    for (var i = 0; i < docs.length; i++) {
-      var d = docs[i];
-      if (!d.querySelector) continue;
-      var area = d.querySelector('[data-a-target="player-seekbar"]');
-      var bar = area && area.querySelector('.seekbar-bar');
-      if (!bar || !bar.offsetWidth) continue;
-      var width = d.documentElement.clientWidth;
-      var height = d.documentElement.clientHeight;
-      if (!width || !height) continue;
-      var barAt = pageOffset(bar);
-      return [
-        barAt.left / width,
-        (barAt.left + bar.offsetWidth) / width,
-        barAt.top / height,
-        pageOffset(area).top / height,
-      ].map(function(share) { return Math.round(share * 1000) / 1000; });
-    }
-    return null;
-  }
-  var reportedSeekbar = null;
-  function notifySeekbar() {
-    var seekbar = readSeekbar();
-    if (!seekbar || seekbar.join() === reportedSeekbar) return;
-    reportedSeekbar = seekbar.join();
-    try { CustomTvControls.onSeekbar(seekbar[0], seekbar[1], seekbar[2], seekbar[3]); } catch (e) {}
-  }
-  // Twitch's settings menu rises over the bottom corner, where the app's chat buttons sit, and a recording's chapter
-  // list over the seek bar, where the app draws the chat's heat.
-  function readSettingsMenuOpen() {
-    var docs = customTvDocs();
-    for (var i = 0; i < docs.length; i++) {
-      var d = docs[i];
-      if (!d.querySelector) continue;
-      if (d.querySelector('[data-a-target="player-settings-menu"]')) return true;
-      var chapters = d.querySelector(CHAPTER_LIST);
-      if (chapters && chapters.offsetHeight) return true;
-    }
-    return false;
-  }
-  var reportedSettingsMenu = null;
-  function notifySettingsMenu() {
-    var open = readSettingsMenuOpen();
-    if (open === reportedSettingsMenu) return;
-    reportedSettingsMenu = open;
-    try { CustomTvControls.onSettingsMenu(open); } catch (e) {}
-  }
-  var reportedControls = null;
-  function notifyControls() {
-    notifyControlBar();
-    notifySeekbar();
-    notifySettingsMenu();
-    var controls = readControlsVisible();
-    if (controls === reportedControls) return;
-    reportedControls = controls;
-    try { CustomTvControls.onControlsVisible(controls); } catch (e) {}
-  }
-  function armChromeSync(doc) {
-    var root = doc && doc.querySelector && doc.querySelector('.video-player__default-player');
-    if (!root || root.__customTvChromeObs) return;
-    root.__customTvChromeObs = true;
-    var obs = new MutationObserver(notifyControls);
-    obs.observe(root, { attributes: true, attributeFilter: ['class'] });
-    // The settings menu comes and goes as a modal dialog that Twitch puts at the end of the body, not under the player.
-    // The chapter list stays in place and only opens or closes: a tap on the controls checks again once it has.
-    if (doc.body && !doc.body.__customTvSettingsObs) {
-      doc.body.__customTvSettingsObs = true;
-      new MutationObserver(notifySettingsMenu).observe(doc.body, { childList: true, subtree: true });
-      doc.addEventListener('click', function(event) {
-        if (!(event.target && event.target.closest && event.target.closest('.player-controls'))) return;
-        setTimeout(notifySettingsMenu, 50);
-        setTimeout(notifySettingsMenu, 300);
-      }, true);
-    }
-    notifyControls();
-  }
-  // The layer over the video that plays or pauses a recording on a click; buttons and notes sit apart.
-  var VIDEO_CLICK_LAYER = '[data-a-target="player-overlay-click-handler"]';
-  function armScrollableTouch(doc) {
-    if (!doc || !doc.documentElement || doc.documentElement.__customTvTouchBound) return;
-    doc.documentElement.__customTvTouchBound = true;
-    // A touch that began on a note, such as the audience plaque as it closes, can lift over the video once the note
-    // has gone; its click would play or pause a recording, so the page drops it.
-    var touchStartedOnVideo = true;
-    ['mousedown', 'mouseup', 'click'].forEach(function(type) {
-      doc.addEventListener(type, function(event) {
-        if (touchStartedOnVideo) return;
-        if (!(event.target && event.target.closest && event.target.closest(VIDEO_CLICK_LAYER))) return;
-        event.stopPropagation();
-        event.preventDefault();
-      }, true);
-    });
-    doc.addEventListener('touchstart', function(event) {
-      var node = event.target;
-      var scrollable = false;
-      while (node && node !== doc.documentElement) {
-        if (node.nodeType === 1) {
-          if (node.matches('[data-a-target="player-settings-menu"], [class*="settings-menu"]')) {
-            scrollable = true;
-            break;
-          }
-          var style = doc.defaultView.getComputedStyle(node);
-          if (node.scrollHeight > node.clientHeight + 1 &&
-              (style.overflowY === 'auto' || style.overflowY === 'scroll')) {
-            scrollable = true;
-            break;
-          }
-        }
-        node = node.parentElement;
-      }
-      var controls = !!(event.target && event.target.closest &&
-        event.target.closest('[data-a-target="player-controls"]'));
-      var video = !!(event.target && event.target.closest && event.target.closest(VIDEO_CLICK_LAYER));
-      touchStartedOnVideo = video;
-      var disclosure = !!(event.target && event.target.closest &&
-        event.target.closest('.disclosure-tool, [class*="disclosure-tool"]'));
-      try { CustomTvControls.onTouchStart(scrollable, controls, video, disclosure); } catch (e) {}
-    }, { capture: true, passive: true });
-    armSeekbarHold(doc);
-  }
-  // Twitch hides its controls five seconds after they showed, and a pointer move does not put that off while they
-  // show. Having the pointer leave the player and enter it again does: the enter starts Twitch's five seconds anew,
-  // and React applies the leave and the enter together, so the controls never hide in between.
-  function reenterPlayer(doc) {
-    var area = doc.querySelector('[data-a-target="video-ref"]');
-    if (!area) return false;
-    try {
-      area.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: doc.body }));
-      area.dispatchEvent(new MouseEvent('mouseenter', { relatedTarget: doc.body }));
-    } catch (e) {}
-    return true;
-  }
-  // The chapter list closes with the controls, even while a finger scrolls it: while it is open, the controls stay.
-  var CHAPTER_LIST = '.chapter-select-button__chapters [role="dialog"]';
-  function keepChapterListUp() {
-    var docs = customTvDocs();
-    for (var i = 0; i < docs.length; i++) {
-      var list = docs[i].querySelector && docs[i].querySelector(CHAPTER_LIST);
-      if (list && list.offsetHeight) reenterPlayer(docs[i]);
-    }
-  }
-  // A finger that holds the seek bar moves no pointer at all: while it holds, the controls stay.
-  // Twitch's preview of the time and the frame follows only a pointer over the bar, while a finger's drag moves only
-  // the thumb: the pointer comes over the bar with the finger, follows it, and leaves the bar as it lifts.
-  var SEEKBAR = '[data-a-target="player-seekbar"]';
-  function armSeekbarHold(doc) {
-    var bar = null;
-    var timer = null;
-    function point(type, touch) {
-      var r = bar.getBoundingClientRect();
-      try {
-        bar.dispatchEvent(new MouseEvent(type, {
-          bubbles: true, relatedTarget: type === 'mousemove' ? null : doc.body,
-          clientX: touch.clientX, clientY: r.top + r.height / 2,
-        }));
-      } catch (e) {}
-    }
-    function stop(touch) {
-      if (timer) clearInterval(timer);
-      timer = null;
-      if (bar && bar.isConnected && touch) point('mouseout', touch);
-      bar = null;
-    }
-    function reenter() {
-      if (!bar || !bar.isConnected || !reenterPlayer(doc)) stop();
-    }
-    doc.addEventListener('touchstart', function(event) {
-      var held = event.target && event.target.closest && event.target.closest(SEEKBAR);
-      var touch = event.touches && event.touches[0];
-      if (!held || !touch) return;
-      stop();
-      bar = held;
-      point('mouseover', touch);
-      point('mousemove', touch);
-      timer = setInterval(reenter, 1000);
-    }, { capture: true, passive: true });
-    doc.addEventListener('touchmove', function(event) {
-      var touch = event.touches && event.touches[0];
-      if (bar && bar.isConnected && touch) point('mousemove', touch);
-    }, { capture: true, passive: true });
-    ['touchend', 'touchcancel'].forEach(function(type) {
-      doc.addEventListener(type, function(event) {
-        if (!event.touches || !event.touches.length) stop(event.changedTouches && event.changedTouches[0]);
-      }, { capture: true, passive: true });
-    });
-  }
-  function armPlaybackSync(targetDoc) {
-    if (!targetDoc || !targetDoc.documentElement || targetDoc.documentElement.__customTvSync) return;
-    targetDoc.documentElement.__customTvSync = true;
-    function bind(v) {
-      if (v.__customTvBound) return;
-      v.__customTvBound = true;
-      customTvDiagnosticEvent(targetDoc, v, 'bound');
-      ['playing', 'pause', 'seeking', 'seeked', 'emptied', 'ended', 'error'].forEach(function(event) {
-        v.addEventListener(event, function() {
-          customTvDiagnosticEvent(targetDoc, v, event);
-          customTvDiagnosticTick(targetDoc, v, !recordingPage);
-        });
-      });
-      notifyPlayerReady();
-      // A video that has not started yet fades its sound in as it starts, as after the app's pause.
-      if (v.paused) customTvFade(v, 1, function() { customTvFullVolume(targetDoc); });
-      v.addEventListener('playing', function() {
-        setUpClip(targetDoc, v);
-        notifyPlaybackIfRendered(v);
-      });
-      v.addEventListener('timeupdate', function() {
-        setUpClip(targetDoc, v);
-        notifyPlaybackIfRendered(v);
-        notifyPosition(v);
-      });
-      v.addEventListener('seeking', function() { notifySeek(v); });
-      v.addEventListener('seeked', function() {
-        notifyPosition(v);
-        notifySeek(v);
-      });
-      v.addEventListener('pause', function() {
-        var handoff = targetDoc.defaultView && targetDoc.defaultView.__customTvAudioHandoff;
-        if (handoff && handoff.output()) return;
-        if (isAdBreak(targetDoc)) return;
-        // Twitch still means to play: the video buffers, or another app took the sound away.
-        if (!pausedByViewer(targetDoc)) {
-          notifyInterrupted();
-          return;
-        }
-        notifyPlayback(false);
-      });
-      notifyPlaybackIfRendered(v);
-    }
-    function scan() {
-      var videos = targetDoc.querySelectorAll('video');
-      for (var i = 0; i < videos.length; i++) bind(videos[i]);
-    }
-    scan();
-    var obs = new MutationObserver(scan);
-    obs.observe(targetDoc.documentElement, { childList: true, subtree: true });
-  }
   function armAllPlayback() {
     var docs = customTvDocs();
     for (var i = 0; i < docs.length; i++) {
-      armPlaybackSync(docs[i]);
-      armChromeSync(docs[i]);
-      armScrollableTouch(docs[i]);
+      playback.armPlaybackSync(docs[i]);
+      chrome.armChromeSync(docs[i]);
+      chrome.armScrollableTouch(docs[i]);
     }
   }
   inject();
   armAllPlayback();
-  notifyControls();
-  notifyOffline();
-  armPlayerReload();
-  notifyPlayerError();
-  notifyAudienceGate();
+  chrome.notifyControls();
+  pageState.notifyOffline();
+  pageState.armPlayerReload();
+  pageState.notifyPlayerError();
+  pageState.notifyAudienceGate();
   if (window.__customTvOverlayBooted) return;
   window.__customTvOverlayBooted = true;
   // The DOM observers and iframe loads schedule inject(); layout changes only on resize.
   window.addEventListener('resize', schedule);
-  window.addEventListener('resize', notifyControlBar);
-  window.addEventListener('resize', notifySeekbar);
+  window.addEventListener('resize', chrome.notifyControlBar);
+  window.addEventListener('resize', chrome.notifySeekbar);
   setInterval(function() {
-    notifyControls();
-    keepChapterListUp();
-    notifyOffline();
-    armPlayerReload();
-    notifyPlayerError();
-    notifyAudienceGate();
-    var d = playerDoc();
+    chrome.notifyControls();
+    chrome.keepChapterListUp();
+    pageState.notifyOffline();
+    pageState.armPlayerReload();
+    pageState.notifyPlayerError();
+    pageState.notifyAudienceGate();
+    var d = playback.playerDoc();
     if (d) customTvRestorePlayerStyles(d);
     if (d) customTvQualityTick(d);
     var v = d && d.querySelector('video');
-    var adBreak = isAdBreak(d);
+    var adBreak = playback.isAdBreak(d);
     var handoff = d && d.defaultView && d.defaultView.__customTvAudioHandoff;
     if (handoff) handoff.tick(adBreak);
     var output = handoff && handoff.output();
     if (output) {
-      notifyLiveTick(d, output.media, false);
-      if (hasRenderedFrame(output.media, true)) notifyPlayback(true);
-      else if (output.player.isPaused()) notifyPlayback(false);
+      playback.notifyLiveTick(d, output.media, false);
+      if (playback.hasRenderedFrame(output.media, true)) playback.notifyPlayback(true);
+      else if (output.player.isPaused()) playback.notifyPlayback(false);
       return;
     }
     if (v) customTvDiagnosticTick(d, v, !recordingPage && !adBreak);
-    notifyLiveTick(d, v, adBreak);
+    playback.notifyLiveTick(d, v, adBreak);
     if (adBreak) {
-      notifyPlaybackIfRendered(v);
+      playback.notifyPlaybackIfRendered(v);
       return;
     }
     if (v) {
-      if (hasRenderedFrame(v)) notifyPlayback(true);
-      else if (v.paused && pausedByViewer(d)) notifyPlayback(false);
+      if (playback.hasRenderedFrame(v)) playback.notifyPlayback(true);
+      else if (v.paused && playback.pausedByViewer(d)) playback.notifyPlayback(false);
     }
   }, 800);
 })();

@@ -1,10 +1,21 @@
 package name.alexwayfer.customtv.ui.theme
 
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+
+internal const val TABULAR_FIGURES = "tnum"
+
+internal fun TextStyle.tabularFigures(): TextStyle = copy(fontFeatureSettings = TABULAR_FIGURES)
+
+@Composable
+@ReadOnlyComposable
+internal fun tabularTextStyle(): TextStyle = LocalTextStyle.current.tabularFigures()
 
 val Typography = Typography(
     headlineMedium = TextStyle(

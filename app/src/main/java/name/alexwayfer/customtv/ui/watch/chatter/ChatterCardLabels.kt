@@ -1,0 +1,272 @@
+package name.alexwayfer.customtv.ui.watch.chatter
+
+import name.alexwayfer.customtv.ui.watch.rememberStopAtScrollTop
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import java.io.IOException
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlinx.coroutines.launch
+import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.data.ChatterCheckChannel
+import name.alexwayfer.customtv.data.ChatterLabelIcon
+import name.alexwayfer.customtv.data.ChatterLabelsRepository
+import name.alexwayfer.customtv.data.LabeledChatter
+import name.alexwayfer.customtv.data.chatterLabelsErrorText
+import name.alexwayfer.customtv.ui.UiText
+import name.alexwayfer.customtv.ui.asString
+import name.alexwayfer.customtv.ui.components.TextButton
+import name.alexwayfer.customtv.ui.components.rememberLastNonNull
+import org.json.JSONException
+
+/** The chatter's labels on the card, with the way to change them, while Chatter Labels is connected. */
+@Composable
+internal fun ChatterCardLabels(userId: String?, onManage: () -> Unit) {
+    val credentials by ChatterLabelsRepository.credentials.collectAsStateWithLifecycle()
+    if (credentials == null) return
+    val labelsByUserId by ChatterLabelsRepository.labelsByUserId.collectAsStateWithLifecycle()
+    val assigned = userId?.let(labelsByUserId::get).orEmpty()
+    Text(
+        text = stringResource(R.string.chatter_card_labels),
+        modifier = Modifier
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+            .semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+    )
+    if (assigned.isEmpty()) {
+        Text(
+            text = stringResource(R.string.chatter_card_no_labels),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    assigned.forEach { label ->
+        ChatterLabelRow(
+            label = label,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).semantics(mergeDescendants = true) {},
+        )
+    }
+    // The text lines up with the rows above; the button's own padding stays its touch target.
+    TextButton(onClick = onManage, enabled = userId != null, modifier = Modifier.padding(start = 4.dp)) {
+        Text(stringResource(R.string.chatter_card_labels_manage))
+    }
+}
+
+/**
+ * Every label, checked where the chatter has it; Save writes the change to the Gist. Without [onBack], as in a sheet
+ * of its own, the title stands alone.
+ */
+@Composable
+internal fun ChatterCardLabelsPage(
+    chatter: LabeledChatter,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    channel: ChatterCheckChannel? = null,
+) {
+    val labels by ChatterLabelsRepository.labels.collectAsStateWithLifecycle()
+    val labelsByUserId by ChatterLabelsRepository.labelsByUserId.collectAsStateWithLifecycle()
+    val assigned = labelsByUserId[chatter.userId].orEmpty()
+    val assignedIds = remember(assigned) { assigned.mapTo(mutableSetOf()) { it.id } }
+    // A save that succeeded changes what the chatter has, and the checks start from it again.
+    var checked by remember(assignedIds) { mutableStateOf<Set<String>>(assignedIds) }
+    var editedComments by remember(chatter.userId) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val changedComments = changedChatterComments(assigned, checked, editedComments)
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<UiText?>(null) }
+    val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
+    val overscroll = rememberOverscrollEffect()
+    val stopAtTop = rememberStopAtScrollTop(scrollState, overscroll)
+    Column(modifier = modifier.fillMaxWidth()) {
+        LabelsPageHeader(onBack)
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .nestedScroll(stopAtTop)
+                .verticalScroll(scrollState, overscrollEffect = overscroll),
+        ) {
+            ChatterLabelAssignments(
+                labels = labels,
+                assigned = assigned,
+                checked = checked,
+                editedComments = editedComments,
+                enabled = !saving,
+                onCheckedChange = { id, on -> checked = if (on) checked + id else checked - id },
+                onCommentChange = { id, comment -> editedComments = editedComments + (id to comment) },
+            ) { label ->
+                label.script?.let { ChatterLabelCheck(it, chatter, channel, enabled = !saving) }
+            }
+        }
+        LabelsSaveError(error)
+        Button(
+            onClick = {
+                saving = true
+                error = null
+                val shownIds = changedChatterAssignmentIds(assignedIds, checked)
+                val toSave = checked
+                scope.launch {
+                    try {
+                        error = saveLabelAssignments(
+                            chatter, shownIds, toSave, changedComments,
+                        )
+                        if (error == null) editedComments = emptyMap()
+                    } finally {
+                        saving = false
+                    }
+                }
+            },
+            enabled = !saving && (checked != assignedIds || changedComments.isNotEmpty()),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+        ) {
+            Text(stringResource(R.string.chatter_card_labels_save))
+        }
+    }
+}
+
+/** Saves which of the [shownIds] the chatter has; the reason when that failed, or null once saved. */
+private suspend fun saveLabelAssignments(
+    chatter: LabeledChatter,
+    shownIds: Set<String>,
+    assigned: Set<String>,
+    comments: Map<String, String>,
+): UiText? = try {
+    ChatterLabelsRepository.saveAssignments(chatter, shownIds, assigned, comments)
+    null
+} catch (e: IOException) {
+    e.chatterLabelsErrorText(UiText.Raw(e.javaClass.simpleName))
+} catch (e: JSONException) {
+    e.chatterLabelsErrorText(UiText.Raw(e.javaClass.simpleName))
+}
+
+/** Why the last save failed, keeping its text while it fades out. */
+@Composable
+private fun ColumnScope.LabelsSaveError(error: UiText?) {
+    val shownError = rememberLastNonNull(error)
+    AnimatedVisibility(
+        visible = error != null,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Text(
+            text = shownError?.asString().orEmpty(),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+/** Back to the profile when there is one, and the page's title. */
+@Composable
+private fun LabelsPageHeader(onBack: (() -> Unit)?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = if (onBack == null) 16.dp else 0.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.chatter_card_back_to_profile),
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.chatter_card_labels),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+/** A label's icon and name, its comment on the profile, and its assignment time when known. */
+@Composable
+internal fun ChatterLabelRow(label: ChatterLabelIcon, modifier: Modifier = Modifier, showComment: Boolean = true) {
+    val locale = LocalConfiguration.current.locales[0]
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model = label.image,
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+            contentScale = ContentScale.Fit,
+        )
+        Column {
+            Text(text = label.name, style = MaterialTheme.typography.bodyLarge)
+            val comment = if (showComment) chatterLabelSummaryComment(label.comment) else null
+            comment?.let {
+                Text(text = it, style = MaterialTheme.typography.bodyMedium)
+            }
+            // A save gives a newly checked label its time and takes it from an unchecked one.
+            val assignedAt = label.assignedAtMillis
+            val shownAssignedAt = rememberLastNonNull(assignedAt)
+            AnimatedVisibility(
+                visible = assignedAt != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                shownAssignedAt?.let { millis ->
+                    Text(
+                        text = formatChatterLabelAssignedAt(millis, locale),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal fun formatChatterLabelAssignedAt(millis: Long, locale: Locale): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+        .withLocale(locale)
+        .format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))

@@ -11,13 +11,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -38,7 +34,7 @@ import name.alexwayfer.customtv.ui.home.HomeChannelTarget
 import name.alexwayfer.customtv.ui.home.HomeScreen
 import name.alexwayfer.customtv.ui.home.homeChannelTarget
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
-import name.alexwayfer.customtv.ui.theme.TwitchBg
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.watch.OneShotRequest
 import name.alexwayfer.customtv.ui.whispers.WhispersSection
 
@@ -151,12 +147,14 @@ internal fun AppSections(scene: AppScene, hidden: Boolean) {
         targetState = shell.section,
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                start = if (layout.railShown) with(density) { shell.navigationRailWidthPx.toDp() } else 0.dp,
-                bottom = if (layout.bottomBarShown) with(density) { shell.navigationBarHeightPx.toDp() } else 0.dp,
+            .appSectionNavigationPadding(
+                railWidth = if (layout.railShown) with(density) { shell.navigationRailWidthPx.toDp() } else 0.dp,
+                bottomBarHeight = if (layout.bottomBarShown) {
+                    with(density) { shell.navigationBarHeightPx.toDp() }
+                } else {
+                    0.dp
+                },
             )
-            // The app's bar covers the system's, so a screen's own Scaffold must not keep clear of it again.
-            .then(if (layout.bottomBarShown) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
             .then(if (shell.section == AppSection.Home) Modifier.clearAndSetSemantics {} else Modifier)
             .offscreenWhen(hidden, layout.screenWidthPx),
         contentAlignment = Alignment.TopStart,
@@ -177,7 +175,7 @@ internal fun AppSections(scene: AppScene, hidden: Boolean) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(TwitchBg),
+                    .background(appColors.background),
             ) {
                 AppSectionPage(scene, page)
             }

@@ -13,9 +13,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import name.alexwayfer.customtv.data.AppSettingsStore
 import name.alexwayfer.customtv.diagnostics.AppLog
 import name.alexwayfer.customtv.data.TwitchTrainCatalog
 import name.alexwayfer.customtv.links.OutsideLinkRoute
@@ -29,7 +32,7 @@ import name.alexwayfer.customtv.ui.CustomTvApp
 import name.alexwayfer.customtv.ui.PLAYER_NAV_LOG_TAG
 import name.alexwayfer.customtv.ui.PremiumAccessGate
 import name.alexwayfer.customtv.ui.theme.CustomTvTheme
-import name.alexwayfer.customtv.ui.watch.SleepTimer
+import name.alexwayfer.customtv.ui.watch.sleep.SleepTimer
 
 class MainActivity : ComponentActivity() {
     private val _inPictureInPicture = MutableStateFlow(false)
@@ -71,7 +74,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         offerLaunchRequests(this, intent)
         setContent {
-            CustomTvTheme {
+            val settings by AppSettingsStore.restored.collectAsStateWithLifecycle()
+            CustomTvTheme(amoledBlack = settings?.amoledBlack == true) {
                 PremiumAccessGate {
                     ActivityStatistics()
                     CustomTvApp()

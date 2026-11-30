@@ -33,7 +33,7 @@ import name.alexwayfer.customtv.diagnostics.AppLog
 import name.alexwayfer.customtv.ui.UiText
 import name.alexwayfer.customtv.ui.asString
 import name.alexwayfer.customtv.ui.components.rememberLastNonNull
-import name.alexwayfer.customtv.ui.theme.TwitchDivider
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchPurple
 import name.alexwayfer.customtv.update.APP_UPDATE_TAG
 import name.alexwayfer.customtv.update.AppInstallStep
@@ -89,7 +89,7 @@ private fun DownloadProgress(target: Float) {
             progress = { fraction },
             modifier = Modifier.fillMaxWidth(),
             color = TwitchPurple,
-            trackColor = TwitchDivider,
+            trackColor = appColors.divider,
         )
         GroupStatus(stringResource(R.string.app_update_downloading, (target * 100).roundToInt()))
     }

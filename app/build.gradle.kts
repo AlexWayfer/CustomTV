@@ -26,7 +26,7 @@ android {
         targetSdk = 37
         // One counter for both editions: they share the application ID and install over each other, and
         // Android refuses a lower code. Every release of either edition raises it; each edition names its own version.
-        versionCode = 51
+        versionCode = 53
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val twitchClientId = Properties().apply {
@@ -42,14 +42,14 @@ android {
     productFlavors {
         create("free") {
             dimension = "tier"
-            versionName = "1.19.0"
+            versionName = "1.20.0"
             buildConfigField("boolean", "PREMIUM", "false")
         }
         if (premiumSources) {
             create("premium") {
                 dimension = "tier"
                 isDefault = true
-                versionName = "1.18.0"
+                versionName = "1.19.0"
                 buildConfigField("boolean", "PREMIUM", "true")
             }
         }
@@ -104,6 +104,9 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    lint {
+        ignoreTestSources = true
+    }
     // A unit test of code that logs through AppLog reaches android.util.Log, which only answers on a device.
     testOptions {
         unitTests.isReturnDefaultValues = true
@@ -111,7 +114,9 @@ android {
         unitTests.isIncludeAndroidResources = true
         // Robolectric reaches into the JDK's internals, which Java 17 and newer close (robolectric.org/getting-started).
         unitTests.all {
+            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 3).coerceIn(2, 4)
             it.jvmArgs(
+                "-Xmx1536m",
                 "--add-opens=java.base/java.lang=ALL-UNNAMED",
                 "--add-opens=java.base/java.util=ALL-UNNAMED",
                 "--add-opens=java.base/java.io=ALL-UNNAMED",

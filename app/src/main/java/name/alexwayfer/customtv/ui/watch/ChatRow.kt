@@ -29,6 +29,10 @@ import name.alexwayfer.customtv.ui.theme.ChatFirstTimeChatter
 import name.alexwayfer.customtv.ui.theme.ChatMention
 import name.alexwayfer.customtv.ui.theme.TwitchPurple
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
+import name.alexwayfer.customtv.ui.watch.composer.ChatReplyPreview
+import name.alexwayfer.customtv.ui.watch.emotes.ChatEmoteChangeLine
+import name.alexwayfer.customtv.ui.watch.notices.ChatNoticeLine
+import name.alexwayfer.customtv.ui.watch.preview.ChatRowLinkPreview
 
 private const val CHAT_SELECTED_OVERLAY_ALPHA = 0.24f
 

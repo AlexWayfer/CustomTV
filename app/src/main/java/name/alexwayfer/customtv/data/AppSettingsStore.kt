@@ -65,6 +65,17 @@ class AppSettingsStore(context: Context) {
             sentMessageHistory = prefs[SENT_MESSAGE_HISTORY] ?: defaults.sentMessageHistory,
             hiddenPhrases = decodeKeywordPhrases(prefs[HIDDEN_PHRASES]),
             hidePhrasesWhenModerator = prefs[HIDE_PHRASES_WHEN_MODERATOR] ?: defaults.hidePhrasesWhenModerator,
+            markRepeatedMessages = prefs[MARK_REPEATED_MESSAGES] ?: defaults.markRepeatedMessages,
+            repeatedMessagesOnlyWhenModerator = prefs[REPEATED_MESSAGES_ONLY_WHEN_MODERATOR]
+                ?: defaults.repeatedMessagesOnlyWhenModerator,
+            repeatedMessagesIgnoreModerators = prefs[REPEATED_MESSAGES_IGNORE_MODERATORS]
+                ?: defaults.repeatedMessagesIgnoreModerators,
+            repeatedMessagesThreshold = prefs[REPEATED_MESSAGES_THRESHOLD]
+                ?: defaults.repeatedMessagesThreshold,
+            repeatedMessagesSimilarity = prefs[REPEATED_MESSAGES_SIMILARITY]
+                ?: defaults.repeatedMessagesSimilarity,
+            repeatedMessagesWindowSeconds = prefs[REPEATED_MESSAGES_WINDOW_SECONDS]
+                ?: defaults.repeatedMessagesWindowSeconds,
             smoothSound = prefs[SMOOTH_SOUND] ?: defaults.smoothSound,
             blankScreenOnProximity = prefs[BLANK_SCREEN_ON_PROXIMITY] ?: defaults.blankScreenOnProximity,
             streamStartNotifications = prefs[STREAM_START_NOTIFICATIONS]

@@ -1,6 +1,8 @@
 package name.alexwayfer.customtv.data
 
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -134,14 +136,12 @@ class ChatBadgeLoaderTest {
     @Test
     fun cancellingTheFirstChannelDoesNotPoisonGlobalBadges() = runBlocking {
         val entered = CompletableDeferred<Unit>()
-        val release = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
         val blockingHttp = OkHttpClient.Builder().addInterceptor { chain ->
             val payload = Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8()
             if (!payload.contains("broadcastBadges")) {
                 entered.complete(Unit)
-                // This synchronous interceptor holds the HTTP thread until the test releases it.
-                @Suppress("RunBlocking")
-                runBlocking { release.await() }
+                assertTrue(release.await(5, TimeUnit.SECONDS))
             }
             chain.proceed(chain.request())
         }.addInterceptor(http.interceptors.single()).build()
@@ -149,7 +149,7 @@ class ChatBadgeLoaderTest {
         val first = async { cancellingLoader.forChannel("alice") }
         entered.await()
         first.cancel()
-        release.complete(Unit)
+        release.countDown()
         first.cancelAndJoin()
 
         assertTrue(cancellingLoader.forChannel("bob").twitch.containsKey("moderator/1"))
@@ -158,14 +158,12 @@ class ChatBadgeLoaderTest {
     @Test
     fun returningBeforeTheOldRequestFinishesDoesNotCancelTheNewLoad() = runBlocking {
         val entered = CompletableDeferred<Unit>()
-        val release = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
         val blockingHttp = OkHttpClient.Builder().addInterceptor { chain ->
             val payload = Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8()
             if (!payload.contains("broadcastBadges")) {
                 entered.complete(Unit)
-                // This synchronous interceptor holds the HTTP thread until the test releases it.
-                @Suppress("RunBlocking")
-                runBlocking { release.await() }
+                assertTrue(release.await(5, TimeUnit.SECONDS))
             }
             chain.proceed(chain.request())
         }.addInterceptor(http.interceptors.single()).build()
@@ -175,7 +173,7 @@ class ChatBadgeLoaderTest {
         first.cancel()
         val returning = async { cancellingLoader.forChannel("alice") }
         yield()
-        release.complete(Unit)
+        release.countDown()
         first.cancelAndJoin()
 
         assertEquals(setOf("moderator/1", "subscriber/1"), returning.await().twitch.keys)

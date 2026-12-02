@@ -137,6 +137,21 @@ class PlayerKeepAliveTest {
     }
 
     @Test
+    fun aRestartedStreamContinuesRecoveryWhenRestartPauseReportsAnInterruption() {
+        val steps = mutableListOf<LiveStallAction>()
+        val recovery = liveRecovery(steps)
+        audio.setActivePlaybackConfigurationsFor(listOf(mediaAudio))
+        val behind = LiveTick(1228.8, 30.886, "Playing", false, "[1228.0, 1236.0]", hasPlaybackBuffer = true)
+        recovery.tick(behind)
+        assertEquals(listOf(LiveStallAction.RestartPlayer), steps)
+
+        StreamPlayback.reportActualState(playing = false)
+        val stuck = LiveTick(0.1, 30.886, "Buffering", false, "[0.0, 4.0]")
+        reportLiveTicks(recovery, stuck, seconds = 11)
+        assertEquals(listOf(LiveStallAction.RestartPlayer, LiveStallAction.ReloadPage), steps)
+    }
+
+    @Test
     fun voiceRecognitionStopsAutomaticPlayBeforeItCanTakeFocusBack() {
         recording(MediaRecorder.AudioSource.VOICE_RECOGNITION)
         StreamInterruption.report()

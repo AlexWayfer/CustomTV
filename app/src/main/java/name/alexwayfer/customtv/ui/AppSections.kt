@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import name.alexwayfer.customtv.data.TwitchCategory
@@ -36,15 +37,16 @@ import name.alexwayfer.customtv.ui.home.homeChannelTarget
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
 import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.watch.OneShotRequest
+import name.alexwayfer.customtv.ui.watch.hiddenAtFullSize
 import name.alexwayfer.customtv.ui.whispers.WhispersSection
 
-/** Home and the navigation bar or rail; Home stays under the full player while it covers the screen. */
+/** Home and the navigation bar or rail; Home stays under the full player and hidden at full size in PiP. */
 @Composable
-internal fun AppHomeLayer(scene: AppScene) {
+internal fun AppHomeLayer(scene: AppScene, layout: AppLayout, modifier: Modifier) {
     val shell = scene.shell
-    Row(Modifier.fillMaxSize()) {
-        if (scene.layout.railShown) {
-            AppNavigation(scene, Modifier.onSizeChanged { shell.navigationRailWidthPx = it.width })
+    Row(modifier.fillMaxSize()) {
+        if (layout.railShown) {
+            AppNavigation(scene, layout, Modifier.onSizeChanged { shell.navigationRailWidthPx = it.width })
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -54,18 +56,18 @@ internal fun AppHomeLayer(scene: AppScene) {
                     scene.homeState.SaveableStateProvider(AppSection.Home) { AppHome(scene) }
                 }
             }
-            if (scene.layout.bottomBarShown) {
-                AppNavigation(scene, Modifier.onSizeChanged { shell.navigationBarHeightPx = it.height })
+            if (layout.bottomBarShown) {
+                AppNavigation(scene, layout, Modifier.onSizeChanged { shell.navigationBarHeightPx = it.height })
             }
         }
     }
 }
 
 @Composable
-private fun AppNavigation(scene: AppScene, modifier: Modifier) {
+private fun AppNavigation(scene: AppScene, layout: AppLayout, modifier: Modifier) {
     val shell = scene.shell
     AppNavigationBar(
-        rail = scene.layout.navigationRail,
+        rail = layout.navigationRail,
         section = shell.section,
         account = scene.account,
         onHome = {
@@ -136,16 +138,16 @@ private fun AppScene.openExploreCategory(category: TwitchCategory) {
 }
 /**
  * The sections over Home: the whispers, the account, a channel's profile, and the settings. A [hidden] section stays
- * composed past the right edge, under picture-in-picture.
+ * composed at [fullSize] without being placed, under picture-in-picture.
  */
 @Composable
-internal fun AppSections(scene: AppScene, hidden: Boolean) {
+internal fun AppSections(scene: AppScene, layout: AppLayout, hidden: Boolean, fullSize: Constraints) {
     val shell = scene.shell
-    val layout = scene.layout
     val density = LocalDensity.current
     AnimatedContent(
         targetState = shell.section,
         modifier = Modifier
+            .hiddenAtFullSize(hidden, fullSize)
             .fillMaxSize()
             .appSectionNavigationPadding(
                 railWidth = if (layout.railShown) with(density) { shell.navigationRailWidthPx.toDp() } else 0.dp,
@@ -155,8 +157,7 @@ internal fun AppSections(scene: AppScene, hidden: Boolean) {
                     0.dp
                 },
             )
-            .then(if (shell.section == AppSection.Home) Modifier.clearAndSetSemantics {} else Modifier)
-            .offscreenWhen(hidden, layout.screenWidthPx),
+            .then(if (shell.section == AppSection.Home) Modifier.clearAndSetSemantics {} else Modifier),
         contentAlignment = Alignment.TopStart,
         transitionSpec = {
             if (targetState == AppSection.ChannelProfile) {

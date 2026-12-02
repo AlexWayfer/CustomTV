@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.setPipEnabled
 import name.alexwayfer.customtv.auth.playerYieldsToReloginPrompt
 import name.alexwayfer.customtv.auth.resumeSavedChannel
 import name.alexwayfer.customtv.data.ChannelAvatarRepository

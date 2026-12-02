@@ -7,6 +7,7 @@
 /twitch.properties
 /telegram.properties
 /keystore.properties
+/release.properties
 *.jks
 /.idea/*
 !/.idea/codeStyles/

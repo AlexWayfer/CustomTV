@@ -3,9 +3,11 @@ package name.alexwayfer.customtv.ui.watch.chatter
 import name.alexwayfer.customtv.ui.watch.rememberStopAtScrollTop
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +51,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.time.TimeSource
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChatterCheckChannel
@@ -59,6 +64,7 @@ import name.alexwayfer.customtv.ui.UiText
 import name.alexwayfer.customtv.ui.asString
 import name.alexwayfer.customtv.ui.components.TextButton
 import name.alexwayfer.customtv.ui.components.rememberLastNonNull
+import name.alexwayfer.customtv.ui.progressHideDelay
 import org.json.JSONException
 
 /** The chatter's labels on the card, with the way to change them, while Chatter Labels is connected. */
@@ -95,6 +101,15 @@ internal fun ChatterCardLabels(userId: String?, onManage: () -> Unit) {
     }
 }
 
+internal fun interface ChatterLabelsSaver {
+    suspend fun save(
+        chatter: LabeledChatter,
+        shownIds: Set<String>,
+        assigned: Set<String>,
+        comments: Map<String, String>,
+    ): UiText?
+}
+
 /**
  * Every label, checked where the chatter has it; Save writes the change to the Gist. Without [onBack], as in a sheet
  * of its own, the title stands alone.
@@ -108,7 +123,26 @@ internal fun ChatterCardLabelsPage(
 ) {
     val labels by ChatterLabelsRepository.labels.collectAsStateWithLifecycle()
     val labelsByUserId by ChatterLabelsRepository.labelsByUserId.collectAsStateWithLifecycle()
-    val assigned = labelsByUserId[chatter.userId].orEmpty()
+    ChatterCardLabelsContent(
+        chatter = chatter,
+        labels = labels,
+        assigned = labelsByUserId[chatter.userId].orEmpty(),
+        onBack = onBack,
+        modifier = modifier,
+        channel = channel,
+    )
+}
+
+@Composable
+internal fun ChatterCardLabelsContent(
+    chatter: LabeledChatter,
+    labels: List<ChatterLabelIcon>,
+    assigned: List<ChatterLabelIcon>,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    channel: ChatterCheckChannel? = null,
+    saver: ChatterLabelsSaver = ChatterLabelsSaver(::saveLabelAssignments),
+) {
     val assignedIds = remember(assigned) { assigned.mapTo(mutableSetOf()) { it.id } }
     // A save that succeeded changes what the chatter has, and the checks start from it again.
     var checked by remember(assignedIds) { mutableStateOf<Set<String>>(assignedIds) }
@@ -141,28 +175,53 @@ internal fun ChatterCardLabelsPage(
             }
         }
         LabelsSaveError(error)
-        Button(
+        LabelsSaveButton(
+            saving = saving,
+            enabled = !saving && (checked != assignedIds || changedComments.isNotEmpty()),
             onClick = {
-                saving = true
-                error = null
-                val shownIds = changedChatterAssignmentIds(assignedIds, checked)
-                val toSave = checked
-                scope.launch {
-                    try {
-                        error = saveLabelAssignments(
-                            chatter, shownIds, toSave, changedComments,
-                        )
-                        if (error == null) editedComments = emptyMap()
-                    } finally {
-                        saving = false
+                if (!saving) {
+                    saving = true
+                    error = null
+                    val shownIds = changedChatterAssignmentIds(assignedIds, checked)
+                    val toSave = checked
+                    val started = TimeSource.Monotonic.markNow()
+                    scope.launch {
+                        try {
+                            val failure = saver.save(
+                                chatter, shownIds, toSave, changedComments,
+                            )
+                            delay(progressHideDelay(started.elapsedNow()))
+                            error = failure
+                            if (failure == null) editedComments = emptyMap()
+                        } finally {
+                            saving = false
+                        }
                     }
                 }
             },
-            enabled = !saving && (checked != assignedIds || changedComments.isNotEmpty()),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+        )
+    }
+}
+
+@Composable
+private fun LabelsSaveButton(saving: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+    ) {
+        // Animate inside the button's Row so its rounded Surface grows and shrinks smoothly on both sides.
+        AnimatedVisibility(
+            visible = saving,
+            enter = fadeIn() + expandHorizontally(),
+            exit = fadeOut() + shrinkHorizontally(),
         ) {
-            Text(stringResource(R.string.chatter_card_labels_save))
+            CircularProgressIndicator(
+                modifier = Modifier.padding(end = 8.dp).size(16.dp),
+                strokeWidth = 2.dp,
+            )
         }
+        Text(stringResource(R.string.chatter_card_labels_save))
     }
 }
 

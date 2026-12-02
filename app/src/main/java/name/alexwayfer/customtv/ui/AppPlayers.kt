@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -24,6 +29,7 @@ import androidx.navigation.compose.composable
 import name.alexwayfer.customtv.chat.ChatViewModel
 import name.alexwayfer.customtv.data.WatchingChannel
 import name.alexwayfer.customtv.diagnostics.AppLog
+import name.alexwayfer.customtv.player.rememberPlayerDrawsFrames
 import name.alexwayfer.customtv.ui.account.PremiumVideoPlayer
 import name.alexwayfer.customtv.ui.explore.exploreNavEnabled
 import name.alexwayfer.customtv.ui.watch.WATCH_CHANNEL_ROUTE
@@ -81,13 +87,33 @@ internal fun BoxScope.AppPlayerHost(scene: AppScene) {
             },
             popExitTransition = { ExitTransition.None },
         ) { entry ->
-            WatchRoute(scene, entry)
+            val drawingFrames = rememberPlayerDrawsFrames(scene.activity.lifecycle)
+            WatchRouteSlot(entry.id, scene.currentEntry.value?.id, drawingFrames) {
+                WatchRoute(scene, entry, drawingFrames)
+            }
         }
     }
 }
 
 @Composable
-private fun WatchRoute(scene: AppScene, entry: NavBackStackEntry) {
+internal fun WatchRouteSlot(
+    entryId: String,
+    currentEntryId: String?,
+    drawingFrames: Boolean,
+    content: @Composable () -> Unit,
+) {
+    var retired by remember(entryId) { mutableStateOf(false) }
+    val nowRetired = watchRouteRetired(
+        isCurrent = entryId == currentEntryId,
+        previouslyRetired = retired,
+        drawingFrames = drawingFrames,
+    )
+    SideEffect { retired = nowRetired }
+    if (!nowRetired) content()
+}
+
+@Composable
+private fun WatchRoute(scene: AppScene, entry: NavBackStackEntry, drawingFrames: Boolean) {
     val shell = scene.shell
     val preview = watchChannelPreview(entry.arguments)
     val channel = preview.login
@@ -125,7 +151,7 @@ private fun WatchRoute(scene: AppScene, entry: NavBackStackEntry) {
             appNavigationBarHeightPx = scene.layout.bottomBarHeightPx,
         ),
         account = scene.watchAccount(),
-        navigation = scene.watchNavigation(),
+        navigation = scene.watchNavigation(drawingFrames),
     )
 }
 
@@ -153,10 +179,10 @@ private fun AppScene.watchAccount(): WatchAccount {
     )
 }
 
-private fun AppScene.watchNavigation(): WatchNavigation = WatchNavigation(
+private fun AppScene.watchNavigation(drawingFrames: Boolean): WatchNavigation = WatchNavigation(
     onOpenChannel = { target ->
         AppLog.i(PLAYER_NAV_LOG_TAG, "open ${target.login} from the stream")
-        shell.openPlayerFromHome = shell.fullPlayerCovering
+        shell.openPlayerFromHome = openChannelAnimatesFromStream(shell.fullPlayerCovering, drawingFrames)
         shell.player = shell.player.withLiveMinimized(false)
         homeViewModel.addRecent(target.login)
         val currentChannel = currentEntry.value?.arguments?.getString("channel")

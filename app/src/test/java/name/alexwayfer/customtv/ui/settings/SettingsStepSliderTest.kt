@@ -1,6 +1,8 @@
 package name.alexwayfer.customtv.ui.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsStepSliderTest {
@@ -19,5 +21,12 @@ class SettingsStepSliderTest {
     @Test
     fun withoutDragOrPendingValueTheSavedValueIsShown() {
         assertEquals(13, stepSliderShownValue(dragging = null, pending = null, value = 13, resolve = resolve))
+    }
+
+    @Test
+    fun ticksOnlyWhenDragCrossesOntoAnotherResolvedStep() {
+        assertFalse(stepSliderTicked(previousShown = 13, nextDragging = 13.4f, resolve = resolve))
+        assertTrue(stepSliderTicked(previousShown = 13, nextDragging = 13.6f, resolve = resolve))
+        assertFalse(stepSliderTicked(previousShown = 20, nextDragging = 20.4f, resolve = resolve))
     }
 }

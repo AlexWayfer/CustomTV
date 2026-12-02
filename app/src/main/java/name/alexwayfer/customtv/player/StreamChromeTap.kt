@@ -34,6 +34,26 @@ internal fun playerControlsSync(
 
 internal fun playerTapShowsChrome(controlsVisible: Boolean): Boolean = !controlsVisible
 
+internal enum class PlayerTapAction { Ignore, Expand, FollowChrome, SyncChrome }
+
+/**
+ * What a tap on the player does to the app's chrome: picture-in-picture and open Twitch menus or dialogs
+ * ([settingsMenuOpen]) leave it alone, the mini player expands, and a tap that reached the page lets the chrome
+ * follow the player's controls instead of toggling them again.
+ */
+internal fun playerTapAction(
+    inPictureInPicture: Boolean,
+    tapExpands: Boolean,
+    settingsMenuOpen: Boolean,
+    reachedPage: Boolean,
+): PlayerTapAction = when {
+    inPictureInPicture -> PlayerTapAction.Ignore
+    tapExpands -> PlayerTapAction.Expand
+    settingsMenuOpen -> PlayerTapAction.Ignore
+    reachedPage -> PlayerTapAction.FollowChrome
+    else -> PlayerTapAction.SyncChrome
+}
+
 /**
  * A tap on a recording's bare video only shows or hides the controls: the page, which would also play or pause it,
  * does not get it. A tap on a button or a note still reaches the page, and a stream's tap always does.
@@ -87,17 +107,25 @@ internal fun chromeOnPlayerShrink(shrunk: Boolean, wasShrunk: Boolean): ShrinkCh
         else -> ShrinkChrome.Keep
     }
 
+internal data class ControlsChromeState(
+    val headerExpanded: Boolean,
+    val minimizeControl: Boolean,
+    val minimized: Boolean,
+    val playerOutOfSight: Boolean,
+    val zoomed: Boolean,
+    val settingsMenuOpen: Boolean = false,
+)
+
 /**
  * Controls that appear on their own, such as when the video starts, bring the stream info along; not on a player
- * out of sight ([playerOutOfSight]), whose controls show as its stream pauses.
+ * out of sight ([ControlsChromeState.playerOutOfSight]), whose controls show as its stream pauses, on a zoomed
+ * picture ([ControlsChromeState.zoomed]), or while a Twitch settings menu or modal
+ * ([ControlsChromeState.settingsMenuOpen]) is open.
  */
-internal fun controlsShowChrome(
-    controlsVisible: Boolean,
-    headerExpanded: Boolean,
-    minimizeControl: Boolean,
-    minimized: Boolean,
-    playerOutOfSight: Boolean,
-): Boolean = controlsVisible && !minimized && !playerOutOfSight && !(headerExpanded && minimizeControl)
+internal fun controlsShowChrome(controlsVisible: Boolean, state: ControlsChromeState): Boolean {
+    val suppressed = state.minimized || state.playerOutOfSight || state.zoomed || state.settingsMenuOpen
+    return controlsVisible && !suppressed && !(state.headerExpanded && state.minimizeControl)
+}
 
 /**
  * The stream info under the player leaves beside a full screen player, and while the keyboard or the emote picker is

@@ -127,6 +127,19 @@ class PlayerSessionTest {
     }
 
     @Test
+    fun theSectionUnderAFullPlayerStaysComposedInPip() {
+        val live = PlayerSession(liveMinimized = false)
+        val recording = PlayerSession(video = video, videoMinimized = false)
+
+        assertTrue(live.sectionKeptInPip(inPictureInPicture = true, watching = true, AppSection.Explore))
+        assertTrue(live.sectionKeptInPip(inPictureInPicture = true, watching = true, AppSection.ChannelProfile))
+        assertTrue(recording.sectionKeptInPip(inPictureInPicture = true, watching = false, AppSection.Account))
+        assertFalse(live.sectionKeptInPip(inPictureInPicture = true, watching = true, AppSection.Whispers))
+        assertFalse(live.sectionKeptInPip(inPictureInPicture = true, watching = true, AppSection.Settings))
+        assertFalse(live.sectionKeptInPip(inPictureInPicture = true, watching = true, AppSection.Home))
+    }
+
+    @Test
     fun minimizingOnePlayerLeavesTheOtherAlone() {
         val session = PlayerSession(video = video)
 

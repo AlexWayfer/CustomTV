@@ -46,6 +46,15 @@ data class AppSettings(
     val hiddenPhrases: List<KeywordPhrase> = emptyList(),
     /** Whether [hiddenPhrases] also hide messages in the channels the user moderates. */
     val hidePhrasesWhenModerator: Boolean = false,
+    /** Premium: marks messages a chatter repeats in chat with `×2`, `×3`, and so on at the end. */
+    val markRepeatedMessages: Boolean = false,
+    /** Whether [markRepeatedMessages] marks messages only in the channels the user moderates. */
+    val repeatedMessagesOnlyWhenModerator: Boolean = true,
+    /** Whether [markRepeatedMessages] skips messages from moderators and the broadcaster. */
+    val repeatedMessagesIgnoreModerators: Boolean = true,
+    val repeatedMessagesThreshold: Int = 3,
+    val repeatedMessagesSimilarity: Int = 80,
+    val repeatedMessagesWindowSeconds: Int = 30,
     /** The player's sound fades in as it starts or plays, and out as it pauses or closes. */
     val smoothSound: Boolean = true,
     val blankScreenOnProximity: Boolean = true,

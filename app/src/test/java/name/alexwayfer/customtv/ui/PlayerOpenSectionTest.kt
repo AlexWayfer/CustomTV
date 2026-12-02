@@ -221,4 +221,27 @@ class PlayerOpenSectionTest {
             ),
         )
     }
+
+    @Test
+    fun aDisplacedStreamStaysDuringItsVisibleTransitionAndRetiresWithoutFrames() {
+        assertFalse(watchRouteRetired(isCurrent = false, previouslyRetired = false, drawingFrames = true))
+        assertTrue(watchRouteRetired(isCurrent = false, previouslyRetired = false, drawingFrames = false))
+        assertTrue(watchRouteRetired(isCurrent = false, previouslyRetired = true, drawingFrames = true))
+        assertFalse(watchRouteRetired(isCurrent = true, previouslyRetired = true, drawingFrames = true))
+        assertFalse(watchRouteRetired(isCurrent = true, previouslyRetired = false, drawingFrames = false))
+    }
+
+    @Test
+    fun openingFromTheStreamSkipsItsSlideWhileNoFramesAreDrawn() {
+        assertTrue(openChannelAnimatesFromStream(fullPlayerCovering = true, drawingFrames = true))
+        assertFalse(openChannelAnimatesFromStream(fullPlayerCovering = true, drawingFrames = false))
+        assertFalse(openChannelAnimatesFromStream(fullPlayerCovering = false, drawingFrames = true))
+    }
+
+    @Test
+    fun pictureInPictureKeepsRememberedFullScreenValuesForHiddenLayers() {
+        assertEquals(1080, retainedInPip(inPictureInPicture = true, current = 593, remembered = 1080))
+        assertEquals(593, retainedInPip(inPictureInPicture = true, current = 593, remembered = null))
+        assertEquals(1080, retainedInPip(inPictureInPicture = false, current = 1080, remembered = 593))
+    }
 }

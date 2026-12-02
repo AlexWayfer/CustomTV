@@ -61,6 +61,7 @@ internal fun ChatSettings(settings: AppSettings, viewModel: SettingsViewModel) {
     )
     ChatImageRetentionSettings(settings, viewModel)
     HiddenMessageSettings(settings, viewModel)
+    RepeatedMessageSettings(settings, viewModel)
 }
 
 /** A section for each of 7TV, FFZ, BTTV, and CustomTV with the switches of what it adds to the chat. */

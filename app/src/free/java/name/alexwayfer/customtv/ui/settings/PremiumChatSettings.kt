@@ -26,6 +26,9 @@ internal fun PremiumMentionSettings(settings: AppSettings, viewModel: SettingsVi
 @Composable
 internal fun HiddenMessageSettings(settings: AppSettings, viewModel: SettingsViewModel) = Unit
 
+@Composable
+internal fun RepeatedMessageSettings(settings: AppSettings, viewModel: SettingsViewModel) = Unit
+
 /** The free build has no notifications page; its title is never shown. */
 internal val NotificationSettingsTitle = R.string.settings
 

@@ -43,6 +43,7 @@ import name.alexwayfer.customtv.data.ChatterLabelIcon
 import name.alexwayfer.customtv.ui.components.resolvedEmoteAspectRatio
 import name.alexwayfer.customtv.ui.theme.ChatFlaggedTerm
 import name.alexwayfer.customtv.ui.theme.ChatLink
+import name.alexwayfer.customtv.ui.theme.TwitchLive
 import name.alexwayfer.customtv.ui.theme.TwitchText
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
 
@@ -131,6 +132,12 @@ internal fun chatMessageText(
             val body = toAnnotatedString().text
             flaggedTermRanges(body, flaggedTerms, from = bodyStart).forEach { range ->
                 addStyle(SpanStyle(background = ChatFlaggedTerm), range.first, range.last + 1)
+            }
+        }
+        if (message.repetitionCount > 1) {
+            withStyle(SpanStyle(color = TwitchLive, fontSize = look.sizes.text)) {
+                append(" ×")
+                append(message.repetitionCount.toString())
             }
         }
         if (deletedNote != null) {

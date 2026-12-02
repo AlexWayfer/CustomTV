@@ -38,6 +38,14 @@ internal val SCROLL_TO_LATEST_AFTER_SEND = booleanPreferencesKey("scroll_to_late
 internal val SENT_MESSAGE_HISTORY = booleanPreferencesKey("sent_message_history")
 internal val HIDDEN_PHRASES = stringPreferencesKey("hidden_phrases")
 internal val HIDE_PHRASES_WHEN_MODERATOR = booleanPreferencesKey("hide_phrases_when_moderator")
+internal val MARK_REPEATED_MESSAGES = booleanPreferencesKey("mark_repeated_messages")
+internal val REPEATED_MESSAGES_ONLY_WHEN_MODERATOR =
+    booleanPreferencesKey("repeated_messages_only_when_moderator")
+internal val REPEATED_MESSAGES_IGNORE_MODERATORS =
+    booleanPreferencesKey("repeated_messages_ignore_moderators")
+internal val REPEATED_MESSAGES_THRESHOLD = intPreferencesKey("repeated_messages_threshold")
+internal val REPEATED_MESSAGES_SIMILARITY = intPreferencesKey("repeated_messages_similarity")
+internal val REPEATED_MESSAGES_WINDOW_SECONDS = intPreferencesKey("repeated_messages_window_seconds")
 internal val SMOOTH_SOUND = booleanPreferencesKey("smooth_sound")
 internal val BLANK_SCREEN_ON_PROXIMITY = booleanPreferencesKey("blank_screen_on_proximity")
 internal val STREAM_START_NOTIFICATIONS = booleanPreferencesKey("stream_start_notifications")

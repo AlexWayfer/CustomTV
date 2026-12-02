@@ -1,5 +1,6 @@
 package name.alexwayfer.customtv.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -78,7 +79,10 @@ internal object TwitchTrainCatalog {
             }
             val styles = trainAppearances(next)
             if (next.toString() != old.toString()) {
-                if (!prefs.edit().putString(SNAPSHOT, next.toString()).commit()) {
+                // SharedPreferences.edit(commit = true) discards commit()'s boolean result.
+                @SuppressLint("UseKtx")
+                val saved = prefs.edit().putString(SNAPSHOT, next.toString()).commit()
+                if (!saved) {
                     AppLog.w(TAG, "could not save catalog snapshot")
                     return
                 }

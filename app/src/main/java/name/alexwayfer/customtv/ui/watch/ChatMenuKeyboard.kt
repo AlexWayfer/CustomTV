@@ -1,6 +1,5 @@
 package name.alexwayfer.customtv.ui.watch
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
@@ -52,7 +51,6 @@ internal class ImeDismissFocus {
 
 internal val LocalImeDismissFocus = compositionLocalOf { ImeDismissFocus() }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClearFocusWhenImeDismissed() {
     val focusManager = LocalFocusManager.current

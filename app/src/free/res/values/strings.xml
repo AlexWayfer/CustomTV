@@ -30,6 +30,7 @@
     <string name="premium_all_chat_identity">Change chat badges and name color</string>
     <string name="premium_all_word_alerts">Alerts for chosen words</string>
     <string name="premium_all_hidden_words">Hide messages by chosen words</string>
+    <string name="premium_all_repeated_messages">Mark repeated messages</string>
     <string name="premium_all_highlight_pins">Temporarily pin highlighted messages</string>
     <string name="premium_all_chatter_portraits">AI chatter portraits</string>
     <string name="premium_all_chat_recaps">AI chat recaps</string>

@@ -229,6 +229,15 @@
     <string name="chatter_card_labels_save">Сохранить</string>
     <string name="chatter_check_run">Проверить</string>
     <string name="chatter_check_running">Проверяем…</string>
+    <string name="chatter_check_stop">Остановить</string>
+    <string name="chatter_check_stopped">Остановлено.</string>
+    <string name="chatter_check_request_description">Запрос %1$d из %2$d</string>
+    <plurals name="chatter_check_candidates">
+        <item quantity="one">%1$d из %2$d кандидата</item>
+        <item quantity="few">%1$d из %2$d кандидатов</item>
+        <item quantity="many">%1$d из %2$d кандидатов</item>
+        <item quantity="other">%1$d из %2$d кандидата</item>
+    </plurals>
     <string name="chatter_check_twitch_login">Эту проверку можно запустить только в браузерном расширении Chatter Labels.</string>
     <string name="chatter_check_channel_required">Для BestLogs нужен ID канала. Откройте карточку чаттера из чата этого канала.</string>
     <string name="chatter_check_unavailable">WebView на этом устройстве не поддерживает запуск скриптов проверки.</string>

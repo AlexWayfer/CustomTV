@@ -1,7 +1,5 @@
 package name.alexwayfer.customtv.ui.watch.player
 
-import name.alexwayfer.customtv.ui.watch.heightPx
-
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect

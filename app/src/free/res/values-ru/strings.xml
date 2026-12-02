@@ -32,6 +32,7 @@
     <string name="premium_all_chat_identity">Изменение бейджей и цвета ника в чате</string>
     <string name="premium_all_word_alerts">Оповещения о выбранных словах</string>
     <string name="premium_all_hidden_words">Скрытие сообщений по выбранным словам</string>
+    <string name="premium_all_repeated_messages">Пометка повторяющихся сообщений</string>
     <string name="premium_all_highlight_pins">Временное закрепление выделенных сообщений</string>
     <string name="premium_all_chatter_portraits">ИИ-портреты чаттеров</string>
     <string name="premium_all_chat_recaps">ИИ-пересказ чата</string>

@@ -136,6 +136,14 @@ var customTvOverlayPlayback = window.__customTvOverlayPlayback || (window.__cust
     if (!p || !p.isPaused) return true;
     try { return p.isPaused(); } catch (e) { return true; }
   }
+  function bufferingPause(doc, v) {
+    var p = doc && customTvPlayer(doc);
+    var state = '';
+    try {
+      if (p && p.getState) state = String(p.getState());
+    } catch (e) {}
+    return state === 'Buffering' || !!(v && (v.seeking || v.readyState < 3));
+  }
   function notifyPlaybackIfRendered(v) {
     var owner = v && v.ownerDocument && v.ownerDocument.defaultView;
     var handoff = owner && owner.__customTvAudioHandoff;
@@ -186,12 +194,14 @@ var customTvOverlayPlayback = window.__customTvOverlayPlayback || (window.__cust
         notifySeek(v);
       });
       v.addEventListener('pause', function() {
-        var handoff = targetDoc.defaultView && targetDoc.defaultView.__customTvAudioHandoff;
+        var owner = targetDoc.defaultView;
+        if (owner && owner.__customTvRestartingLive) return;
+        var handoff = owner && owner.__customTvAudioHandoff;
         if (handoff && handoff.output()) return;
         if (isAdBreak(targetDoc)) return;
         // Twitch still means to play: the video buffers, or another app took the sound away.
         if (!pausedByViewer(targetDoc)) {
-          notifyInterrupted();
+          if (!bufferingPause(targetDoc, v)) notifyInterrupted();
           return;
         }
         notifyPlayback(false);

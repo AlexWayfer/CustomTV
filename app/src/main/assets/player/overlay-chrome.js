@@ -13,7 +13,7 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
   function readControlsVisible() {
     var docs = customTvDocs();
     for (var i = 0; i < docs.length; i++) {
-      if (clipShareDialog(docs[i])) return true;
+      if (clipShareDialog(docs[i]) || playerModalDialog(docs[i])) return true;
       var root = docs[i].querySelector && docs[i].querySelector('.video-player__default-player');
       if (root) return root.classList.contains('video-player__inactive') === false;
     }
@@ -98,8 +98,17 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
     var dialog = target.closest('.player-overlay-background--darkness-3');
     return !!(dialog && dialog.querySelector('.copy-button'));
   }
+  function playerModalDialog(doc) {
+    if (!doc || !doc.querySelector) return null;
+    var modal = doc.querySelector('.tw-modal-layer .tw-modal, .tw-modal-layer [role="dialog"]');
+    return modal && modal.offsetHeight ? modal : null;
+  }
+  function isPlayerModalTarget(target) {
+    return !!(target && target.closest && target.closest('.tw-modal-layer'));
+  }
   // Twitch's settings menu rises over the bottom corner, where the app's chat buttons sit, and a recording's chapter
-  // list over the seek bar, where the app draws the chat's heat. A clip's share dialog covers the middle too.
+  // list over the seek bar, where the app draws the chat's heat. Clip share and modal dialogs (such as closed caption
+  // settings) cover the player too.
   function readSettingsMenuOpen() {
     var docs = customTvDocs();
     for (var i = 0; i < docs.length; i++) {
@@ -109,6 +118,7 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
       var chapters = d.querySelector(CHAPTER_LIST);
       if (chapters && chapters.offsetHeight) return true;
       if (clipShareDialog(d)) return true;
+      if (playerModalDialog(d)) return true;
     }
     return false;
   }
@@ -118,15 +128,22 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
     if (open === reportedSettingsMenu) return;
     reportedSettingsMenu = open;
     try { CustomTvControls.onSettingsMenu(open); } catch (e) {}
+    notifyControls();
   }
   var reportedControls = null;
   var suppressLoopControlsUntil = 0;
+  var suppressQualityControlsUntil = 0;
   function onClipLoopRestart() {
     if (!clipPage || reportedControls !== false) return;
     suppressLoopControlsUntil = Date.now() + 1500;
   }
+  function onQualityChange() {
+    if (reportedControls !== false) return;
+    suppressQualityControlsUntil = Date.now() + 1000;
+  }
   function clearLoopControlsSuppression() {
     suppressLoopControlsUntil = 0;
+    suppressQualityControlsUntil = 0;
   }
   function leavePlayer(doc) {
     var area = doc && doc.querySelector && doc.querySelector('[data-a-target="video-ref"]');
@@ -143,7 +160,8 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
     notifySeekbar();
     notifySettingsMenu();
     var controls = readControlsVisible();
-    if (controls && clipPage && Date.now() < suppressLoopControlsUntil && !readSettingsMenuOpen()) {
+    var suppress = (clipPage && Date.now() < suppressLoopControlsUntil) || Date.now() < suppressQualityControlsUntil;
+    if (controls && suppress && !readSettingsMenuOpen()) {
       var docs = customTvDocs();
       for (var i = 0; i < docs.length; i++) leavePlayer(docs[i]);
       return;
@@ -270,7 +288,7 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
       var scrollable = false;
       while (node && node !== doc.documentElement) {
         if (node.nodeType === 1) {
-          if (node.matches('[data-a-target="player-settings-menu"], [class*="settings-menu"]')) {
+          if (node.matches('[data-a-target="player-settings-menu"], [class*="settings-menu"], .tw-modal-layer')) {
             scrollable = true;
             break;
           }
@@ -284,7 +302,9 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
         node = node.parentElement;
       }
       var controls = !!(event.target && event.target.closest &&
-        (event.target.closest('[data-a-target="player-controls"]') || isClipShareTarget(event.target)));
+        (event.target.closest('[data-a-target="player-controls"]') ||
+          isClipShareTarget(event.target) ||
+          isPlayerModalTarget(event.target)));
       var video = !!(event.target && event.target.closest && event.target.closest(VIDEO_CLICK_LAYER));
       touchStartedOnVideo = video;
       var disclosure = !!(event.target && event.target.closest &&
@@ -362,5 +382,6 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
     armScrollableTouch: armScrollableTouch,
     keepChapterListUp: keepChapterListUp,
     onClipLoopRestart: onClipLoopRestart,
+    onQualityChange: onQualityChange,
   };
 })());

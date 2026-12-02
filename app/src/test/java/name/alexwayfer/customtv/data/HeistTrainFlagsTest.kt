@@ -26,15 +26,15 @@ class HeistTrainFlagsTest {
             .put("Hype-Train-GTA-VI-Skip-Category-Check", flag("""{"splits":[$on]}"""))
         val start = instantMillisOrNull("2026-11-18T10:55:00Z")!!
         val end = instantMillisOrNull("2026-12-01T08:00:00Z")!!
-        assertEquals(HeistTrainFlags(false, true), heistTrainFlags(flags, start - 1, viewer))
-        assertEquals(HeistTrainFlags(true, true), heistTrainFlags(flags, start, viewer))
-        assertEquals(HeistTrainFlags(false, true), heistTrainFlags(flags, end, viewer))
+        assertEquals(HeistTrainFlags(enabled = false, skipCategory = true), heistTrainFlags(flags, start - 1, viewer))
+        assertEquals(HeistTrainFlags(enabled = true, skipCategory = true), heistTrainFlags(flags, start, viewer))
+        assertEquals(HeistTrainFlags(enabled = false, skipCategory = true), heistTrainFlags(flags, end, viewer))
     }
 
     @Test
     fun disabledAndMissingFlagsDoNotEnableTheTheme() {
         val flags = JSONObject().put("Hype-Train-GTA-VI-Theme", flag("""{"splits":[$on]}""", enabled = false))
-        assertEquals(HeistTrainFlags(false, false), heistTrainFlags(flags, 0L, viewer))
+        assertEquals(HeistTrainFlags(enabled = false, skipCategory = false), heistTrainFlags(flags, 0L, viewer))
     }
 
     @Test
@@ -46,7 +46,13 @@ class HeistTrainFlagsTest {
         val flags = JSONObject()
             .put("Hype-Train-GTA-VI-Theme", flag("""{"splits":[$deviceSplit]}""").put("entityId", 144))
             .put("Hype-Train-GTA-VI-Skip-Category-Check", skip)
-        assertEquals(HeistTrainFlags(true, false), heistTrainFlags(flags, 0L, HeistTrainViewer("device1", null)))
-        assertEquals(HeistTrainFlags(false, true), heistTrainFlags(flags, 0L, HeistTrainViewer("device2", "test-user")))
+        assertEquals(
+            HeistTrainFlags(enabled = true, skipCategory = false),
+            heistTrainFlags(flags, 0L, HeistTrainViewer("device1", null)),
+        )
+        assertEquals(
+            HeistTrainFlags(enabled = false, skipCategory = true),
+            heistTrainFlags(flags, 0L, HeistTrainViewer("device2", "test-user")),
+        )
     }
 }

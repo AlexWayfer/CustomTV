@@ -9,6 +9,9 @@ class PlayerChrome {
     /** Shows or hides the player's own controls, tapping the player only when they differ. */
     var matchControls: ((visible: Boolean) -> Unit)? = null
 
+    /** Closes any open Twitch settings menu, modal, chapter list, or share dialog on the page. */
+    var dismissSettings: (() -> Unit)? = null
+
     private var settled = false
     private var pending: Boolean? = null
 
@@ -37,5 +40,9 @@ class PlayerChrome {
     fun hideNow() {
         pending = null
         matchControls?.invoke(false)
+    }
+
+    fun closeSettings() {
+        dismissSettings?.invoke()
     }
 }

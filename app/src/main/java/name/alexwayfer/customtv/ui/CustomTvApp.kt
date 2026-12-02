@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -29,6 +31,7 @@ import name.alexwayfer.customtv.ui.watch.ImeDismissFocus
 import name.alexwayfer.customtv.ui.watch.LocalImeDismissFocus
 import name.alexwayfer.customtv.ui.watch.ModerationFailureSnackbar
 import name.alexwayfer.customtv.ui.watch.WATCH_CHANNEL_ROUTE
+import name.alexwayfer.customtv.ui.watch.hiddenAtFullSize
 
 @Composable
 fun CustomTvApp() {
@@ -78,16 +81,29 @@ fun CustomTvApp() {
     }
 }
 
+/** The app's last non-PiP size and navigation layout, kept for hidden layers while PiP shrinks the window. */
+private class FullScreenAppMemory {
+    var constraints: Constraints? = null
+    var layout: AppLayout? = null
+}
+
 /** Home and its bar, the players over it, the sections, the login dialogs, and the snackbars over everything. */
 @Composable
 private fun AppScreens(scene: AppScene) {
     val shell = scene.shell
-    Box(
+    val fullScreen = remember { FullScreenAppMemory() }
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(appColors.background),
     ) {
-        AppHomeLayer(scene)
+        if (!scene.inPip) {
+            fullScreen.constraints = constraints
+            fullScreen.layout = scene.layout
+        }
+        val backgroundConstraints = retainedInPip(scene.inPip, constraints, fullScreen.constraints)
+        val backgroundLayout = retainedInPip(scene.inPip, scene.layout, fullScreen.layout)
+        AppHomeLayer(scene, backgroundLayout, Modifier.hiddenAtFullSize(scene.inPip, backgroundConstraints))
         if (scene.watching && !shell.player.liveMinimized && !scene.inPip) {
             Box(
                 modifier = Modifier
@@ -103,7 +119,7 @@ private fun AppScreens(scene: AppScene) {
         AppMiniPlayerBack(scene)
         val sectionKeptInPip = shell.player.sectionKeptInPip(scene.inPip, scene.watching, shell.section)
         if (showAppShell(scene.inPip, scene.watching, shell.player.liveMinimized, shell.section) || sectionKeptInPip) {
-            AppSections(scene, hidden = sectionKeptInPip)
+            AppSections(scene, backgroundLayout, hidden = sectionKeptInPip, fullSize = backgroundConstraints)
         }
         AppRecordingPlayer(scene)
         AppLoginPrompts(scene)

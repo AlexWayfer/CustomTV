@@ -6,6 +6,7 @@ import name.alexwayfer.customtv.ui.watch.LocalPlayerContentHidden
 import name.alexwayfer.customtv.ui.watch.blockClicks
 import name.alexwayfer.customtv.ui.watch.chatSheetMaxHeightPx
 import name.alexwayfer.customtv.ui.watch.hiddenAtFullSize
+import name.alexwayfer.customtv.ui.watch.playerContentHidden
 
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
@@ -49,7 +50,11 @@ internal fun PlayerContentArea(
     val chatSheetMaxHeightPx = remember(playerLayout) {
         { chatSheetMaxHeightPx(playerLayout.containerHeightPx, playerLayout.playerBottomPx()) }
     }
-    val contentHidden = scene.compactSettled || (scene.fullscreenActive && layout.chat == null)
+    val contentHidden = playerContentHidden(
+        inPictureInPicture = scene.inPictureInPicture,
+        compactSettled = scene.compactSettled,
+        fullscreenChatHidden = scene.fullscreenActive && layout.chat == null,
+    )
     CompositionLocalProvider(
         LocalPlayerContentHidden provides contentHidden,
         LocalPlayerContentFullscreen provides scene.fullscreenActive,

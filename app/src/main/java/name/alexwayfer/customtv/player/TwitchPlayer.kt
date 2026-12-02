@@ -15,7 +15,6 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
-import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -24,13 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color as ComposeColor
@@ -71,8 +67,8 @@ internal data class PlayerEvents(
     val onDismissDragEnd: (offsetY: Float, velocityY: Float) -> Unit = { _, _ -> },
     val onHorizontalDrag: (offsetX: Float) -> Unit = {},
     val onHorizontalDragEnd: (offsetX: Float, velocityX: Float) -> Unit = { _, _ -> },
-    /** A pinch zoomed the picture in: the chrome and the player's controls hide. */
-    val onZoomIn: () -> Unit = {},
+    /** Reports whether a pinch has zoomed the picture: while zoomed, the chrome and the player's controls hide. */
+    val onZoomChanged: (Boolean) -> Unit = {},
     /** Takes the page's control matcher, so the app's own buttons line up with the player's controls. */
     val chrome: PlayerChrome? = null,
 )
@@ -104,6 +100,10 @@ internal fun TwitchPlayer(
     shrunk: Boolean = false,
     /** Room between a recording's time labels and its seek bar, where the screen draws over the page. */
     seekbarGap: Dp = 0.dp,
+    /** Room Twitch's audience plaque keeps clear of the video's left and right edges. */
+    disclosureRoom: PlayerDisclosureRoom = PlayerDisclosureRoom(),
+    /** Full-player width kept across picture-in-picture so the WebView scales without resizing. */
+    pipFullWidthPx: Int = 0,
 ) {
     val context = LocalContext.current
     val serviceOwner = remember { Any() }
@@ -112,7 +112,7 @@ internal fun TwitchPlayer(
     var tapSeekSeries by remember(target.key) { mutableStateOf<TapSeekSeries?>(null) }
     var zoom by remember { mutableStateOf(PlayerZoomTransform()) }
     val showWebView = rememberPlayerWebViewStarts()
-    PlayerHostEffects(host, inPictureInPicture, shrunk, fullscreenQuality, seekbarGap, serviceOwner)
+    PlayerHostEffects(host, inPictureInPicture, shrunk, fullscreenQuality, seekbarGap, disclosureRoom, serviceOwner)
     Box(modifier.playerPipSource().background(ComposeColor.Black)) {
         if (showWebView) {
             AndroidView(
@@ -121,6 +121,7 @@ internal fun TwitchPlayer(
                     TwitchWebViewHost(context).also { host = it }
                 },
                 update = { view ->
+                    view.fullWidthPx = pipFullWidthPx
                     view.bind(events, gestures)
                     view.onTapSeekSeries = { tapSeekSeries = it }
                     view.onZoom = { zoom = it }
@@ -146,6 +147,7 @@ internal fun TwitchPlayer(
                     view.onVideoHidden = { hidden -> waiting(hidden) }
                     view.load(target)
                     events.chrome?.matchControls = view.controls::match
+                    events.chrome?.dismissSettings = view.controls::closeSettings
                 },
                 onRelease = {
                     it.release()
@@ -197,19 +199,6 @@ private fun BoxScope.PlayerOverlays(
     PlayerZoomResetButton(zoom.scale.takeIf { zoom.zoomed && !inPictureInPicture }, onResetZoom)
 }
 
-/** The WebView starts a few frames after the player opens, so the screen around it draws first. */
-@Composable
-private fun rememberPlayerWebViewStarts(): Boolean {
-    var framesDrawn by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (!playerWebViewStarts(framesDrawn)) {
-            withFrameNanos { }
-            framesDrawn += 1
-        }
-    }
-    return playerWebViewStarts(framesDrawn)
-}
-
 /**
  * Keeps the page playing out of sight, plays sound only where nobody sees it, and passes on picture-in-picture, the
  * mini player, full screen, and the room over a recording's seek bar.
@@ -221,10 +210,15 @@ private fun PlayerHostEffects(
     shrunk: Boolean,
     fullscreenQuality: Boolean,
     seekbarGap: Dp,
+    disclosureRoom: PlayerDisclosureRoom,
     serviceOwner: Any,
 ) {
     DisposableEffect(host, seekbarGap) {
         host?.seekbarGap?.set(seekbarGap.value.roundToInt())
+        onDispose { }
+    }
+    DisposableEffect(host, disclosureRoom) {
+        host?.disclosureRoom?.set(disclosureRoom)
         onDispose { }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -309,7 +303,7 @@ private fun TwitchWebViewHost.bind(events: PlayerEvents, gestures: PlayerGesture
     onDismissDragEnd = events.onDismissDragEnd
     onHorizontalDrag = events.onHorizontalDrag
     onHorizontalDragEnd = events.onHorizontalDragEnd
-    onZoomIn = events.onZoomIn
+    onZoomChanged = events.onZoomChanged
     enableMinimizeSwipe = gestures.enableMinimizeSwipe
     enableExpandSwipe = gestures.enableExpandSwipe
     enableHorizontalDismiss = gestures.enableHorizontalDismiss
@@ -317,7 +311,7 @@ private fun TwitchWebViewHost.bind(events: PlayerEvents, gestures: PlayerGesture
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
+private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
     private val appContext = context.applicationContext
     @Volatile private var mediaNetworkPage = UUID.randomUUID().toString()
     private val scripts = TwitchPlayerScripts(appContext.assets) { mediaNetworkPage }
@@ -331,12 +325,12 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
     var onSeekSeconds: ((Double) -> Unit)? = null
     var onTapSeekSeries: ((TapSeekSeries?) -> Unit)? = null
     var onZoom: ((PlayerZoomTransform) -> Unit)? = null
-    var onZoomIn: (() -> Unit)? = null
+    var onZoomChanged: ((Boolean) -> Unit)? = null
     private var zoomedIn = false
     val quality = PlayerQuality(webView, scripts, isReleased = { released })
     val zoom = PlayerZoomGesture(webView, onSettled = quality::settleZoom) { transform ->
         if (transform.zoomed != zoomedIn && !released) {
-            if (transform.zoomed) onZoomIn?.invoke()
+            onZoomChanged?.invoke(transform.zoomed)
             webView.evaluateJavascript(scripts.zoomOverlays(transform.zoomed), null)
         }
         zoomedIn = transform.zoomed
@@ -420,6 +414,7 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
     private var soundOnly = false
     val smoothSound = PlayerSmoothSound(webView, scripts, isReleased = { released })
     val seekbarGap = PlayerSeekbarGap(webView, scripts, isReleased = { released })
+    val disclosureRoom = PlayerDisclosureRoomHost(webView, scripts, isReleased = { released })
     private var pictureInPicture = false
     private var shrunk = false
     private var reportedPlaying = false
@@ -454,10 +449,7 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
         webView.isVerticalScrollBarEnabled = false
         webView.isHorizontalScrollBarEnabled = false
         webView.overScrollMode = OVER_SCROLL_NEVER
-        addView(
-            webView,
-            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
-        )
+        setPlayerView(webView)
         webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         webView.settings.offscreenPreRaster = true
         webView.addJavascriptInterface(
@@ -476,7 +468,10 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
                         StreamPlayback.reportSeek(seconds)
                         onSeekSeconds?.invoke(seconds)
                     },
-                    onPlayerReady = recovery::playerReady,
+                    onPlayerReady = {
+                        recovery.playerReady()
+                        if (soundOnly) webView.evaluateJavascript(scripts.soundOnly, null)
+                    },
                     onOffline = ::handleOffline,
                     // Twitch's audience gate waits for a tap, and the video may not start under it: the page shows.
                     onAudienceGate = {
@@ -651,7 +646,8 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
         onTap = null
         onTapSeekSeries = null
         onZoom = null
-        onZoomIn = null
+        onZoomChanged?.invoke(false)
+        onZoomChanged = null
         onControlsVisible?.invoke(false)
         onControlsVisible = null
         onSettingsMenuOpen?.invoke(false)
@@ -673,7 +669,7 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
         val destroyPage = Runnable {
             webView.stopLoading()
             webView.loadUrl("about:blank")
-            removeView(webView)
+            clearPlayerView(webView)
             webView.destroy()
         }
         val closeDelayMs = playerCloseDelayMs(smoothSound.enabled)
@@ -716,6 +712,7 @@ private class TwitchWebViewHost(context: Context) : FrameLayout(context) {
     private fun injectHideTopOverlay() {
         if (released) return
         smoothSound.pageLoaded()
+        disclosureRoom.pageLoaded()
         webView.evaluateJavascript(scripts.hideTopOverlay, null)
         // A page that loaded again needs the same overlay visibility as the previous page.
         if (controlsCovered) webView.evaluateJavascript(scripts.pictureInPicture(true, pictureInPicture), null)

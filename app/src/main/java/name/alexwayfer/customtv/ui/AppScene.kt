@@ -1,7 +1,6 @@
 package name.alexwayfer.customtv.ui
 
 import android.content.SharedPreferences
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
@@ -90,7 +89,6 @@ internal data class AppLayout(
     val screenWidthPx: Int,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun appLayout(shell: AppShellState, inPip: Boolean): AppLayout {
     val density = LocalDensity.current

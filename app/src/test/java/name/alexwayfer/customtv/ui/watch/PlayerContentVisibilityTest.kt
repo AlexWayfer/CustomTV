@@ -21,8 +21,23 @@ class PlayerContentVisibilityTest {
     }
 
     @Test
-    fun pictureInPictureDropsTheContent() {
-        assertFalse(playerContentComposed(inPictureInPicture = true, compactSettled = false, measuredFullSize = true))
+    fun pictureInPictureKeepsContentLaidOutAtFullSize() {
+        assertTrue(playerContentComposed(inPictureInPicture = true, compactSettled = false, measuredFullSize = true))
+    }
+
+    @Test
+    fun pictureInPictureWithoutAFullMeasurementWaitsForItsFirstExpand() {
+        assertFalse(playerContentComposed(inPictureInPicture = true, compactSettled = false, measuredFullSize = false))
+    }
+
+    @Test
+    fun pictureInPictureAndMiniPlayerHideComposedContent() {
+        assertFalse(
+            playerContentHidden(inPictureInPicture = false, compactSettled = false, fullscreenChatHidden = false),
+        )
+        assertTrue(playerContentHidden(inPictureInPicture = true, compactSettled = false, fullscreenChatHidden = false))
+        assertTrue(playerContentHidden(inPictureInPicture = false, compactSettled = true, fullscreenChatHidden = false))
+        assertTrue(playerContentHidden(inPictureInPicture = false, compactSettled = false, fullscreenChatHidden = true))
     }
 
     @Test

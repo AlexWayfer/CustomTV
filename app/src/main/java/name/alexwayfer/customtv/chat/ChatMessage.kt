@@ -41,6 +41,8 @@ data class ChatMessage(
     val shoutoutNotice: ChatShoutoutNotice? = null,
     /** The room of another channel in a shared chat that the message was sent in; null for this channel's own. */
     val sourceRoomId: String? = null,
+    /** How many times this author repeated this message in the recent window, once it reaches the threshold. */
+    val repetitionCount: Int = 1,
 )
 
 enum class ChatEventKind {
@@ -98,6 +100,12 @@ data class ChatBadge(
 ) {
     val key: String get() = "$setId/$version"
 }
+
+private val ModeratorBadgeSetIds = setOf("broadcaster", "lead_moderator", "moderator")
+
+/** Whether [badges] include the channel's broadcaster or moderator badge. */
+internal fun hasModeratorBadge(badges: List<ChatBadge>): Boolean =
+    badges.any { it.setId in ModeratorBadgeSetIds }
 
 data class ChatReply(
     val parentMsgId: String,

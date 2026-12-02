@@ -14,6 +14,7 @@ import name.alexwayfer.customtv.data.HiddenMessageSettingsStore
 import name.alexwayfer.customtv.data.MentionPageSettingsStore
 import name.alexwayfer.customtv.data.PortraitLanguage
 import name.alexwayfer.customtv.data.PortraitModelKind
+import name.alexwayfer.customtv.data.RepeatedMessageSettingsStore
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val store = AppSettingsStore(application)
@@ -26,6 +27,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val chat = ChatPageSettingsActions(viewModelScope, ChatPageSettingsStore(application))
     val mentions = MentionPageSettingsActions(viewModelScope, MentionPageSettingsStore(application))
     val hiddenMessages = HiddenMessageSettingsActions(viewModelScope, HiddenMessageSettingsStore(application))
+    val repeatedMessages = RepeatedMessageSettingsActions(viewModelScope, RepeatedMessageSettingsStore(application))
 
     private var labelsEditor: Pair<String, ChatterLabelsEditorState>? = null
 

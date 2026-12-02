@@ -1,7 +1,5 @@
 package name.alexwayfer.customtv.ui.watch.player
 
-import name.alexwayfer.customtv.ui.watch.heightPx
-
 import name.alexwayfer.customtv.data.FullscreenChatMode
 import name.alexwayfer.customtv.data.FullscreenChatSide
 import org.junit.Assert.assertEquals

@@ -30,6 +30,7 @@
     if (el.closest('.player-controls')) return true;
     if (el.closest('[data-a-target="player-controls"]')) return true;
     if (el.closest('[data-a-target="player-twitch-logo-button"]')) return true;
+    if (el.closest('.tw-modal-layer')) return true;
     if (el.tagName === 'VIDEO' || el.closest('video')) return true;
     if (el.querySelector && el.querySelector('video')) return true;
     var label = disclosureText(el);
@@ -58,8 +59,8 @@
     if (!node || !node.style) return;
     node.style.setProperty('position', 'absolute', 'important');
     node.style.setProperty('top', '8px', 'important');
-    // Clears the app's sleep timer button, 44px wide, in the top right corner.
-    node.style.setProperty('right', '52px', 'important');
+    // Clears the app's top-right buttons, or the 44px sleep timer button by default.
+    node.style.setProperty('right', 'var(--customtv-disclosure-right, 52px)', 'important');
     node.style.setProperty('left', 'auto', 'important');
     node.style.setProperty('bottom', 'auto', 'important');
     node.style.removeProperty('inset');
@@ -68,8 +69,8 @@
     node.style.setProperty('align-self', 'flex-start', 'important');
     node.style.setProperty('justify-self', 'end', 'important');
     node.style.setProperty('width', 'auto', 'important');
-    // Also clears the minimize button, 44px wide, in the top left corner.
-    node.style.setProperty('max-width', 'calc(100% - 104px)', 'important');
+    // Also clears the minimize button or an overlaid chat on the left.
+    node.style.setProperty('max-width', 'calc(100% - var(--customtv-disclosure-span, 104px))', 'important');
     node.style.setProperty('box-sizing', 'border-box', 'important');
     node.style.setProperty('overflow-wrap', 'anywhere', 'important');
     node.style.setProperty('word-break', 'break-word', 'important');
@@ -208,6 +209,7 @@
     // WebView's error page after a failed load has no document element to put the style in.
     if (!doc || !doc.documentElement) return;
     customTvRestorePlayerStyles(doc);
+    customTvApplyDisclosureRoom(doc);
     var style = doc.getElementById('customtv-hide-top');
     var css = [
         'html, body, #root, .root { background: transparent !important; overflow: hidden !important; }',
@@ -249,14 +251,14 @@
         '.disclosure-tool, .dt-attach-top-right {',
         '  position: absolute !important;',
         '  top: 8px !important;',
-        '  right: 52px !important;',
+        '  right: var(--customtv-disclosure-right, 52px) !important;',
         '  left: auto !important;',
         '  bottom: auto !important;',
         '  transform: translate(0, 0) !important;',
         '  margin: 0 !important;',
         '  align-self: flex-start !important;',
         '  width: auto !important;',
-        '  max-width: calc(100% - 104px) !important;',
+        '  max-width: calc(100% - var(--customtv-disclosure-span, 104px)) !important;',
         '  box-sizing: border-box !important;',
         '  overflow-wrap: anywhere !important;',
         '}',
@@ -267,7 +269,7 @@
         '  left: auto !important;',
         '  right: 0 !important;',
         '  width: max-content !important;',
-        '  max-width: calc(100vw - 104px) !important;',
+        '  max-width: calc(100vw - var(--customtv-disclosure-span, 104px)) !important;',
         '}',
         // Twitch's buffering hint keeps its desktop width of 20rem and grows up past the top of a phone's
         // player, taking its close button with it. It spans the width between the app's corner buttons

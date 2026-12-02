@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
@@ -50,6 +52,7 @@ internal fun SettingsStepSlider(
     /** An icon before the title, as a list row has; the slider then starts under the title. */
     icon: Painter? = null,
 ) {
+    val haptics = LocalHapticFeedback.current
     var dragging by remember { mutableStateOf<Float?>(null) }
     var pending by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(value) { pending = null }
@@ -57,26 +60,16 @@ internal fun SettingsStepSlider(
     val sliderState = remember(steps, valueRange) { SliderState(shown.toFloat(), steps, trackRange = valueRange) }
     SideEffect { sliderState.value = shown.toFloat() }
     val interactionSource = remember { MutableInteractionSource() }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        icon?.let {
-            Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(16.dp))
-        }
-        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(
-            valueText(shown),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+    StepSliderHeader(title = title, valueText = valueText(shown), icon = icon)
     Slider(
         state = sliderState,
-        onValueChange = { dragging = it },
+        onValueChange = { next ->
+            val currentShown = stepSliderShownValue(dragging, pending, value, resolve)
+            if (stepSliderTicked(currentShown, next, resolve)) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            }
+            dragging = next
+        },
         onValueChangeFinished = {
             val chosen = dragging?.roundToInt()?.let(resolve) ?: return@Slider
             dragging = null
@@ -109,6 +102,27 @@ internal fun SettingsStepSlider(
             .padding(start = if (icon != null) 48.dp else 8.dp, end = 8.dp)
             .semantics { contentDescription = title },
     )
+}
+
+@Composable
+private fun StepSliderHeader(title: String, valueText: String, icon: Painter?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon?.let {
+            Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(16.dp))
+        }
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            valueText,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }
 
 /** The track on both sides of the thumb, with a gap around it, and a dot for each step away from the thumb. */
@@ -147,3 +161,7 @@ private fun DrawScope.drawStepTrack(fraction: Float, steps: Int, trackColor: Col
 /** The drag position while dragging, then the released value until the saved [value] catches up. */
 internal fun stepSliderShownValue(dragging: Float?, pending: Int?, value: Int, resolve: (Int) -> Int): Int =
     dragging?.roundToInt()?.let(resolve) ?: pending ?: value
+
+/** Whether a slider move to [nextDragging] crosses onto a different resolved step than [previousShown]. */
+internal fun stepSliderTicked(previousShown: Int, nextDragging: Float, resolve: (Int) -> Int): Boolean =
+    resolve(nextDragging.roundToInt()) != previousShown

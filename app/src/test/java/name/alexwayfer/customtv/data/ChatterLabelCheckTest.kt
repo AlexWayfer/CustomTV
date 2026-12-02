@@ -71,4 +71,52 @@ class ChatterLabelCheckTest {
             parseChatterCheckResult(JSONObject("""{"kind":"result","value":false}""")),
         )
     }
+
+    @Test
+    fun tracksMonotonicBestLogsProgressAndCarriesMatchedMessagesAcrossRequests() {
+        val first = parseChatterCheckProgress(
+            JSONObject("""{"kind":"progress","sequence":1,"request":1,"total":3,"checked":0,"count":0}"""),
+        )
+        assertEquals(ChatterCheckProgress(1, 1, 3, 0, 0), first)
+
+        val matchedMessage = ChatterCheckMessage("я видела", "2026-11-12T00:01:00Z", "m1", "789")
+        val second = parseChatterCheckProgress(
+            JSONObject("""
+                {"kind":"progress","sequence":2,"request":2,"total":4,"checked":14,"count":1,"messages":[
+                    {"text":"я видела","timestamp":"2026-11-12T00:01:00Z","id":"m1","channelId":"789"}
+                ]}
+            """.trimIndent()),
+            previous = first,
+        )
+        assertEquals(ChatterCheckProgress(2, 2, 4, 14, 1, listOf(matchedMessage)), second)
+
+        val carried = parseChatterCheckProgress(
+            JSONObject("""{"kind":"progress","sequence":3,"request":3,"total":4,"checked":20,"count":1}"""),
+            previous = second,
+        )
+        assertEquals(ChatterCheckProgress(3, 3, 4, 20, 1, listOf(matchedMessage)), carried)
+
+        assertNull(
+            parseChatterCheckProgress(
+                JSONObject("""{"kind":"progress","sequence":2,"request":2,"total":4,"checked":10,"count":0}"""),
+                previous = carried,
+            ),
+        )
+        assertNull(
+            parseChatterCheckProgress(
+                JSONObject("""{"kind":"progress","sequence":4,"request":5,"total":4,"checked":20,"count":1}"""),
+                previous = carried,
+            ),
+        )
+        assertNull(
+            parseChatterCheckProgress(
+                JSONObject("""{"kind":"progress","sequence":4,"request":4,"total":4,"checked":2,"count":3}"""),
+                previous = carried,
+            ),
+        )
+        val mismatch = """{"kind":"progress","sequence":4,"request":4,"total":4,"checked":20,"count":2,"messages":[]}"""
+        assertNull(
+            parseChatterCheckProgress(JSONObject(mismatch), previous = carried),
+        )
+    }
 }

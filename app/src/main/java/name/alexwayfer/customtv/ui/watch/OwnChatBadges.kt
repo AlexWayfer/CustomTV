@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import name.alexwayfer.customtv.chat.ChatBadge
 import name.alexwayfer.customtv.chat.ChatMessage
+import name.alexwayfer.customtv.chat.hasModeratorBadge
 import name.alexwayfer.customtv.chat.latestOwnChatMessage
 import name.alexwayfer.customtv.chat.ownChatBadgesNow
 import name.alexwayfer.customtv.data.DisplayedChatBadges
@@ -55,11 +56,9 @@ internal fun rememberOwnChatBadges(
     }
 }
 
-private val MODERATOR_BADGES = setOf("broadcaster", "lead_moderator", "moderator")
-
 /** Whether the user's own badges in this channel make them its streamer or one of its moderators. */
 internal fun ownBadgesModerate(ownBadges: List<ChatBadge>?): Boolean =
-    ownBadges.orEmpty().any { it.setId in MODERATOR_BADGES }
+    ownBadges != null && hasModeratorBadge(ownBadges)
 
 /** The signed-in user's own chatter card, with their badges in this channel once they are known. */
 internal fun ownChatterCardRequest(

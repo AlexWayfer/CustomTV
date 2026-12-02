@@ -73,3 +73,18 @@ internal fun profileVideoOpenDecision(
     minimized = minimized,
     closeLivePlayer = watching,
 )
+
+/**
+ * Whether an entry of the stream's `NavHost` leaves composition without waiting for the host's transition frames:
+ * while no frames are drawn, `SeekableTransitionState` cannot advance, so a displaced channel would stay alive beside
+ * the new one, and stay retired once frames return until it becomes current again.
+ */
+internal fun watchRouteRetired(
+    isCurrent: Boolean,
+    previouslyRetired: Boolean,
+    drawingFrames: Boolean,
+): Boolean = !isCurrent && (previouslyRetired || !drawingFrames)
+
+/** Whether opening a channel from the stream slides the new player in; unseen transitions skip the animation. */
+internal fun openChannelAnimatesFromStream(fullPlayerCovering: Boolean, drawingFrames: Boolean): Boolean =
+    fullPlayerCovering && drawingFrames

@@ -10,8 +10,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 
 /**
- * True while the content under the player stays composed behind a mini player: it keeps its
- * state and layout so expanding does not rebuild the chat, but nothing of it is shown.
+ * True while the content under the player stays composed out of sight, behind a mini player or in
+ * picture-in-picture: it keeps its state and layout so expanding does not rebuild the chat, while nothing of it is
+ * shown.
  */
 internal val LocalPlayerContentHidden = compositionLocalOf { false }
 
@@ -26,7 +27,14 @@ internal fun playerContentComposed(
     inPictureInPicture: Boolean,
     compactSettled: Boolean,
     measuredFullSize: Boolean,
-): Boolean = !inPictureInPicture && (!compactSettled || measuredFullSize)
+): Boolean = measuredFullSize || (!inPictureInPicture && !compactSettled)
+
+/** Whether composed player content stays hidden at full size instead of drawing or taking input. */
+internal fun playerContentHidden(
+    inPictureInPicture: Boolean,
+    compactSettled: Boolean,
+    fullscreenChatHidden: Boolean,
+): Boolean = inPictureInPicture || compactSettled || fullscreenChatHidden
 
 /**
  * Whether the content under the player takes touches: only while the player rests at full size. A finger put down

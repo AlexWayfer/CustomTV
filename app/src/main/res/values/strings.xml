@@ -198,6 +198,14 @@
     <string name="chatter_card_labels_save">Save</string>
     <string name="chatter_check_run">Check</string>
     <string name="chatter_check_running">Checking…</string>
+    <string name="chatter_check_stop">Stop</string>
+    <string name="chatter_check_stopped">Stopped.</string>
+    <string name="chatter_check_request_progress" translatable="false">%1$d/%2$d</string>
+    <string name="chatter_check_request_description">Request %1$d of %2$d</string>
+    <plurals name="chatter_check_candidates">
+        <item quantity="one">%1$d of %2$d candidate</item>
+        <item quantity="other">%1$d of %2$d candidates</item>
+    </plurals>
     <string name="chatter_check_twitch_login">This check is only available in the Chatter Labels browser extension.</string>
     <string name="chatter_check_channel_required">BestLogs needs the channel ID. Open the chatter’s card from that channel’s chat.</string>
     <string name="chatter_check_unavailable">This device’s WebView does not support running check scripts.</string>

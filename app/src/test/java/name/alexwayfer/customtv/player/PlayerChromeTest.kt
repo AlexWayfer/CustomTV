@@ -61,4 +61,12 @@ class PlayerChromeTest {
         chrome.settle()
         assertEquals(emptyList<Boolean>(), matched)
     }
+
+    @Test
+    fun closingSettingsInvokesDismissSettings() {
+        var dismissed = 0
+        chrome.dismissSettings = { dismissed++ }
+        chrome.closeSettings()
+        assertEquals(1, dismissed)
+    }
 }

@@ -2,9 +2,18 @@ package name.alexwayfer.customtv.data
 
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.ui.UiText
+import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 internal data class ChatterCheckChannel(val login: String, val id: String?)
+
+internal data class ChatterCheckRequest(
+    val script: String,
+    val user: LabeledChatter,
+    val channel: ChatterCheckChannel?,
+    val twitchAvailable: Boolean,
+)
 
 internal data class ChatterCheckMessage(
     val text: String,
@@ -12,6 +21,22 @@ internal data class ChatterCheckMessage(
     val id: String,
     val channelId: String,
 )
+
+internal data class ChatterCheckProgress(
+    val sequence: Int,
+    val request: Int,
+    val total: Int,
+    val checked: Int,
+    val count: Int,
+    val messages: List<ChatterCheckMessage> = emptyList(),
+)
+
+internal fun interface ChatterCheckRunner {
+    suspend fun run(
+        request: ChatterCheckRequest,
+        onProgress: (ChatterCheckProgress) -> Unit,
+    ): ChatterCheckResult
+}
 
 internal sealed interface ChatterCheckResult {
     data class Done(val text: UiText, val messages: List<ChatterCheckMessage> = emptyList()) : ChatterCheckResult
@@ -30,6 +55,42 @@ internal fun chatterCheckTwitchRequirement(script: String): ChatterCheckTwitchRe
     twitchBrowser.containsMatchIn(script) -> ChatterCheckTwitchRequirement.Browser
     twitchHelper.containsMatchIn(script) -> ChatterCheckTwitchRequirement.Session
     else -> ChatterCheckTwitchRequirement.None
+}
+
+internal fun parseChatterCheckProgress(
+    json: JSONObject,
+    previous: ChatterCheckProgress? = null,
+): ChatterCheckProgress? {
+    if (json.optString("kind") != "progress") return null
+    val sequence = json.optInt("sequence", 0)
+    val request = json.optInt("request", 0)
+    val total = json.optInt("total", 0)
+    val checked = json.optInt("checked", -1)
+    val count = json.optInt("count", -1)
+    val validCounts = sequence > (previous?.sequence ?: 0) &&
+        request in 1..total &&
+        checked >= 0 &&
+        count in 0..checked
+    if (!validCounts) return null
+    val messages = chatterCheckProgressMessages(json, count, previous) ?: return null
+    return ChatterCheckProgress(sequence, request, total, checked, count, messages)
+}
+
+private fun chatterCheckProgressMessages(
+    json: JSONObject,
+    count: Int,
+    previous: ChatterCheckProgress?,
+): List<ChatterCheckMessage>? {
+    val messages = if (!json.has("messages")) {
+        if (count == 0) emptyList() else previous?.messages.orEmpty()
+    } else {
+        try {
+            parseChatterCheckMessages(json.getJSONArray("messages"))
+        } catch (_: JSONException) {
+            null
+        }
+    }
+    return messages?.takeIf { it.size == count }
 }
 
 internal fun parseChatterCheckResult(json: JSONObject): ChatterCheckResult = when (json.optString("kind")) {
@@ -84,12 +145,17 @@ private fun parseChatterCheckValue(value: Any?): ChatterCheckResult.Done = when 
     null, JSONObject.NULL -> ChatterCheckResult.Done(UiText.Resource(R.string.chatter_check_unknown))
     is JSONObject -> ChatterCheckResult.Done(
         UiText.Raw(value.getString("text")),
-        value.getJSONArray("messages").objects().map { message ->
-            ChatterCheckMessage(
-                message.getString("text"), message.optString("timestamp"),
-                message.optString("id"), message.optString("channelId"),
-            )
-        },
+        parseChatterCheckMessages(value.getJSONArray("messages")),
     )
     else -> ChatterCheckResult.Done(UiText.Raw(value.toString()))
 }
+
+private fun parseChatterCheckMessages(array: JSONArray): List<ChatterCheckMessage> =
+    array.objects().map { message ->
+        ChatterCheckMessage(
+            message.getString("text"),
+            message.optString("timestamp"),
+            message.optString("id"),
+            message.optString("channelId"),
+        )
+    }

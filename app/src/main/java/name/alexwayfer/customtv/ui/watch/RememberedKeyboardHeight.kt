@@ -1,6 +1,5 @@
 package name.alexwayfer.customtv.ui.watch
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
@@ -60,7 +59,6 @@ internal fun rememberKeyboardHeight(): RememberedKeyboardHeight {
 }
 
 /** The keyboard's height in the window's orientation, 0 before it was seen; each settled keyboard is saved. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RememberedKeyboardHeight.heightPx(): Int {
     val density = LocalDensity.current

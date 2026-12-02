@@ -4,19 +4,32 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.data.ChatterCheckChannel
+import name.alexwayfer.customtv.data.ChatterCheckMessage
+import name.alexwayfer.customtv.data.ChatterCheckProgress
+import name.alexwayfer.customtv.data.ChatterCheckResult
 import name.alexwayfer.customtv.data.ChatterLabelIcon
 import name.alexwayfer.customtv.data.LabeledChatter
 import name.alexwayfer.customtv.ui.ComposeHost
+import name.alexwayfer.customtv.ui.UiText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -116,6 +129,155 @@ class ChatterLabelAssignmentTouchTest {
         }
 
         compose.onNodeWithText("Check").assertIsEnabled()
+    }
+
+    @Test
+    fun `running check shows request progress, candidate counts, and live matched messages`() {
+        lateinit var report: (ChatterCheckProgress) -> Unit
+        val finish = CompletableDeferred<ChatterCheckResult>()
+        compose.setContent {
+            ChatterLabelCheck(
+                script = "return await bestLogs.countMessages(['twitch'])",
+                user = LabeledChatter("123", "chatter", "Chatter"),
+                channel = ChatterCheckChannel("streamer", "789"),
+                enabled = true,
+                runner = { _, onProgress ->
+                    report = onProgress
+                    finish.await()
+                },
+            )
+        }
+
+        compose.onNodeWithText("Check").performClick()
+        compose.onNodeWithText("Checking…").assertIsNotEnabled()
+        compose.onNodeWithText("Stop").assertIsEnabled()
+
+        compose.runOnIdle { report(ChatterCheckProgress(1, 1, 3, checked = 0, count = 0)) }
+        compose.onNodeWithText("1/3")
+            .assertIsNotEnabled()
+            .assertContentDescriptionEquals("Request 1 of 3")
+        compose.onNodeWithText("0 of 0 candidates").assertExists()
+
+        compose.runOnIdle { report(ChatterCheckProgress(2, 2, 3, checked = 1, count = 0)) }
+        compose.onNodeWithText("0 of 1 candidate").assertExists()
+
+        val message = ChatterCheckMessage("я видела", "2026-11-12T00:01:00Z", "m1", "789")
+        compose.runOnIdle { report(ChatterCheckProgress(3, 3, 4, checked = 14, count = 1, messages = listOf(message))) }
+        compose.onNodeWithText("3/4")
+            .assertContentDescriptionEquals("Request 3 of 4")
+        compose.onNodeWithText("1 of 14 candidates").assertExists()
+        compose.onNodeWithText("Messages (1)").assertExists()
+
+        finish.complete(ChatterCheckResult.Done(UiText.Resource(R.string.chatter_check_yes)))
+    }
+
+    @Test
+    fun `Stop cancels the check, keeps partial results and messages, and allows a fresh check`() {
+        lateinit var report: (ChatterCheckProgress) -> Unit
+        var runs = 0
+        var cancelled = false
+        compose.setContent {
+            ChatterLabelCheck(
+                script = "return await bestLogs.countMessages(['twitch'])",
+                user = LabeledChatter("123", "chatter", "Chatter"),
+                channel = ChatterCheckChannel("streamer", "789"),
+                enabled = true,
+                runner = { _, onProgress ->
+                    runs++
+                    if (runs == 1) {
+                        report = onProgress
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            cancelled = true
+                        }
+                    } else {
+                        ChatterCheckResult.Done(UiText.Resource(R.string.chatter_check_yes))
+                    }
+                },
+            )
+        }
+
+        compose.onNodeWithText("Check").performClick()
+        val message = ChatterCheckMessage("я видела", "2026-11-12T00:01:00Z", "m1", "789")
+        compose.runOnIdle {
+            report(ChatterCheckProgress(1, 2, 5, checked = 3, count = 1, messages = listOf(message)))
+        }
+        compose.onNodeWithText("Stop").performClick()
+
+        compose.runOnIdle { assertTrue(cancelled) }
+        compose.onNodeWithText("Stop").assertDoesNotExist()
+        compose.onNodeWithText("1 of 3 candidates").assertExists()
+        compose.onNodeWithText("Messages (1)").performClick()
+        compose.onNodeWithText("я видела").assertExists()
+        compose.onNodeWithText("Close").performClick()
+
+        compose.onNodeWithText("Check").performClick()
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithText("Yes").assertExists()
+        compose.onNodeWithText("Check").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Stop before progress arrives shows Stopped and allows checking again`() {
+        var cancelled = false
+        compose.setContent {
+            ChatterLabelCheck(
+                script = "return await bestLogs.countMessages(['twitch'])",
+                user = LabeledChatter("123", "chatter", "Chatter"),
+                channel = ChatterCheckChannel("streamer", "789"),
+                enabled = true,
+                runner = { _, _ ->
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        cancelled = true
+                    }
+                },
+            )
+        }
+
+        compose.onNodeWithText("Check").performClick()
+        compose.onNodeWithText("Stop").performClick()
+
+        compose.runOnIdle { assertTrue(cancelled) }
+        compose.onNodeWithText("Stopped.").assertExists()
+        compose.onNodeWithText("Check").assertIsEnabled()
+    }
+
+    @Test
+    fun `saving shows a spinner in the disabled Save button and restores the form on failure`() {
+        val finish = CompletableDeferred<UiText?>()
+        compose.setContent {
+            ChatterCardLabelsContent(
+                chatter = LabeledChatter("123", "chatter", "Chatter"),
+                labels = listOf(ChatterLabelIcon("a", "Friend", byteArrayOf())),
+                assigned = emptyList(),
+                onBack = null,
+                saver = { _, _, _, _ -> finish.await() },
+            )
+        }
+        val saveSpinner = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate) and hasParent(hasText("Save"))
+
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNode(saveSpinner).assertDoesNotExist()
+
+        compose.onNodeWithText("Friend").performClick()
+        compose.onNodeWithText("Save").assertIsEnabled()
+        compose.onNode(saveSpinner).assertDoesNotExist()
+
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNode(saveSpinner).assertExists()
+        compose.onNodeWithText("Friend").assertIsNotEnabled()
+
+        finish.complete(UiText.Raw("Offline"))
+        compose.mainClock.advanceTimeBy(600)
+
+        compose.onNode(saveSpinner).assertDoesNotExist()
+        compose.onNodeWithText("Offline").assertExists()
+        compose.onNodeWithText("Save").assertIsEnabled()
+        compose.onNodeWithText("Friend").assertIsEnabled()
     }
 
     private companion object {

@@ -1,7 +1,5 @@
 package name.alexwayfer.customtv.ui.watch.player
 
-import name.alexwayfer.customtv.ui.watch.heightPx
-
 import name.alexwayfer.customtv.player.PlayerPlayback
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -1,7 +1,5 @@
 package name.alexwayfer.customtv.ui.watch.composer
 
-import name.alexwayfer.customtv.ui.watch.heightPx
-
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout

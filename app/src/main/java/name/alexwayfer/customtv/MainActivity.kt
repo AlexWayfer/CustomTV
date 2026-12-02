@@ -1,5 +1,6 @@
 package name.alexwayfer.customtv
 
+import android.app.PictureInPictureUiState
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
@@ -16,7 +17,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import name.alexwayfer.customtv.data.AppSettingsStore
 import name.alexwayfer.customtv.diagnostics.AppLog
@@ -35,42 +35,40 @@ import name.alexwayfer.customtv.ui.theme.CustomTvTheme
 import name.alexwayfer.customtv.ui.watch.sleep.SleepTimer
 
 class MainActivity : ComponentActivity() {
-    private val _inPictureInPicture = MutableStateFlow(false)
-    val inPictureInPicture: StateFlow<Boolean> = _inPictureInPicture
+    private val pip = PipLifecycle()
+    val inPictureInPicture: StateFlow<Boolean> get() = pip.inPictureInPicture
+    val enteringPictureInPicture: StateFlow<Boolean> get() = pip.enteringPictureInPicture
 
     var onPipClosed: (() -> Unit)? = null
     var onResumeAfterPipClosed: (() -> Unit)? = null
 
-    private var pipEnabled = false
+    internal var pipEnabled = false
     internal val pipVideoSources = PipVideoSources { applyPipParams(autoEnter = pipEnabled) }
-    private var pipSession = false
-    private var pipClosed = false
-    private var leavingForExternalLink = false
     private val pipCloseHandler = Handler(Looper.getMainLooper())
     private val confirmPipClose: Runnable = object : Runnable {
         override fun run() {
-            if (leavingForExternalLink) return
-            val screenOn = getSystemService(PowerManager::class.java)?.isInteractive != false
-            val stillStopped = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-            val closedForGood = stillStopped && screenOn && !isChangingConfigurations
-            if (!pipSession || !closedForGood) return
-            if (!isInPictureInPictureMode) {
-                pipSession = false
-                pipClosed = true
-                // Closing picture-in-picture stops watching, as closing the app does; the timer goes with it.
-                SleepTimer.cancel()
-                onPipClosed?.invoke()
-            } else if (pipCloseCheckAttempts < MAX_PIP_CLOSE_CHECK_ATTEMPTS) {
-                pipCloseCheckAttempts += 1
-                pipCloseHandler.postDelayed(this, PIP_CLOSE_RECHECK_DELAY_MS)
+            val check = pip.checkClose(
+                stillStopped = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
+                screenOn = getSystemService(PowerManager::class.java)?.isInteractive != false,
+                changingConfigurations = isChangingConfigurations,
+                isInPictureInPictureMode = isInPictureInPictureMode,
+            )
+            when (check) {
+                PipCloseCheck.Closed -> {
+                    // Closing picture-in-picture stops watching, as closing the app does; the timer goes with it.
+                    SleepTimer.cancel()
+                    onPipClosed?.invoke()
+                }
+                PipCloseCheck.Recheck -> pipCloseHandler.postDelayed(this, PIP_CLOSE_RECHECK_DELAY_MS)
+                PipCloseCheck.Ignore -> Unit
             }
         }
     }
-    private var pipCloseCheckAttempts = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        syncPip(pip, isInPictureInPictureMode, "create")
         enableEdgeToEdge()
         offerLaunchRequests(this, intent)
         setContent {
@@ -90,18 +88,16 @@ class MainActivity : ComponentActivity() {
         offerLaunchRequests(this, intent)
     }
 
-    fun setPipEnabled(enabled: Boolean) {
-        pipEnabled = enabled && hasPipFeature()
-        applyPipParams(autoEnter = pipEnabled)
-    }
-
     fun enterPip(): Boolean {
         if (!pipEnabled || isInPictureInPictureMode) return pipEnabled && isInPictureInPictureMode
-        return try {
+        pip.onTransitioningToPip(true)
+        val entered = try {
             enterPictureInPictureMode(pipParams(autoEnter = pipEnabled))
         } catch (_: IllegalStateException) {
             false
         }
+        if (!entered) pip.onTransitioningToPip(false)
+        return entered
     }
 
     fun openExternalLink(url: String) {
@@ -110,10 +106,10 @@ class MainActivity : ComponentActivity() {
             TwitchLinkRequest.offer(url)
             return
         }
-        leavingForExternalLink = true
+        pip.onLeavingForExternalLink()
         enterPip()
         if (route == OutsideLinkRoute.Browser) {
-            if (!openInBrowser(this, url)) leavingForExternalLink = false
+            if (!openInBrowser(this, url)) pip.onExternalLinkFailed()
             return
         }
         try {
@@ -123,7 +119,7 @@ class MainActivity : ComponentActivity() {
                 },
             )
         } catch (_: ActivityNotFoundException) {
-            leavingForExternalLink = false
+            pip.onExternalLinkFailed()
         }
     }
 
@@ -134,43 +130,41 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPictureInPictureUiStateChanged(pipState: PictureInPictureUiState) {
+        super.onPictureInPictureUiStateChanged(pipState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            pip.onTransitioningToPip(pipState.isTransitioningToPip)
+        }
+    }
+
     override fun onPictureInPictureModeChanged(
         isInPictureInPictureMode: Boolean,
         newConfig: Configuration,
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         AppLog.i(PLAYER_NAV_LOG_TAG, "picture-in-picture ${if (isInPictureInPictureMode) "on" else "off"}")
-        _inPictureInPicture.value = isInPictureInPictureMode
-        if (isInPictureInPictureMode) {
-            pipSession = true
-        }
+        pip.onModeChanged(isInPictureInPictureMode)
     }
 
     override fun onResume() {
         super.onResume()
-        leavingForExternalLink = false
-        if (pipClosed) {
-            pipClosed = false
+        if (pip.onResume(isInPictureInPictureMode)) {
             onResumeAfterPipClosed?.invoke()
-        }
-        if (!isInPictureInPictureMode) {
-            pipSession = false
         }
     }
 
     override fun onStart() {
         pipCloseHandler.removeCallbacks(confirmPipClose)
         super.onStart()
+        syncPip(pip, isInPictureInPictureMode, "start")
         TwitchTrainCatalog.onAppOpen(this)
     }
 
     override fun onStop() {
         super.onStop()
-        if (leavingForExternalLink) return
         val screenOn = getSystemService(PowerManager::class.java)?.isInteractive != false
-        if (pipSession && screenOn) {
+        if (pip.shouldScheduleCloseCheck(screenOn = screenOn, changingConfigurations = isChangingConfigurations)) {
             pipCloseHandler.removeCallbacks(confirmPipClose)
-            pipCloseCheckAttempts = 0
             pipCloseHandler.postDelayed(confirmPipClose, PIP_CLOSE_CONFIRM_DELAY_MS)
         }
     }
@@ -183,6 +177,16 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val PIP_CLOSE_CONFIRM_DELAY_MS = 500L
         const val PIP_CLOSE_RECHECK_DELAY_MS = 250L
-        const val MAX_PIP_CLOSE_CHECK_ATTEMPTS = 10
     }
+}
+
+private fun syncPip(pip: PipLifecycle, inPip: Boolean, at: String) {
+    if (pip.sync(inPip)) {
+        AppLog.i(PLAYER_NAV_LOG_TAG, "picture-in-picture ${if (inPip) "on" else "off"} at $at")
+    }
+}
+
+internal fun MainActivity.setPipEnabled(enabled: Boolean) {
+    pipEnabled = enabled && hasPipFeature()
+    applyPipParams(autoEnter = pipEnabled)
 }

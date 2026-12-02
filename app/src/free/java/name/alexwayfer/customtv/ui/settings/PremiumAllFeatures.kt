@@ -79,6 +79,7 @@ private val premiumFeatureSections = listOf(
             R.string.premium_all_chat_identity,
             R.string.premium_all_word_alerts,
             R.string.premium_all_hidden_words,
+            R.string.premium_all_repeated_messages,
             R.string.premium_all_highlight_pins,
             R.string.premium_all_chatter_portraits,
             R.string.premium_all_chat_recaps,

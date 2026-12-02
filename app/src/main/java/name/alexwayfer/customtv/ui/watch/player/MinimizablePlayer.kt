@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import name.alexwayfer.customtv.MainActivity
 import name.alexwayfer.customtv.player.ProximityScreenOff
 import name.alexwayfer.customtv.player.TwitchPlaybackTarget
@@ -77,6 +79,7 @@ internal fun MinimizablePlayer(
     content: @Composable ColumnScope.(MinimizablePlayerLayout) -> Unit,
 ) {
     val activity = LocalActivity.current as MainActivity
+    val enteringPictureInPicture by activity.enteringPictureInPicture.collectAsStateWithLifecycle()
     KeepScreenAwake(activity, active = keepScreenAwake)
     ProximityScreenOff(inPictureInPicture)
     val ui = remember { PlayerSceneState() }
@@ -104,10 +107,11 @@ internal fun MinimizablePlayer(
         actions = actions,
         minimized = minimized,
         inPictureInPicture = inPictureInPicture,
+        enteringPictureInPicture = enteringPictureInPicture,
         progress = progress,
         screenHeightPx = LocalWindowInfo.current.containerSize.height.toFloat(),
         controlBarHeightPx = playerControlBarHeightPx(target, ui.measuredControlBarPx),
-        controlBarShown = animateControlBarShown(chromeVisibility),
+        controlBarShown = animateControlBarShown(chromeVisibility, ui.playerZoomed),
         gestureHints = LocalGestureHints.current,
         streamHiding = streamHiding,
         infoBarShownTarget = infoBarShownTarget,
@@ -250,7 +254,8 @@ private fun BoxWithConstraintsScope.PlayerSceneBody(
             onNextMode = { scene.switchChatMode(layout.revealChatWidthPx) },
         )
     }
-    if (!scene.inPictureInPicture) slots.overlays(this, scene.compactSettled || scene.fullscreenActive)
+    val showOverlays = !scene.inPictureInPicture && !scene.enteringPictureInPicture
+    if (showOverlays) slots.overlays(this, scene.compactSettled || scene.fullscreenActive)
 }
 
 /** The content under the player, covered while the player moves so a second finger does not reach it. */

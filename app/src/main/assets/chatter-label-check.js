@@ -11,11 +11,16 @@ async function runChatterCheck(input, script) {
     const port = await android.getNamedPort('chatterCheck');
     const pending = new Map();
     let requestId = 0;
+    let sequence = 0;
     port.onmessage = ({ data }) => {
         const response = JSON.parse(data);
         const resolve = pending.get(response.id);
+        if (!resolve) return;
         pending.delete(response.id);
-        resolve?.(response);
+        resolve(response);
+    };
+    const reportProgress = progress => {
+        port.postMessage(JSON.stringify({ kind: 'progress', sequence: ++sequence, ...progress }));
     };
     const request = payload => new Promise(resolve => {
         const id = ++requestId;
@@ -44,7 +49,7 @@ async function runChatterCheck(input, script) {
         },
         searchMessages(keywords, options = {}) {
             if (!input.channelId) throw new ChatterCheckError('channel-required');
-            return searchBestLogs(input, search, signal, keywords, options);
+            return searchBestLogs(input, search, signal, reportProgress, keywords, options);
         },
     });
 
@@ -85,6 +90,19 @@ function createChatterCheckTwitch(request, signal, requireLogin) {
     return Object.freeze(twitch);
 }
 
+function normalizeMessage(message) {
+    if (!message || typeof message.text !== 'string' ||
+        (message.timestamp !== undefined && typeof message.timestamp !== 'string')) {
+        throw new ChatterCheckError('message-type');
+    }
+    return {
+        text: message.text,
+        timestamp: message.timestamp ?? '',
+        id: typeof message.id === 'string' ? message.id : '',
+        channelId: typeof message.channelId === 'string' ? message.channelId : '',
+    };
+}
+
 function normalizeResult(value) {
     if (value == null) return null;
     if (['boolean', 'string', 'number'].includes(typeof value)) return value;
@@ -94,18 +112,7 @@ function normalizeResult(value) {
     if (!Array.isArray(value.messages)) throw new ChatterCheckError('message-array');
     return {
         text: value.text,
-        messages: value.messages.map(message => {
-            if (!message || typeof message.text !== 'string' ||
-                (message.timestamp !== undefined && typeof message.timestamp !== 'string')) {
-                throw new ChatterCheckError('message-type');
-            }
-            return {
-                text: message.text,
-                timestamp: message.timestamp ?? '',
-                id: typeof message.id === 'string' ? message.id : '',
-                channelId: typeof message.channelId === 'string' ? message.channelId : '',
-            };
-        }),
+        messages: value.messages.map(normalizeMessage),
     };
 }
 
@@ -129,7 +136,7 @@ function bestLogsKeywords(keywords) {
     return { patterns, queries };
 }
 
-async function searchBestLogs(input, search, signal, keywords, options) {
+async function searchBestLogs(input, search, signal, reportProgress, keywords, options) {
     signal.throwIfAborted();
     if (!options || typeof options !== 'object' || Array.isArray(options) ||
         Object.keys(options).some(key => !['filter', 'limit', 'maxMessages'].includes(key))) {
@@ -147,6 +154,20 @@ async function searchBestLogs(input, search, signal, keywords, options) {
     const matches = [];
     const inspected = new Set();
     const result = () => ({ count: matches.length, checked: inspected.size, messages: matches });
+    let requestNumber = 0;
+    let totalRequests = queries.size;
+    let reportedMatches = 0;
+    const sendProgress = () => {
+        const messages = matches.length !== reportedMatches ? matches.map(normalizeMessage) : undefined;
+        reportedMatches = matches.length;
+        reportProgress({
+            request: requestNumber,
+            total: totalRequests,
+            checked: inspected.size,
+            count: matches.length,
+            ...(messages !== undefined ? { messages } : {}),
+        });
+    };
 
     for (const query of queries) {
         let offset = 0;
@@ -154,11 +175,15 @@ async function searchBestLogs(input, search, signal, keywords, options) {
         for (;;) {
             signal.throwIfAborted();
             if (inspected.size >= maxMessages) return result();
+            if (offset > 0) totalRequests++;
+            requestNumber++;
+            sendProgress();
             const pageSize = Math.min(500, maxMessages - inspected.size);
             const response = await search(query, pageSize, offset);
             const batch = bestLogsBatch(response, pageSize);
             if (!batch.length) break;
             const fingerprint = JSON.stringify(batch.map(message => [message?.id, message?.timestamp]));
+            const checkedBeforePage = inspected.size;
             if (fingerprint === previousPage) throw new ChatterCheckError('pagination');
             previousPage = fingerprint;
             for (const message of batch) {
@@ -174,8 +199,12 @@ async function searchBestLogs(input, search, signal, keywords, options) {
                     if (!accepted) continue;
                 }
                 matches.push({ ...message, channelId: input.channelId });
-                if (matches.length >= limit) return result();
+                if (matches.length >= limit) {
+                    sendProgress();
+                    return result();
+                }
             }
+            if (inspected.size > checkedBeforePage) sendProgress();
             if (batch.length < pageSize) break;
             offset += batch.length;
         }

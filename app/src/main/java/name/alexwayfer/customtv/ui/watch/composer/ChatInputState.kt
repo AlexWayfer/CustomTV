@@ -11,7 +11,6 @@ import name.alexwayfer.customtv.ui.watch.keyboardReturnFinished
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
@@ -150,7 +149,6 @@ internal data class ChatComposerPanel(
     val composerOpen: Boolean,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun chatComposerPanel(
     composer: ChatComposerState,

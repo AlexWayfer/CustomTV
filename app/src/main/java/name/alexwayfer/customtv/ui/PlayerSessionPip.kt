@@ -16,15 +16,23 @@ internal fun PlayerSession.pipReturnsToSection(watching: Boolean, section: AppSe
         section != AppSection.Settings &&
         if (video != null) videoMinimized else watching && liveMinimized
 
+private fun PlayerSession.playerCoversSection(watching: Boolean, section: AppSection): Boolean =
+    (watching || video != null) && sectionStaysUnderPlayer(section)
+
 /**
- * While picture-in-picture shows only the player, the section it returns to stays composed out of sight, so its open
- * page and what was typed there are still there on the way back.
+ * While picture-in-picture shows only the player, the section it returns to or covers stays composed out of sight,
+ * so its open page and layout are still there when picture-in-picture expands.
  */
 internal fun PlayerSession.sectionKeptInPip(
     inPictureInPicture: Boolean,
     watching: Boolean,
     section: AppSection,
-): Boolean = inPictureInPicture && pipReturnsToSection(watching, section)
+): Boolean = inPictureInPicture &&
+    (pipReturnsToSection(watching, section) || playerCoversSection(watching, section))
+
+/** Keeps the last full-screen value for hidden background layers while picture-in-picture resizes the window. */
+internal fun <T> retainedInPip(inPictureInPicture: Boolean, current: T, remembered: T?): T =
+    if (inPictureInPicture && remembered != null) remembered else current
 
 /**
  * Expanding picture-in-picture back into the app shows the player that was in it full screen, unless it was

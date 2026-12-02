@@ -72,6 +72,7 @@ import name.alexwayfer.customtv.chat.SevenTvEmote
 import name.alexwayfer.customtv.chat.SuspiciousChatters
 import name.alexwayfer.customtv.chat.channelHiddenPhrases
 import name.alexwayfer.customtv.chat.emoteSources
+import name.alexwayfer.customtv.chat.rememberRepeatedChatMessages
 import name.alexwayfer.customtv.chat.shownChatMessages
 import name.alexwayfer.customtv.data.AppSettings
 import name.alexwayfer.customtv.data.ChannelProfile
@@ -168,9 +169,10 @@ internal fun ColumnScope.ChatPane(
         moderates,
     )
     val currentMessages by rememberUpdatedState(messages)
+    val markRepeated = rememberRepeatedChatMessages(channel, timelineJumpGeneration, settings, moderates)
     // Filtered again only when the chat or the phrases change, and still read where shown.
-    val shownMessages = remember(hiddenPhrases, selfLogin) {
-        derivedStateOf { shownChatMessages(currentMessages(), hiddenPhrases, selfLogin) }
+    val shownMessages = remember(hiddenPhrases, selfLogin, markRepeated) {
+        derivedStateOf { markRepeated(shownChatMessages(currentMessages(), hiddenPhrases, selfLogin)) }
     }
     val readShownMessages = remember(shownMessages) { { shownMessages.value } }
     val feed = ChatFeed(

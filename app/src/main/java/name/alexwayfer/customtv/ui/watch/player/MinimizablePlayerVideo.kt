@@ -48,13 +48,16 @@ import androidx.compose.ui.unit.lerp
 import name.alexwayfer.customtv.data.FullscreenChatMode
 import name.alexwayfer.customtv.data.FullscreenChatSide
 import name.alexwayfer.customtv.data.GestureHint
+import name.alexwayfer.customtv.player.ControlsChromeState
 import name.alexwayfer.customtv.player.PlayerEvents
 import name.alexwayfer.customtv.player.PlayerGestures
+import name.alexwayfer.customtv.player.PlayerTapAction
 import name.alexwayfer.customtv.player.TwitchPlayer
 import name.alexwayfer.customtv.player.controlsShowChrome
 import name.alexwayfer.customtv.player.minimizeDragHidesKeyboard
 import name.alexwayfer.customtv.player.minimizeDragKeepsNavigationBar
 import name.alexwayfer.customtv.player.playerCenterFree
+import name.alexwayfer.customtv.player.playerTapAction
 import name.alexwayfer.customtv.player.playerTapShowsChrome
 import name.alexwayfer.customtv.ui.components.VIDEO_ASPECT_RATIO
 import name.alexwayfer.customtv.ui.theme.appColors
@@ -69,6 +72,7 @@ internal fun BoxScope.PlayerVideoBox(
     layout: FullscreenChatLayout,
     seekbarOverlay: PlayerSeekbarOverlay?,
 ) {
+    val density = LocalDensity.current
     val touches = PlayerTouches(
         scene,
         layout,
@@ -77,7 +81,7 @@ internal fun BoxScope.PlayerVideoBox(
             LocalFocusManager.current,
             LocalSoftwareKeyboardController.current,
             WindowInsets.ime,
-            LocalDensity.current,
+            density,
         ),
     )
     val fullWidthPx = frame.contentConstraints?.maxWidth
@@ -99,40 +103,57 @@ internal fun BoxScope.PlayerVideoBox(
             target = scene.target,
             events = touches.events(),
             controlsUp = scene.chrome.minimizeControl,
-            centerFree = playerCenterFree(scene.compactSettled, scene.progress, scene.ui.twitchSettingsOpen),
+            centerFree = playerCenterFree(
+                scene.compactSettled,
+                scene.progress,
+                scene.ui.twitchSettingsOpen || scene.enteringPictureInPicture,
+            ),
             gestures = touches.gestures(),
             inPictureInPicture = scene.inPictureInPicture,
-            shrunk = scene.progress > 0f,
+            shrunk = scene.progress > 0f || scene.enteringPictureInPicture,
             fullscreenQuality = scene.fullscreen.fullscreenQuality,
             seekbarGap = seekbarOverlay?.gap ?: 0.dp,
+            disclosureRoom = playerDisclosureRoom(scene, frame, layout, density.density),
+            pipFullWidthPx = if (scene.inPictureInPicture) scene.ui.fullSize.pageWidthPx ?: 0 else 0,
             modifier = Modifier.playerPageLayout(scene, frame, fullWidthPx)
                 .onSizeChanged { size ->
                     if (!scene.inPictureInPicture && size.width > 0) scene.ui.fullSize.pageWidthPx = size.width
                 },
         )
-        if (seekbarOverlay != null) PlayerSeekbarLayer(scene, seekbarOverlay)
-        if (!scene.inPictureInPicture && !scene.compactSettled && scene.progress < MINIMIZE_BUTTON_UNTIL) {
-            MinimizeButton(scene)
-            FullscreenPlayerButtons(scene, frame, layout)
-        }
-        if ((scene.compactSettled || frame.visualState.controlsAlpha > 0f) && !scene.inPictureInPicture) {
-            MiniPlayerControls(
-                expandAlpha = if (scene.compactSettled) 1f else frame.visualState.controlsAlpha,
-                onExpand = { scene.expandPlayer() },
-                onClose = scene.actions.onClose,
-            )
-        }
+        PlayerVideoControls(scene, frame, layout, seekbarOverlay)
+    }
+}
+
+@Composable
+private fun BoxScope.PlayerVideoControls(
+    scene: PlayerScene,
+    frame: PlayerFrame,
+    layout: FullscreenChatLayout,
+    seekbarOverlay: PlayerSeekbarOverlay?,
+) {
+    val hidingForPip = scene.inPictureInPicture || scene.enteringPictureInPicture
+    if (seekbarOverlay != null) PlayerSeekbarLayer(scene, seekbarOverlay)
+    if (!hidingForPip && !scene.compactSettled && scene.progress < MINIMIZE_BUTTON_UNTIL) {
+        MinimizeButton(scene)
+        FullscreenPlayerButtons(scene, frame, layout)
+    }
+    if ((scene.compactSettled || frame.visualState.controlsAlpha > 0f) && !hidingForPip) {
+        MiniPlayerControls(
+            expandAlpha = if (scene.compactSettled) 1f else frame.visualState.controlsAlpha,
+            onExpand = { scene.expandPlayer() },
+            onClose = scene.actions.onClose,
+        )
     }
 }
 
 /**
- * The web page keeps its full size in the mini player too; only the picture shrinks. A resize would show the old
- * frame unscaled until the page draws at the new size. [fullWidthPx]: the full player's width, once known.
+ * The web page keeps its full size in the mini player and picture-in-picture too; only the picture shrinks. A resize
+ * would show the old frame unscaled until the page draws at the new size. [fullWidthPx]: the full player's width, once
+ * known. Picture-in-picture scales inside [TwitchPlayer] at the Android View level so Chromium's WebView sees the
+ * scaled visible rect in the smaller PiP window.
  */
 private fun Modifier.playerPageLayout(scene: PlayerScene, frame: PlayerFrame, fullWidthPx: Int?): Modifier =
     this then when {
-        scene.inPictureInPicture && scene.ui.fullSize.pageWidthPx != null ->
-            Modifier.playerScaledFromFullWidth(checkNotNull(scene.ui.fullSize.pageWidthPx))
         scene.inPictureInPicture || scene.fullscreenActive || fullWidthPx == null -> Modifier.fillMaxSize()
         // Fits the video to the screen as full screen does, clear of the display cutout at the side and shrunk above
         // the stream info's room, at the page's full screen size.
@@ -166,7 +187,7 @@ private fun Modifier.outOfSightSemantics(scene: PlayerScene): Modifier =
 @Composable
 private fun BoxScope.PlayerSeekbarLayer(scene: PlayerScene, overlay: PlayerSeekbarOverlay) {
     val seekbar = scene.ui.seekbar ?: return
-    if (scene.inPictureInPicture || scene.compactSettled) return
+    if (scene.inPictureInPicture || scene.enteringPictureInPicture || scene.compactSettled) return
     val shown = playerSeekbarOverlayShown(
         controlsVisible = scene.chrome.playerControls,
         videoLoading = scene.chrome.videoLoading,
@@ -262,7 +283,7 @@ private class PlayerTouches(
         onDismissDragEnd = ::dismissDragEnd,
         onHorizontalDrag = ::horizontalDrag,
         onHorizontalDragEnd = ::horizontalDragEnd,
-        onZoomIn = ::zoomIn,
+        onZoomChanged = ::zoomChanged,
         chrome = chrome.player,
     )
 
@@ -285,10 +306,14 @@ private class PlayerTouches(
         if (
             controlsShowChrome(
                 controlsVisible = visible,
-                headerExpanded = chrome.headerExpanded,
-                minimizeControl = chrome.minimizeControl,
-                minimized = scene.minimized,
-                playerOutOfSight = chrome.playerOutOfSight,
+                state = ControlsChromeState(
+                    headerExpanded = chrome.headerExpanded,
+                    minimizeControl = chrome.minimizeControl,
+                    minimized = scene.minimized,
+                    playerOutOfSight = chrome.playerOutOfSight,
+                    zoomed = scene.ui.playerZoomed,
+                    settingsMenuOpen = scene.ui.twitchSettingsOpen,
+                ),
             )
         ) {
             chrome.followPlayer(true)
@@ -297,14 +322,11 @@ private class PlayerTouches(
 
     private fun tap(playerControlsVisible: Boolean, reachedPage: Boolean) {
         val showChrome = playerTapShowsChrome(playerControlsVisible)
-        when {
-            scene.inPictureInPicture -> Unit
-            tapExpands -> scene.expandPlayer()
-            // The page toggled its controls on the same tap; the chrome only follows.
-            reachedPage -> chrome.followPlayer(showChrome)
-            // The page did not get the tap: the controls follow on request even when the chrome
-            // already matches them.
-            else -> {
+        when (playerTapAction(scene.inPictureInPicture, tapExpands, scene.ui.twitchSettingsOpen, reachedPage)) {
+            PlayerTapAction.Ignore -> Unit
+            PlayerTapAction.Expand -> scene.expandPlayer()
+            PlayerTapAction.FollowChrome -> chrome.followPlayer(showChrome)
+            PlayerTapAction.SyncChrome -> {
                 chrome.followPlayer(showChrome)
                 chrome.player.request(showChrome)
             }
@@ -312,9 +334,12 @@ private class PlayerTouches(
     }
 
     /** A zoomed picture shows neither the chrome nor the player's controls. */
-    private fun zoomIn() {
-        chrome.followPlayer(false)
-        chrome.player.request(false)
+    private fun zoomChanged(zoomed: Boolean) {
+        scene.ui.playerZoomed = zoomed
+        if (zoomed) {
+            chrome.followPlayer(false)
+            chrome.player.request(false)
+        }
     }
 
     private fun dismissDrag(offsetY: Float) {

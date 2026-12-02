@@ -132,3 +132,10 @@ internal fun playerTapExpands(inPictureInPicture: Boolean, compactSettled: Boole
  * that animates, such as when it is swiped away, has its controls hidden already.
  */
 internal fun controlsHideAsCollapseStarts(collapsing: Boolean, minimized: Boolean): Boolean = collapsing && !minimized
+
+/** Closes Twitch's menus and modals once the player enters PiP or commits to shrinking into the corner. */
+internal fun settingsCloseOnShrink(
+    inPictureInPicture: Boolean,
+    minimized: Boolean,
+    collapsing: Boolean,
+): Boolean = inPictureInPicture || minimized || collapsing

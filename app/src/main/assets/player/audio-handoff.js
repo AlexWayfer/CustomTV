@@ -63,6 +63,17 @@ var customTvAudioHandoff = function(doc) {
         return source && source.player.getState() === 'Playing' && !source.media.paused &&
             !source.media.seeking && source.media.readyState >= 3;
     }
+    function resumeGraph() {
+        if (graph && graph.context.state !== 'running' && typeof graph.context.resume === 'function') {
+            void graph.context.resume().catch(function() {});
+        }
+    }
+    function suspendIdleGraph() {
+        if (graph && !secondary && (!primary || primary.media.paused) &&
+            graph.context.state === 'running' && typeof graph.context.suspend === 'function') {
+            void graph.context.suspend().catch(function() {});
+        }
+    }
     function select(primaryValue, secondaryValue) {
         if (!graph || !primary.track) return;
         var now = graph.context.currentTime;
@@ -87,7 +98,10 @@ var customTvAudioHandoff = function(doc) {
         if (previous.track) previous.track.disconnect();
         previous.player.delete();
         if (resumeVideo !== false && wasActive && !owner.__customTvUserPaused && primary.player.isPaused()) {
+            resumeGraph();
             primary.player.play();
+        } else {
+            suspendIdleGraph();
         }
     }
     function fail(event) {
@@ -145,7 +159,14 @@ var customTvAudioHandoff = function(doc) {
     function route(source) {
         if (source !== secondary || !wanted) return;
         source.track = graph.track(source.media, false);
-        if (!primary.track) primary.track = graph.track(primary.media, true);
+        if (!primary.track) {
+            primary.track = graph.track(primary.media, true);
+            if (primary.media.addEventListener) {
+                primary.media.addEventListener('play', resumeGraph);
+                primary.media.addEventListener('playing', resumeGraph);
+                primary.media.addEventListener('pause', suspendIdleGraph);
+            }
+        }
         source.player.setMuted(primary.media.muted);
         source.player.setVolume(primary.media.volume);
         stopMonitor = graph.monitor(primary.track, source.track, function(data) {
@@ -163,6 +184,9 @@ var customTvAudioHandoff = function(doc) {
                     return;
                 }
                 graph = opened;
+            } else if (graph.context.state !== 'running' && typeof graph.context.resume === 'function') {
+                await graph.context.resume();
+                if (source !== secondary) return;
             }
             route(source);
         } catch (error) {
@@ -211,6 +235,8 @@ var customTvAudioHandoff = function(doc) {
                 }
                 return;
             }
+            if (primary && !primary.media.paused) resumeGraph();
+            else suspendIdleGraph();
             if (!wanted || attempted || !player || owner.__customTvUserPaused) return;
             if (!primary) primary = { media: media, player: player };
             if (!ready(primary) || !owner.AudioContext || !owner.AudioWorkletNode) return;
@@ -250,6 +276,7 @@ var customTvAudioHandoff = function(doc) {
                 primary.player.pause();
             } else if (!value && active && !owner.__customTvUserPaused) {
                 deadline = Date.now() + CUSTOM_TV_QUALITY_TRANSITION_TIMEOUT_MS;
+                resumeGraph();
                 primary.player.play();
             } else if (!value) {
                 discard();
@@ -257,11 +284,10 @@ var customTvAudioHandoff = function(doc) {
         },
         tick: tick,
         output: function() { return active ? secondary : null; },
+        isWanted: function() { return wanted; },
         isParallel: function() { return !!secondary; },
         command: function(playing) {
-            if (playing && graph && graph.context.state !== 'running') {
-                void graph.context.resume().catch(function() {});
-            }
+            if (playing) resumeGraph();
             finishCut();
             if (!active) {
                 if (!playing && secondary) {

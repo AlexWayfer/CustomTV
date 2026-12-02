@@ -1,7 +1,5 @@
 package name.alexwayfer.customtv.ui.watch.player
 
-import name.alexwayfer.customtv.ui.watch.heightPx
-
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.Composable

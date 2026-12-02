@@ -234,7 +234,11 @@ class StreamHideDragTouchTest {
             val scope = rememberCoroutineScope()
             hiding = remember { StreamHiding(scope, pause = { events += "pause" }, play = { events += "play" }) }
             SideEffect { hiding.overScreen = true }
-            fullscreen = rememberPlayerFullscreen(false, false, hiding.partlyHidden)
+            fullscreen = rememberPlayerFullscreen(
+                minimized = false,
+                inPictureInPicture = false,
+                streamOutOfSight = hiding.partlyHidden,
+            )
             val drag = rememberStreamHideDrag(
                 travelPx = with(LocalDensity.current) { TRAVEL_DP.dp.toPx() },
                 onSwitched = { events += "switched" },

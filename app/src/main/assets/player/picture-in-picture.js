@@ -3,7 +3,9 @@
   // supplies the same duration and easing as the ordinary controls, including reduced-motion settings.
   var transition = '[data-a-target="player-controls"] { transition-property: opacity !important; ' +
     'transition-duration: inherit !important; transition-timing-function: inherit !important; }';
-  var controls = '[data-a-target="player-controls"] { opacity: 0 !important; pointer-events: none !important; }';
+  var controls = '[data-a-target="player-controls"], [data-a-target="player-settings-menu"], ' +
+    '.tw-modal-layer, .player-overlay-background--darkness-3:has(.copy-button) ' +
+    '{ opacity: 0 !important; pointer-events: none !important; }';
   // Twitch mounts the disclosure outside the control bar and may replace it while the player is in PiP.
   var disclosure = customTvDisclosureSelector + ' { display: none !important; }';
   function go(doc) {

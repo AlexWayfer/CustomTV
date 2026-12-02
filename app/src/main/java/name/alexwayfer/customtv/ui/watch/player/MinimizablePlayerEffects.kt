@@ -27,6 +27,7 @@ internal fun MinimizablePlayerEffects(scene: PlayerScene) {
     val chrome = scene.chrome
     val minimized = scene.minimized
     val inPictureInPicture = scene.inPictureInPicture
+    val pipOrEntering = inPictureInPicture || scene.enteringPictureInPicture
     PlayerBackAndFullscreenEffects(scene)
     val currentOnExpanded by rememberUpdatedState(scene.actions.onExpanded)
     LaunchedEffect(chrome, minimized, inPictureInPicture, state.dragging, state.collapsing) {
@@ -45,9 +46,7 @@ internal fun MinimizablePlayerEffects(scene: PlayerScene) {
         chrome.player.settle()
         if (!playerShrunk) currentOnExpanded()
     }
-    LaunchedEffect(state.collapsing) {
-        if (controlsHideAsCollapseStarts(state.collapsing, minimized)) chrome.player.hideNow()
-    }
+    ShrinkAndPipEffects(scene)
     val compactSettled = scene.compactSettled
     LaunchedEffect(compactSettled) {
         if (!compactSettled) {
@@ -55,7 +54,24 @@ internal fun MinimizablePlayerEffects(scene: PlayerScene) {
             state.swipeX.snapTo(0f)
         }
     }
-    HeaderCollapseEffects(chrome, shrunk = minimized || inPictureInPicture)
+    HeaderCollapseEffects(chrome, shrunk = minimized || pipOrEntering)
+}
+
+@Composable
+private fun ShrinkAndPipEffects(scene: PlayerScene) {
+    val state = scene.state
+    val chrome = scene.chrome
+    val minimized = scene.minimized
+    val pipOrEntering = scene.inPictureInPicture || scene.enteringPictureInPicture
+    LaunchedEffect(state.collapsing) {
+        if (controlsHideAsCollapseStarts(state.collapsing, minimized)) {
+            chrome.player.hideNow()
+        }
+    }
+    val closeSettings = settingsCloseOnShrink(pipOrEntering, minimized, state.collapsing)
+    LaunchedEffect(closeSettings) {
+        if (closeSettings) chrome.player.closeSettings()
+    }
 }
 
 /** Back minimizes the full player or leaves full screen; full screen drops the keyboard and the chat mode note. */

@@ -3,7 +3,6 @@ package name.alexwayfer.customtv.ui.watch.player
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
@@ -55,6 +54,7 @@ internal class PlayerSceneState {
 
     // Twitch's settings menu covers the bottom corner while it is open.
     var twitchSettingsOpen by mutableStateOf(false)
+    var playerZoomed by mutableStateOf(false)
     var chatModeNotice by mutableStateOf<FullscreenChatModeNotice?>(null)
     val compactChatHeight = FullscreenCompactChatHeight()
     val keyboardMemory = FullscreenKeyboardMemory()
@@ -84,6 +84,7 @@ internal data class PlayerScene(
     val actions: PlayerActions,
     val minimized: Boolean,
     val inPictureInPicture: Boolean,
+    val enteringPictureInPicture: Boolean = false,
     /** How far the player is in the corner, from 0 full to 1 mini. */
     val progress: Float,
     val screenHeightPx: Float,
@@ -146,8 +147,8 @@ internal fun playerControlBarHeightPx(target: TwitchPlaybackTarget, measuredCont
  * loads. Read when laid out, so the chat resizes without recomposing.
  */
 @Composable
-internal fun animateControlBarShown(chrome: PlayerChromeVisibility): State<Float> {
-    val controlsUp = chrome.playerControls || chrome.minimizeControl
+internal fun animateControlBarShown(chrome: PlayerChromeVisibility, zoomed: Boolean): State<Float> {
+    val controlsUp = (chrome.playerControls || chrome.minimizeControl) && !zoomed
     return animateFloatAsState(
         targetValue = if (controlsUp) 1f else 0f,
         animationSpec = tween(if (controlsUp) HEADER_FADE_IN_MS else HEADER_FADE_OUT_MS),
@@ -188,7 +189,6 @@ internal data class FullscreenChatLayout(
     val placementAt: MeasureScope.(Constraints) -> FullscreenPlacement,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun rememberFullscreenChatLayout(scene: PlayerScene, areaWidthPx: Int): FullscreenChatLayout {
     val fullscreen = scene.fullscreen

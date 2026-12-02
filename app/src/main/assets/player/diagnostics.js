@@ -23,7 +23,7 @@ var customTvDiagnosticSnapshot = function(doc, v) {
     var quality = '';
     var p = v.__customTvPlayer || (v.__customTvPlayer = customTvPlayer(doc));
     try {
-        var q = p && p.getQuality();
+        var q = p && (typeof p.__customTvActualQuality === 'function' ? p.__customTvActualQuality() : p.getQuality());
         if (q) quality = q.group || '';
     } catch (e) {}
     return { time: v.currentTime, ranges: ranges, quality: quality, paused: v.paused };

@@ -30,7 +30,7 @@ class PremiumAllFeaturesTouchTest {
         var opened = 0
         compose.setContent { PremiumAllFeaturesLink(onClick = { opened++ }) }
 
-        compose.onNodeWithText("See all 43 features").performClick()
+        compose.onNodeWithText("See all 44 features").performClick()
 
         assertEquals(1, opened)
     }
@@ -41,6 +41,7 @@ class PremiumAllFeaturesTouchTest {
 
         compose.onAllNodes(isHeading()).assertCountEquals(6)
         compose.onNodeWithText("Send images in chat").assertExists()
+        compose.onNodeWithText("Mark repeated messages").assertExists()
     }
 
     @Test

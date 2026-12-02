@@ -37,15 +37,13 @@ internal object ChatterLabelChecks {
 
     suspend fun run(
         context: Context,
-        script: String,
-        user: LabeledChatter,
-        channel: ChatterCheckChannel?,
-        twitchAvailable: Boolean,
+        request: ChatterCheckRequest,
+        onProgress: (ChatterCheckProgress) -> Unit,
     ): ChatterCheckResult = mutex.withLock {
         if (!JavaScriptSandbox.isSupported()) return@withLock checkFailure(R.string.chatter_check_unavailable)
         withTimeoutOrNull(checkTimeout) {
             withContext(Dispatchers.IO) {
-                evaluateChatterCheck(context.applicationContext, script, user, channel, twitchAvailable)
+                evaluateChatterCheck(context.applicationContext, request, onProgress)
             }
         } ?: checkFailure(R.string.chatter_check_timeout)
     }
@@ -53,10 +51,8 @@ internal object ChatterLabelChecks {
 
 private suspend fun evaluateChatterCheck(
     context: Context,
-    script: String,
-    user: LabeledChatter,
-    channel: ChatterCheckChannel?,
-    twitchAvailable: Boolean,
+    request: ChatterCheckRequest,
+    onProgress: (ChatterCheckProgress) -> Unit,
 ): ChatterCheckResult = try {
     openCheckSandbox(context).use { sandbox ->
         val hasPorts = sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS)
@@ -64,9 +60,9 @@ private suspend fun evaluateChatterCheck(
         if (!hasPorts || !hasPromises) {
             checkFailure(R.string.chatter_check_unavailable)
         } else {
-            val code = chatterCheckCode(context, script, user, channel, twitchAvailable)
-            val logs = ChatterBestLogs(channel?.id, user.userId)
-            sandbox.createIsolate().use { isolate -> runChatterCheck(isolate, code, logs) }
+            val code = chatterCheckCode(context, request)
+            val logs = ChatterBestLogs(request.channel?.id, request.user.userId)
+            sandbox.createIsolate().use { isolate -> runChatterCheck(isolate, code, logs, onProgress) }
         }
     }
 } catch (error: JavaScriptException) {
@@ -101,6 +97,7 @@ private suspend fun runChatterCheck(
     isolate: JavaScriptIsolate,
     code: String,
     logs: ChatterBestLogs,
+    onProgress: (ChatterCheckProgress) -> Unit,
 ): ChatterCheckResult = coroutineScope {
     val requests = Channel<String>(Channel.BUFFERED)
     // evaluateChatterCheck verifies message port support before creating this isolate.
@@ -111,15 +108,23 @@ private suspend fun runChatterCheck(
         }
     }
     channel.use { port ->
+        var latestProgress: ChatterCheckProgress? = null
         val worker = launch {
             for (request in requests) {
                 val query = request.toJsonObjectOrNull() ?: continue
-                val response = when (query.optString("kind")) {
-                    "archive" -> logs.search(query)
-                    "twitch-gql" -> requestChatterCheckTwitch(query)
-                    else -> JSONObject().put("error", "invalid-request")
-                }.put("id", query.optInt("id"))
-                port.postMessage(Message.createStringMessage(response.toString()))
+                if (query.optString("kind") == "progress") {
+                    parseChatterCheckProgress(query, latestProgress)?.let { next ->
+                        latestProgress = next
+                        onProgress(next)
+                    }
+                } else {
+                    val response = when (query.optString("kind")) {
+                        "archive" -> logs.search(query)
+                        "twitch-gql" -> requestChatterCheckTwitch(query)
+                        else -> JSONObject().put("error", "invalid-request")
+                    }.put("id", query.optInt("id"))
+                    port.postMessage(Message.createStringMessage(response.toString()))
+                }
             }
         }
         try {
@@ -131,13 +136,10 @@ private suspend fun runChatterCheck(
     }
 }
 
-private fun chatterCheckCode(
-    context: Context,
-    script: String,
-    user: LabeledChatter,
-    channel: ChatterCheckChannel?,
-    twitchAvailable: Boolean,
-): String {
+private fun chatterCheckCode(context: Context, request: ChatterCheckRequest): String {
+    val user = request.user
+    val channel = request.channel
+    val script = request.script
     val userInput = JSONObject().put("id", user.userId).put("login", user.login).put("username", user.displayName)
     val channelInput = channel?.let { JSONObject().put("login", it.login) }
     val input = JSONObject()
@@ -145,7 +147,7 @@ private fun chatterCheckCode(
         .put("channel", channelInput ?: JSONObject.NULL)
         .put("channelId", channel?.id ?: JSONObject.NULL)
         .put("timeoutMillis", checkTimeout.inWholeMilliseconds)
-        .put("twitchAvailable", twitchAvailable)
+        .put("twitchAvailable", request.twitchAvailable)
     val runtime = context.assets.open(CHECK_ASSET).bufferedReader().use { it.readText() }
     return "$runtime\nrunChatterCheck($input, async (user, channel, bestLogs, twitch, signal) => {\n$script\n});"
 }

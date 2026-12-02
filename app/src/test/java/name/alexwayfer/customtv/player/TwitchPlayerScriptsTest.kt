@@ -15,7 +15,11 @@ class TwitchPlayerScriptsTest {
     fun qualityAssetsReceiveTheirControllerBeforeUsingIt() {
         val scripts = TwitchPlayerScripts(RuntimeEnvironment.getApplication().assets) { "page" }
         val qualityScripts = listOf(
-            scripts.quality("user"), scripts.soundOnly, scripts.videoQuality, scripts.hideTopOverlay,
+            scripts.quality("user"),
+            scripts.soundOnly,
+            scripts.videoQuality,
+            scripts.hideTopOverlay,
+            scripts.restartLive,
         )
         for (script in qualityScripts) {
             val controller = script.indexOf("var customTvQualityFlow =")

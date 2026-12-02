@@ -108,4 +108,12 @@ class MiniPlayerGesturesTest {
         assertFalse(controlsHideAsCollapseStarts(collapsing = true, minimized = true))
         assertFalse(controlsHideAsCollapseStarts(collapsing = false, minimized = false))
     }
+
+    @Test
+    fun `settings close when entering PiP or committing to mini player, not on an active drag`() {
+        assertFalse(settingsCloseOnShrink(inPictureInPicture = false, minimized = false, collapsing = false))
+        assertTrue(settingsCloseOnShrink(inPictureInPicture = true, minimized = false, collapsing = false))
+        assertTrue(settingsCloseOnShrink(inPictureInPicture = false, minimized = false, collapsing = true))
+        assertTrue(settingsCloseOnShrink(inPictureInPicture = false, minimized = true, collapsing = false))
+    }
 }

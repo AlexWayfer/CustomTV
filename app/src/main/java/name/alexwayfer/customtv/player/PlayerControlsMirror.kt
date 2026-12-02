@@ -42,6 +42,13 @@ internal class PlayerControlsMirror(
         }
     }
 
+    /** Closes any open Twitch settings menu, modal, chapter list, or share dialog on the page. */
+    fun closeSettings() {
+        handler.post {
+            if (!isReleased()) webView.evaluateJavascript(scripts.closeSettings, null)
+        }
+    }
+
     /** Taps the player's center past the gestures; the chrome already shows the result. */
     private fun dispatchPlayerTap() {
         val x = webView.width / 2f

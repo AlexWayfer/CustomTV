@@ -262,6 +262,73 @@ class StreamChromeTapTest {
         assertFalse(showsChrome(playerOutOfSight = true))
     }
 
+    @Test
+    fun controlsAppearingWhileZoomedDoNotShowTheChrome() {
+        assertFalse(showsChrome(zoomed = true))
+    }
+
+    @Test
+    fun controlsAppearingWhileSettingsMenuIsOpenDoNotShowTheChrome() {
+        assertFalse(showsChrome(settingsMenuOpen = true))
+    }
+
+    @Test
+    fun aTapWhileSettingsMenuIsOpenLeavesChromeAlone() {
+        assertEquals(
+            PlayerTapAction.Ignore,
+            playerTapAction(
+                inPictureInPicture = false,
+                tapExpands = false,
+                settingsMenuOpen = true,
+                reachedPage = true,
+            ),
+        )
+        assertEquals(
+            PlayerTapAction.Ignore,
+            playerTapAction(
+                inPictureInPicture = false,
+                tapExpands = false,
+                settingsMenuOpen = true,
+                reachedPage = false,
+            ),
+        )
+    }
+
+    @Test
+    fun aTapOnTheMiniPlayerExpandsEvenWhileSettingsMenuIsOpen() {
+        assertEquals(
+            PlayerTapAction.Expand,
+            playerTapAction(
+                inPictureInPicture = false,
+                tapExpands = true,
+                settingsMenuOpen = true,
+                reachedPage = false,
+            ),
+        )
+    }
+
+    @Test
+    fun aNormalPlayerTapFollowsOrSyncsChrome() {
+        assertEquals(
+            PlayerTapAction.FollowChrome,
+            playerTapAction(
+                inPictureInPicture = false,
+                tapExpands = false,
+                settingsMenuOpen = false,
+                reachedPage = true,
+            ),
+        )
+        assertEquals(
+            PlayerTapAction.SyncChrome,
+            playerTapAction(
+                inPictureInPicture = false,
+                tapExpands = false,
+                settingsMenuOpen = false,
+                reachedPage = false,
+            ),
+        )
+    }
+
     /** [controlsShowChrome] for controls that appear over a collapsed header in the full player. */
     private fun showsChrome(
         controlsVisible: Boolean = true,
@@ -269,12 +336,18 @@ class StreamChromeTapTest {
         minimizeControl: Boolean = false,
         minimized: Boolean = false,
         playerOutOfSight: Boolean = false,
+        zoomed: Boolean = false,
+        settingsMenuOpen: Boolean = false,
     ) = controlsShowChrome(
         controlsVisible = controlsVisible,
-        headerExpanded = headerExpanded,
-        minimizeControl = minimizeControl,
-        minimized = minimized,
-        playerOutOfSight = playerOutOfSight,
+        state = ControlsChromeState(
+            headerExpanded = headerExpanded,
+            minimizeControl = minimizeControl,
+            minimized = minimized,
+            playerOutOfSight = playerOutOfSight,
+            zoomed = zoomed,
+            settingsMenuOpen = settingsMenuOpen,
+        ),
     )
 
     @Test

@@ -1,5 +1,31 @@
 # CustomTV (free version)
 
+## v1.21.0 (2026-12-02)
+
+*   Switch video quality smoothly without pausing when entering fullscreen or zooming
+*   Follow outgoing raids even while the screen is locked
+*   Prevent live streams from freezing after pauses or during background recovery
+*   Show live progress, incoming matches, and a Stop button during chatter label checks
+*   Show a progress spinner in the Save button while saving chatter labels
+*   Add haptic feedback when moving between steps on settings sliders
+*   Keep player controls and the fullscreen info bar hidden while the video is zoomed
+*   Keep the Twitch audience plaque clear of the top buttons and overlaid chat in fullscreen
+*   Fix Picture-in-Picture video framing, preserve state across screen changes, and close menus on entry
+*   Keep app player controls hidden over Twitch dialogs
+
+### Russian
+
+*   Переключение качества видео при переходе в полноэкранный режим или зуме больше не ставит воспроизведение на паузу
+*   Переход по исходящим рейдам теперь срабатывает и при заблокированном экране
+*   Исправлено зависание прямых трансляций после пауз и при восстановлении в фоне
+*   Во время проверки меток чаттеров теперь показываются прогресс, найденные совпадения по мере поиска и кнопка остановки
+*   В кнопке «Сохранить» для меток чаттеров теперь показывается индикатор загрузки во время сохранения
+*   Добавлен тактильный отклик при переключении шагов на ползунках в настройках
+*   Элементы управления плеером и верхняя панель информации в полноэкранном режиме больше не появляются при зуме
+*   Плашка аудитории Twitch в полноэкранном режиме больше не перекрывается верхними кнопками и чатом поверх видео
+*   Исправлено кадрирование в режиме «Картинка в картинке», сохранение состояния при пересоздании экрана и закрытие меню при входе
+*   Элементы управления приложения больше не перекрывают диалоговые окна Twitch
+
 ## v1.20.0 (2026-11-30)
 
 *   Add an optional AMOLED black theme

@@ -16,6 +16,15 @@ var customTvDocs = function() {
 
 var customTvDisclosureSelector = '.disclosure-tool, [class*="disclosure-tool"], .dt-attach-top-right';
 
+var customTvApplyDisclosureRoom = function(doc) {
+  if (!doc || !doc.documentElement || !doc.documentElement.style) return;
+  var room = window.__customTvDisclosureRoom;
+  var right = room ? room.right : 52;
+  var span = room ? room.span : 104;
+  doc.documentElement.style.setProperty('--customtv-disclosure-right', right + 'px');
+  doc.documentElement.style.setProperty('--customtv-disclosure-span', span + 'px');
+};
+
 // A failed main stylesheet can leave a non-null but empty link.sheet. Check the actual layout, then let the
 // browser reload the same public asset independently. The retry link lives in head, outside Twitch's React tree.
 var customTvRestorePlayerStyles = function(doc) {

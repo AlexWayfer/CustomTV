@@ -33,6 +33,9 @@ internal class TwitchPlayerScripts(
      */
     val hideControls: String get() = script("hide-controls.js")
 
+    /** Closes any open Twitch settings menu, modal dialog, chapter list, or clip share dialog. */
+    val closeSettings: String get() = script("close-settings.js")
+
     val reloadPlayer: String get() = script("reload-player.js")
 
     /** Pauses a live stream in Twitch's player and plays it again, which resumes it away from where it stood. */
@@ -86,7 +89,7 @@ internal class TwitchPlayerScripts(
     private fun script(name: String): String = "${helpers(name)}\n${load(name)}"
 
     /** A script that is a function expression, called with [argument]. */
-    private fun call(name: String, argument: String): String =
+    internal fun call(name: String, argument: String): String =
         "${helpers(name)}\n${load(name).trimEnd()}($argument);"
 
     private fun helpers(name: String): String {
@@ -127,7 +130,9 @@ internal class TwitchPlayerScripts(
         const val OVERLAY_CHROME = "overlay-chrome.js"
         const val OVERLAY_PLAYBACK = "overlay-playback.js"
         const val HIDE_TOP_OVERLAY = "hide-top-overlay.js"
-        val QUALITY_SCRIPTS = setOf("quality.js", "sound-only.js", "video-quality.js", "hide-top-overlay.js")
+        val QUALITY_SCRIPTS = setOf(
+            "quality.js", "sound-only.js", "video-quality.js", "hide-top-overlay.js", "restart-live.js",
+        )
         val MEDIA_NETWORK_SCRIPTS = setOf("hide-top-overlay.js", "restart-live.js")
         val loaded = ConcurrentHashMap<String, String>()
     }

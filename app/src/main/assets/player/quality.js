@@ -1,17 +1,19 @@
 (function(mode) {
   // 'user' brings back the viewer's own quality; 'auto' lets the player choose; 'best' plays the highest one.
-  // The viewer's own quality and Twitch's saved choice wait in localStorage, so a player closed in full screen or
-  // zoomed still gets them back with the next page.
-  var KEY = 'customtv-user-quality';
-  var TWITCH_KEYS = ['video-quality', 'quality-bitrate', 'video-quality-highest-available'];
+  // The viewer's own quality waits in localStorage while Twitch's own key stays on Auto, so a new page starts IVS in
+  // Auto without resetting the stream on the first fullscreen or zoom switch.
+  var KEY = CUSTOM_TV_USER_QUALITY_KEY;
   var v = document.querySelector('video');
   var diagnostic = customTvDiagnosticCommand(document, 'quality', mode);
   diagnostic(v, 'request');
   var flow = customTvQualityFlow(document);
   var p = customTvPlayer(document);
   if (!p || !p.getQualities) return;
-  function setFixedQuality(quality) {
-    flow.video({ auto: false, group: quality.group }, diagnostic);
+  // Ensure the player shim is installed before reading the current mode.
+  flow.videoPreference();
+  var initializing = !flow.isInitialized();
+  function setFixedQuality(quality, reassert) {
+    flow.video({ auto: false, group: quality.group }, diagnostic, reassert);
   }
   function setAutomaticQuality() {
     flow.video({ auto: true, group: null }, diagnostic);
@@ -21,47 +23,59 @@
   var auto = p.isAutoQualityMode ? p.isAutoQualityMode() : true;
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  var twitchStoredGroup = customTvReadStoredGroup(localStorage);
+  if (twitchStoredGroup) {
+    customTvNormalizeTwitchQualityStorage(localStorage);
+    if (!saved || saved.applied === 'user') {
+      saved = { auto: false, group: twitchStoredGroup, applied: 'user' };
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    }
+  }
   // A quality picked in the menu after the app let the player choose is the viewer's own now.
   if (saved && saved.applied === 'auto' && !auto && !soundOnly && !flow.isPending()) {
-    localStorage.removeItem(KEY);
-    saved = null;
+    saved = current && current.group ? { auto: false, group: current.group, applied: 'user' } : null;
+    if (saved) localStorage.setItem(KEY, JSON.stringify(saved));
+    else localStorage.removeItem(KEY);
   }
   if (mode === 'user') {
-    if (!saved) return;
-    localStorage.removeItem(KEY);
-    TWITCH_KEYS.forEach(function(k) {
-      var value = saved.stored[k];
-      if (value == null) localStorage.removeItem(k);
-      else localStorage.setItem(k, value);
-    });
-    var own = { auto: saved.auto, group: saved.group };
-    var fixed = !own.auto && own.group && p.getQualities().find(function(q) { return q.group === own.group; });
+    flow.markInitialized();
+    if (!saved) {
+      if (!soundOnly && !auto) setAutomaticQuality();
+      return;
+    }
+    if (saved.auto) {
+      localStorage.removeItem(KEY);
+      if (flow.isPending() || soundOnly || !auto) setAutomaticQuality();
+      return;
+    }
+    saved = { auto: false, group: saved.group, applied: 'user' };
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    customTvNormalizeTwitchQualityStorage(localStorage);
+    var fixed = saved.group && p.getQualities().find(function(q) { return q.group === saved.group; });
     if (fixed) {
-      if (flow.isPending() || soundOnly || auto || !current || current.group !== fixed.group) setFixedQuality(fixed);
+      if (initializing || flow.isPending() || soundOnly || auto || !current || current.group !== fixed.group) {
+        setFixedQuality(fixed, initializing);
+      }
     } else if (p.setAutoQualityMode) {
       setAutomaticQuality();
     }
     return;
   }
-  if (!saved) {
-    var stored = {};
-    TWITCH_KEYS.forEach(function(k) { stored[k] = localStorage.getItem(k); });
-    var preference = soundOnly || flow.isPending() ? flow.videoPreference() : { auto: auto, group: current ? current.group : null };
-    saved = { auto: preference.auto, group: preference.group, stored: stored };
+  if (!saved || saved.applied === 'user') {
+    var preference = soundOnly || flow.isPending() ? flow.videoPreference() :
+      (saved ? { auto: saved.auto, group: saved.group } : { auto: auto, group: current ? current.group : null });
+    saved = { auto: preference.auto, group: preference.group, applied: mode };
+  } else {
+    saved.applied = mode;
   }
-  saved.applied = mode;
   localStorage.setItem(KEY, JSON.stringify(saved));
+  customTvNormalizeTwitchQualityStorage(localStorage);
   if (mode === 'auto') {
     if (p.setAutoQualityMode) setAutomaticQuality();
     return;
   }
-  var best = p.getQualities()
-    .filter(function(q) { return q.group !== 'audio_only'; })
-    .sort(function(a, b) {
-      return (b.height || 0) - (a.height || 0) ||
-        (b.framerate || 0) - (a.framerate || 0) ||
-        (b.bitrate || 0) - (a.bitrate || 0);
-    })[0];
-  // The best quality already playing, fixed or chosen by Auto, stays: a switch would only restart the stream.
-  if (best && (flow.isPending() || soundOnly || !current || current.group !== best.group)) setFixedQuality(best);
+  var best = customTvTopVideoQuality(p.getQualities());
+  if (best && (flow.isPending() || soundOnly || auto || !current || current.group !== best.group)) {
+    setFixedQuality(best);
+  }
 })

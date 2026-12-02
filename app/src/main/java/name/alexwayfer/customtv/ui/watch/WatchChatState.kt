@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -80,7 +81,8 @@ internal fun collectWatchChatData(chatViewModel: ChatViewModel): WatchChatData =
     nickColors = chatViewModel.nickColors.collectAsStateWithLifecycle(),
     chatterIds = chatViewModel.chatterIds.collectAsStateWithLifecycle(),
     pinnedChat = chatViewModel.pinnedChat.collectAsStateWithLifecycle(),
-    outgoingRaid = chatViewModel.outgoingRaid.collectAsStateWithLifecycle(),
+    // Not tied to the lifecycle: the countdown opens the raid target while the screen is locked or in the background.
+    outgoingRaid = chatViewModel.outgoingRaid.collectAsState(),
     shoutout = chatViewModel.shoutout.collectAsStateWithLifecycle(),
     channelEvents = chatViewModel.channelEvents.collectAsStateWithLifecycle(),
 )

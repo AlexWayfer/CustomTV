@@ -22,8 +22,9 @@ internal class LiveStallRecovery(
     }
 
     fun tick(tick: LiveTick) {
-        // A network stall can leave the stream's own track active. Android's playback list cannot identify its owner.
-        val canRecover = if (watchdog.networkRecoveryPending) {
+        // A network stall or an active restart can leave the stream's own track active. Android's playback list cannot
+        // identify its owner.
+        val canRecover = if (watchdog.recovering || watchdog.networkRecoveryPending) {
             StreamPlayback.canAutomaticallyPlayIgnoringUnattributedAudio
         } else {
             StreamPlayback.canAutomaticallyPlay

@@ -13,7 +13,7 @@ internal fun abbreviatedCount(value: Long): String = abbreviatedNumber(value, te
 
 /** [value] in its largest whole unit, `K`, `M`, or `B`, with a cut tenth while the whole is below [tenthBelow]. */
 internal fun abbreviatedNumber(value: Long, tenthBelow: Long): String {
-    val (divisor, suffix) = when {
+    val [divisor, suffix] = when {
         value >= BILLION -> BILLION to "B"
         value >= MILLION -> MILLION to "M"
         value >= THOUSAND -> THOUSAND to "K"

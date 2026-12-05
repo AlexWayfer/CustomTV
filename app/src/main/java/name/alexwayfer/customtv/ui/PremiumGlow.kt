@@ -121,7 +121,7 @@ internal fun premiumGlowFade(layer: Int, layers: Int): Float {
 
 /** The gold and purple colors of a premium border over [size], turned by [degrees]. */
 internal fun premiumGlowBrush(size: Size, degrees: Float): Brush {
-    val (start, end) = premiumGlowLine(size, degrees)
+    val [start, end] = premiumGlowLine(size, degrees)
     return Brush.linearGradient(
         colors = listOf(PremiumGold, TwitchPurple.copy(alpha = 0.4f), PremiumGold),
         start = start,

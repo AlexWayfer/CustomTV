@@ -126,7 +126,7 @@ internal fun CalendarAge.shownUnits(): List<Pair<AgeUnit, Long>> {
     } else {
         listOf(AgeUnit.Years to years, AgeUnit.Months to months, AgeUnit.Days to days, AgeUnit.Hours to hours)
     }
-    return units.filter { (_, count) -> count > 0 }.ifEmpty { listOf(AgeUnit.Minutes to 0L) }
+    return units.filter { [_, count] -> count > 0 }.ifEmpty { listOf(AgeUnit.Minutes to 0L) }
 }
 
 internal enum class ChatterFollowSource {

@@ -22,7 +22,7 @@ internal fun trainBannerStyle(theme: HypeTrainTheme?): TrainBannerStyle? {
     if (appearance != null) {
         val language = stringResource(R.string.twitch_language)
         return remember(appearance, language) {
-            val stops = appearance.stops.map { (stop, argb) -> stop to Color(argb) }
+            val stops = appearance.stops.map { [stop, argb] -> stop to Color(argb) }
             val brush = if (stops.size == 2) Brush.horizontalGradient(stops[0], stops[1])
             else Brush.horizontalGradient(stops[0], stops[1], stops[2])
             TrainBannerStyle(

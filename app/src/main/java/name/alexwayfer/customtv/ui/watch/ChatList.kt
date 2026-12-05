@@ -10,11 +10,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -71,38 +73,56 @@ internal fun ChatList(
         onReplySwipingChange = { scroll.rowHold.onSwipingChange(it, listState) },
         onReplySwipeEnd = { scroll.rowHold.onSwipeEnd(it, listState) },
     )
+    Box(
+        modifier
+            .keepChatAnchoredOnResize(listState, with(LocalDensity.current) { layout.topInset.roundToPx() })
+            .clearFocusOnTouch(LocalFocusManager.current),
+    ) {
+        ChatListMessages(
+            messages = messages,
+            rowLook = rowLook,
+            scroll = scroll,
+            onReply = feed.onReply,
+            // The notices lie over the list's top; the oldest messages scroll out from under them.
+            contentPadding = PaddingValues(start = layout.sideInset, top = layout.topInset, end = layout.sideInset),
+        )
+        // Over the list's bottom edge, so it neither moves the messages nor shifts their indices.
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            listBottom()
+        }
+        MoreMessagesBelow(
+            visible = moreBelowVisible,
+            chatTextSize = settings.appearance.textSize,
+            onHeightChange = { moreBelowOverlayPx = it },
+            onClick = { scroll.returnToLatest(scope, listState, messages) },
+        )
+    }
+}
+
+/** Hosts the chatter card sheet for both the message list and any reply thread shown beneath it. */
+@Composable
+internal fun ColumnScope.ChatChatterCardHost(
+    feed: ChatFeed,
+    settings: ChatListSettings,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val rowLook = ChatListRowLook(
+        settings = settings,
+        place = ChatRowPlace(remember { LazyListState() }, bottomOverlayPx = 0),
+        overlayRowMorph = null,
+        onReplySwipingChange = {},
+        onReplySwipeEnd = {},
+    )
     ChatterCardHost(
         selfLogin = settings.mentions.selfLogin,
         chatterHistory = feed.chatterHistory,
         fieldCardOpen = feed.fieldCardOpen,
-        renderMessage = { message, replyable ->
-            ChatterCardMessage(rowLook, message, feed.onReply.takeIf { replyable })
+        onReply = feed.onReply,
+        renderMessage = { message, onReply ->
+            ChatterCardMessage(rowLook, message, onReply)
         },
     ) {
-        Box(
-            modifier
-                .keepChatAnchoredOnResize(listState, with(LocalDensity.current) { layout.topInset.roundToPx() })
-                .clearFocusOnTouch(LocalFocusManager.current),
-        ) {
-            ChatListMessages(
-                messages = messages,
-                rowLook = rowLook,
-                scroll = scroll,
-                onReply = feed.onReply,
-                // The notices lie over the list's top; the oldest messages scroll out from under them.
-                contentPadding = PaddingValues(start = layout.sideInset, top = layout.topInset, end = layout.sideInset),
-            )
-            // Over the list's bottom edge, so it neither moves the messages nor shifts their indices.
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                listBottom()
-            }
-            MoreMessagesBelow(
-                visible = moreBelowVisible,
-                chatTextSize = settings.appearance.textSize,
-                onHeightChange = { moreBelowOverlayPx = it },
-                onClick = { scroll.returnToLatest(scope, listState, messages) },
-            )
-        }
+        content()
     }
 }
 

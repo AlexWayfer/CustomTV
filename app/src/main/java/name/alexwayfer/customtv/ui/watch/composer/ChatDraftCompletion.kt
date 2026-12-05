@@ -61,7 +61,7 @@ internal fun rememberDraftEmotes(input: ChatInput, sections: List<EmotePickerSec
             for (emote in section.emotes) byName.putIfAbsent(emote.name, emote)
         }
         if (bttvEnabled) {
-            for ((code, modifier) in bttvModifiers) {
+            for ([code, modifier] in bttvModifiers) {
                 byName.putIfAbsent(code, PickerEmote(code, modifier.url, modifier.aspectRatio))
             }
         }

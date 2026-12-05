@@ -203,7 +203,7 @@ private fun pickerEmotes(emotes: List<TwitchCatalogEmote>): List<PickerEmote> {
 }
 
 private fun pickerEmotes(emotes: Map<String, SevenTvEmote>): List<PickerEmote> {
-    return emotes.map { (name, emote) ->
+    return emotes.map { [name, emote] ->
         PickerEmote(name, emote.url, emote.aspectRatio)
     }.sortedWith(pickerNameOrder)
 }

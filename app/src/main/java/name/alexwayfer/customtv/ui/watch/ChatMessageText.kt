@@ -34,9 +34,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import name.alexwayfer.customtv.channel.displayNameLoginSuffix
+import name.alexwayfer.customtv.chat.BadgeCollapse
 import name.alexwayfer.customtv.chat.ChatMessage
 import name.alexwayfer.customtv.chat.ChatPart
+import name.alexwayfer.customtv.chat.NoBadgeCollapse
 import name.alexwayfer.customtv.chat.ThirdPartyBadge
+import name.alexwayfer.customtv.chat.authorIcons
 import name.alexwayfer.customtv.chat.flaggedTermRanges
 import name.alexwayfer.customtv.chat.shownBadges
 import name.alexwayfer.customtv.data.ChatterLabelIcon
@@ -93,6 +96,8 @@ internal data class ChatMessageLook(
     val sharedChatSource: SharedChatSourceLook? = null,
     /** The author's badges from 7TV, FFZ, and BTTV. */
     val extraBadges: List<ThirdPartyBadge> = emptyList(),
+    /** How the icons before the author's name fold when there are many. */
+    val badgeCollapse: BadgeCollapse = NoBadgeCollapse,
     /** The author's 7TV paint over their name; null keeps [nickColor]. */
     val namePaint: SpanStyle? = null,
     /** The nicks in the text with a 7TV paint, marked so their boxes are found once the text is laid out. */
@@ -106,7 +111,7 @@ internal data class ChatMessageLook(
 
 /** What a chat message's text does when its author, a link, an emote, or a GIF is tapped or held. */
 internal class ChatMessageTextActions(
-    val openAuthor: () -> Unit,
+    val openAuthor: (() -> Unit)?,
     val longClick: () -> Unit,
     val openLink: (String) -> Unit,
     val openEmote: (ChatPart.Emote) -> Unit,
@@ -165,14 +170,20 @@ private fun AnnotatedString.Builder.appendChatAuthor(
         onClick = actions.openAuthor,
         onLongClick = actions.longClick,
     )
+    val icons = authorIcons(
+        topChatter = look.topChatter != null,
+        badges = shownBadges(message.badges, look.badgeUrls, look.extraBadges),
+        labels = message.userId?.let(look.chatterLabels::get).orEmpty(),
+        collapse = look.badgeCollapse,
+    )
     appendTopChatterBadge(
-        look.topChatter,
+        look.topChatter?.takeIf { icons.topChatter },
         sizes,
         inlineContent,
         onClick = actions.openAuthor,
         onLongClick = actions.longClick,
     )
-    shownBadges(message.badges, look.badgeUrls, look.extraBadges).forEachIndexed { index, badge ->
+    icons.badges.forEachIndexed { index, badge ->
         val key = "badge_$index"
         appendInlineContent(key, badge.description)
         inlineContent[key] = badgeInlineContent(
@@ -184,8 +195,15 @@ private fun AnnotatedString.Builder.appendChatAuthor(
         )
     }
     appendChatterLabelBadges(
-        message.userId,
-        look,
+        icons.labels,
+        sizes,
+        inlineContent,
+        onClick = actions.openAuthor,
+        onLongClick = actions.longClick,
+    )
+    appendHiddenBadgeCount(
+        icons.hidden,
+        sizes,
         inlineContent,
         onClick = actions.openAuthor,
         onLongClick = actions.longClick,
@@ -198,7 +216,7 @@ private fun AnnotatedString.Builder.appendAuthorName(
     nickColor: Color,
     namePaint: SpanStyle?,
     textSize: TextUnit,
-    openAuthor: () -> Unit,
+    openAuthor: (() -> Unit)?,
 ) {
     val authorLinkStyle = SpanStyle(
         color = nickColor,
@@ -215,7 +233,7 @@ private fun AnnotatedString.Builder.appendAuthorName(
                 hoveredStyle = authorLinkStyle,
                 pressedStyle = authorLinkStyle,
             ),
-            linkInteractionListener = { openAuthor() },
+            linkInteractionListener = { openAuthor?.invoke() },
         ),
     ) { append(message.displayName) }
     displayNameLoginSuffix(message.displayName, message.userLogin)?.let { suffix ->
@@ -261,25 +279,27 @@ private fun AnnotatedString.Builder.appendChatBody(
     val parts = chatPartsForTextLayout(message.parts)
     parts.forEachIndexed { index, part ->
         when (part) {
-            is ChatPart.Text -> if (isWhitespaceBetweenEmotes(parts, index)) {
-                val nextEmote = parts[index + 1] as ChatPart.Emote
-                val gapKey = "emote_gap_$index"
-                appendInlineContent(gapKey, " ")
-                inlineContent[gapKey] = InlineTextContent(
-                    Placeholder(
-                        emoteGapWidth(part, nextEmote).em,
-                        look.sizes.emoteHeight,
-                        PlaceholderVerticalAlign.TextCenter,
-                    ),
-                ) { Box(Modifier.fillMaxSize()) }
-            } else {
-                appendChatTextWithLinks(
-                    text = part.text,
-                    bodyStyle = bodyStyle,
-                    linkStyle = linkStyle,
-                    look = look,
-                    onClick = actions.openLink,
-                )
+            is ChatPart.Text -> {
+                val nextEmote = parts.getOrNull(index + 1) as? ChatPart.Emote
+                if (isWhitespaceBetweenEmotes(parts, index) && nextEmote != null) {
+                    val gapKey = "emote_gap_$index"
+                    appendInlineContent(gapKey, " ")
+                    inlineContent[gapKey] = InlineTextContent(
+                        Placeholder(
+                            emoteGapWidth(part, nextEmote).em,
+                            look.sizes.emoteHeight,
+                            PlaceholderVerticalAlign.TextCenter,
+                        ),
+                    ) { Box(Modifier.fillMaxSize()) }
+                } else {
+                    appendChatTextWithLinks(
+                        text = part.text,
+                        bodyStyle = bodyStyle,
+                        linkStyle = linkStyle,
+                        look = look,
+                        onClick = actions.openLink,
+                    )
+                }
             }
             is ChatPart.Emote -> appendChatEmote(index, part, look.sizes, inlineContent, actions)
             is ChatPart.Gif -> Unit

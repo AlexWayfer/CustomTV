@@ -4,6 +4,7 @@ import android.app.PictureInPictureUiState
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
     var onResumeAfterPipClosed: (() -> Unit)? = null
 
     internal var pipEnabled = false
+    internal var pipTarget = PipPlaybackTarget()
     internal val pipVideoSources = PipVideoSources { applyPipParams(autoEnter = pipEnabled) }
     private val pipCloseHandler = Handler(Looper.getMainLooper())
     private val confirmPipClose: Runnable = object : Runnable {
@@ -69,7 +71,11 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         syncPip(pip, isInPictureInPictureMode, "create")
+        observePipPlayback()
         enableEdgeToEdge()
+        // Keeps SurfaceFlinger from delegating PiP Task corner clipping to ViewRootImpl, whose mCornerRadii
+        // latches the pre-resize scaled radius during config-at-end PiP transitions on Android 17.
+        window.setFormat(PixelFormat.TRANSLUCENT)
         offerLaunchRequests(this, intent)
         setContent {
             val settings by AppSettingsStore.restored.collectAsStateWithLifecycle()
@@ -96,7 +102,7 @@ class MainActivity : ComponentActivity() {
         } catch (_: IllegalStateException) {
             false
         }
-        if (!entered) pip.onTransitioningToPip(false)
+        if (!entered) pip.onEnterPipRejected()
         return entered
     }
 
@@ -184,9 +190,4 @@ private fun syncPip(pip: PipLifecycle, inPip: Boolean, at: String) {
     if (pip.sync(inPip)) {
         AppLog.i(PLAYER_NAV_LOG_TAG, "picture-in-picture ${if (inPip) "on" else "off"} at $at")
     }
-}
-
-internal fun MainActivity.setPipEnabled(enabled: Boolean) {
-    pipEnabled = enabled && hasPipFeature()
-    applyPipParams(autoEnter = pipEnabled)
 }

@@ -106,7 +106,7 @@ internal class AccountSession(
 
     fun freshSavedAccess(): TwitchUserAccess? {
         val session = sessions.session ?: return null
-        val (token, userId) = freshSavedFollowAccess(
+        val [token, userId] = freshSavedFollowAccess(
             session.accessToken,
             session.account.userId,
             session.expiresAtMillis,

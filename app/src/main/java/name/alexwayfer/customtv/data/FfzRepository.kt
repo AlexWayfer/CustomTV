@@ -70,7 +70,7 @@ object FfzRepository {
 
     private fun parseSet(set: JSONObject?, mapped: MutableMap<String, SevenTvEmote>) {
         val emoticons = set?.optJSONArray("emoticons") ?: return
-        emoticons.objects().mapNotNull(::parseEmote).forEach { (name, emote) -> mapped[name] = emote }
+        emoticons.objects().mapNotNull(::parseEmote).forEach { [name, emote] -> mapped[name] = emote }
     }
 
     /** An emote by its name; a hidden one is none, unless it is a modifier. */

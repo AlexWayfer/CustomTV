@@ -126,7 +126,7 @@ internal fun followedCacheWithStreaks(raw: String, streaks: Map<String, Int>): S
     if (streaks.isEmpty()) {
         root.remove("watchStreaks")
     } else {
-        root.put("watchStreaks", JSONObject().apply { streaks.forEach { (id, count) -> put(id, count) } })
+        root.put("watchStreaks", JSONObject().apply { streaks.forEach { [id, count] -> put(id, count) } })
     }
     return root.toString()
 }

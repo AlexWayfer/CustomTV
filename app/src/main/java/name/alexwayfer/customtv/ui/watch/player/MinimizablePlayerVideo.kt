@@ -110,6 +110,7 @@ internal fun BoxScope.PlayerVideoBox(
             ),
             gestures = touches.gestures(),
             inPictureInPicture = scene.inPictureInPicture,
+            enteringPictureInPicture = scene.enteringPictureInPicture,
             shrunk = scene.progress > 0f || scene.enteringPictureInPicture,
             fullscreenQuality = scene.fullscreen.fullscreenQuality,
             seekbarGap = seekbarOverlay?.gap ?: 0.dp,

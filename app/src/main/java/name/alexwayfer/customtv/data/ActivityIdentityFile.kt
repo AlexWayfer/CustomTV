@@ -24,7 +24,7 @@ internal class ActivityIdentityFile(context: Context) : ActivityIdentityStorage 
 
     override fun write(identity: ActivityIdentity) {
         val receipts = JSONObject()
-        identity.receipts.forEach { (edition, receipt) ->
+        identity.receipts.forEach { [edition, receipt] ->
             receipts.put(edition, JSONObject().put("day", receipt.day)
                 .put("app_version", receipt.appVersion).put("os_version", receipt.osVersion))
         }

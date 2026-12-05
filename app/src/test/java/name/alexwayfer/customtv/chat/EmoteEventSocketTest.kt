@@ -97,7 +97,7 @@ class EmoteEventSocketTest {
     @Test
     fun aNewTargetReplacesTheSocketAndTheOldOneIsNotHeard() {
         socket.listen("123")
-        val (old, oldListener) = current
+        val [old, oldListener] = current
         socket.listen("456")
 
         oldListener.onMessage(old, "frame")

@@ -67,7 +67,7 @@ internal fun rememberNamePaintSpans(paints: Map<Int, BoxedNamePaint>): Map<Int, 
     val images = rememberPaintImages(paints.values.mapNotNullTo(mutableSetOf()) { it.paint.imageUrl })
     val density = LocalDensity.current
     return remember(paints, images, density) {
-        paints.mapNotNull { (start, boxed) ->
+        paints.mapNotNull { [start, boxed] ->
             namePaintStyle(boxed.paint, boxed.paint.imageUrl?.let(images::get), boxed.fallback, boxed.box, density)
                 ?.let { start to it }
         }.toMap()
@@ -124,7 +124,7 @@ private fun namePaintShader(paint: NamePaint, box: Rect, image: ImageBitmap?): S
     )
     return when (paint.function) {
         PaintFunction.Linear -> {
-            val (start, end) = linearGradientEnds(paint.angle, box)
+            val [start, end] = linearGradientEnds(paint.angle, box)
             LinearGradientShader(
                 lerp(start, end, span.from),
                 lerp(start, end, span.to),

@@ -8,7 +8,7 @@ class PollOrderTest {
         id = "p1",
         title = "",
         status = status,
-        choices = votes.map { (id, count) -> ChannelPollChoice(id = id, title = id, votes = count) },
+        choices = votes.map { [id, count] -> ChannelPollChoice(id = id, title = id, votes = count) },
         totalVotes = votes.sumOf { it.second },
         durationMillis = 0,
         endsAtMillis = 0,

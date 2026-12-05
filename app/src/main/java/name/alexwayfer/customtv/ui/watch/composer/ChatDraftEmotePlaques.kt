@@ -134,7 +134,7 @@ internal class ChatDraftEmoteOutput(
             }
         }
         val text = asCharSequence()
-        for ((index, plaques) in chatDraftEmoteGaps(text, plaqueRanges(emotes))) {
+        for ([index, plaques] in chatDraftEmoteGaps(text, plaqueRanges(emotes))) {
             val steps = chatDraftEmoteGapSteps(plaques, lastCharacter = index == text.length - 1)
             addStyle(SpanStyle(letterSpacing = EmoteGapStep * steps), index, index + 1)
         }

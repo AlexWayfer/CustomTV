@@ -160,7 +160,7 @@ internal fun releaseLoginBrowser(context: Context) {
 }
 
 private fun stopWatchingAppResume() {
-    val (lifecycle, observer) = loginAppResumeWatch ?: return
+    val [lifecycle, observer] = loginAppResumeWatch ?: return
     loginAppResumeWatch = null
     lifecycle.removeObserver(observer)
 }

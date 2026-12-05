@@ -81,7 +81,7 @@ internal fun followedSearchSuggestions(
     val shownLogins = shown.mapTo(HashSet()) { it.lowercase() }
     val normalized = normalizeChannelInput(query)
     val byName = compareBy<FollowedChannel> { it.displayName.lowercase() }
-    val (live, offline) = followed
+    val [live, offline] = followed
         .filter { it.login.lowercase() !in shownLogins }
         .filter { normalized.isEmpty() || channelMatchesSearch(it.login, it.displayName, normalized) }
         .partition { it.isLive }

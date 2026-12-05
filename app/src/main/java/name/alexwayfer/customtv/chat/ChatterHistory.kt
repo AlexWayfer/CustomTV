@@ -10,8 +10,8 @@ internal data class ChatterHistory(
     val mentions: Map<String, List<ChatMessage>> = emptyMap(),
 ) {
     fun map(transform: (ChatMessage) -> ChatMessage): ChatterHistory = ChatterHistory(
-        messages = messages.mapValues { (_, list) -> list.map(transform) },
-        mentions = mentions.mapValues { (_, list) -> list.map(transform) },
+        messages = messages.mapValues { [_, list] -> list.map(transform) },
+        mentions = mentions.mapValues { [_, list] -> list.map(transform) },
     )
 }
 
@@ -82,7 +82,7 @@ internal fun prependChatterHistory(
 internal fun markChatterMessageDeleted(history: ChatterHistory, messageId: String, deletedBy: String?): ChatterHistory =
     ChatterHistory(
         messages = markRecentAuthorMessageDeleted(history.messages, messageId, deletedBy),
-        mentions = history.mentions.mapValues { (_, list) -> markMessageDeleted(list, messageId, deletedBy) },
+        mentions = history.mentions.mapValues { [_, list] -> markMessageDeleted(list, messageId, deletedBy) },
     )
 
 /** Marks what a moderator cleared of [userLogin]: their own messages, and their mentions of others. */
@@ -96,7 +96,7 @@ internal fun markChatterMessagesDeleted(
     val login = userLogin.lowercase()
     return ChatterHistory(
         messages = markRecentAuthorMessagesDeleted(history.messages, login, deletedBy, timeoutSeconds, banned),
-        mentions = history.mentions.mapValues { (_, list) ->
+        mentions = history.mentions.mapValues { [_, list] ->
             markUserMessagesDeleted(list, login, deletedBy, timeoutSeconds, banned)
         },
     )
@@ -114,7 +114,7 @@ private fun withMentions(
     }
     if (mentioning.isEmpty()) return mentions
     val result = mentions.toMutableMap()
-    mentioning.forEach { (message, logins) ->
+    mentioning.forEach { [message, logins] ->
         logins.forEach { login ->
             val current = result[login].orEmpty()
             val index = current.indexOfFirst { it.id == message.id }

@@ -72,7 +72,7 @@ internal object CategoryNames {
                     AppLog.w(CATEGORY_NAMES_TAG, "names failed HTTP ${response.code}")
                     return
                 }
-                parseCategoryNames(text, ids).forEach { (id, name) -> known[key(language, id)] = name }
+                parseCategoryNames(text, ids).forEach { [id, name] -> known[key(language, id)] = name }
             }
         } catch (error: IOException) {
             AppLog.w(CATEGORY_NAMES_TAG, "names failed: ${error.javaClass.simpleName}")

@@ -149,7 +149,12 @@ private fun chatterCheckCode(context: Context, request: ChatterCheckRequest): St
         .put("timeoutMillis", checkTimeout.inWholeMilliseconds)
         .put("twitchAvailable", request.twitchAvailable)
     val runtime = context.assets.open(CHECK_ASSET).bufferedReader().use { it.readText() }
-    return "$runtime\nrunChatterCheck($input, async (user, channel, bestLogs, twitch, signal) => {\n$script\n});"
+    return listOf(
+        runtime,
+        "runChatterCheck($input, async (user, channel, bestLogs, twitch, signal) => {",
+        script,
+        "});",
+    ).joinToString("\n")
 }
 
 private fun checkFailure(@StringRes messageId: Int): ChatterCheckResult =

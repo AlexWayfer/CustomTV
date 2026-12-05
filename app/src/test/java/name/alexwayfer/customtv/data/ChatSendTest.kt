@@ -69,4 +69,16 @@ class ChatSendTest {
         assertEquals(ChatSendResult.Unavailable, parseChatSendResponse(503, ""))
         assertEquals(ChatSendResult.Unavailable, parseChatSendResponse(200, """{"data":[]}"""))
     }
+
+    @Test
+    fun unrepliableMessageRefusalIsNotReportedAsAppProblem() {
+        assertEquals(
+            false,
+            shouldReportChatSendRejection(400, "The request's input was not valid. Message cannot be replied to."),
+        )
+        assertEquals(false, shouldReportChatSendRejection(401, "The access token is not valid."))
+        assertEquals(false, shouldReportChatSendRejection(403, "not permitted"))
+        assertEquals(false, shouldReportChatSendRejection(429, "too fast"))
+        assertEquals(true, shouldReportChatSendRejection(400, "Invalid field"))
+    }
 }

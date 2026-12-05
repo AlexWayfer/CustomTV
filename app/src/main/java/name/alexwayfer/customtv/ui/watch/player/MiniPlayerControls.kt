@@ -65,13 +65,13 @@ private fun DrawScope.drawStrokedIcon(
     lines: List<Pair<Offset, Offset>>,
     strokeWidth: Float,
 ) {
-    PlayerIconHalo.forEach { (widthMul, alpha) ->
+    PlayerIconHalo.forEach { [widthMul, alpha] ->
         val color = Color.Black.copy(alpha = alpha)
-        lines.forEach { (start, end) ->
+        lines.forEach { [start, end] ->
             drawLine(color, start, end, strokeWidth * widthMul, StrokeCap.Round)
         }
     }
-    lines.forEach { (start, end) ->
+    lines.forEach { [start, end] ->
         drawLine(Color.White, start, end, strokeWidth, StrokeCap.Round)
     }
 }
@@ -89,7 +89,7 @@ private val SleepTimerPath = PathParser().parsePathString(
 internal fun SleepTimerIcon(tint: Color, contentDescription: String) {
     Canvas(Modifier.size(24.dp).semantics { this.contentDescription = contentDescription }) {
         scale(size.minDimension / SLEEP_TIMER_VIEWPORT, pivot = Offset.Zero) {
-            PlayerIconHalo.forEach { (widthMul, alpha) ->
+            PlayerIconHalo.forEach { [widthMul, alpha] ->
                 drawPath(
                     path = SleepTimerPath,
                     color = Color.Black.copy(alpha = alpha),

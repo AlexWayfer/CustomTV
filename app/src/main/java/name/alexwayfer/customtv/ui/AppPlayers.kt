@@ -48,6 +48,7 @@ import name.alexwayfer.customtv.ui.watch.watchRoute
 internal fun BoxScope.AppPlayerHost(scene: AppScene) {
     val shell = scene.shell
     val player = shell.player
+    val fadeAlpha = rememberPlayerSettingsFadeAlpha(scene)
     NavHost(
         navController = scene.navController,
         startDestination = "home",
@@ -67,7 +68,7 @@ internal fun BoxScope.AppPlayerHost(scene: AppScene) {
                     ),
                     scene.layout.screenWidthPx,
                 )
-        }.zIndex(1f),
+        }.playerSettingsFade(fadeAlpha).zIndex(1f),
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
         popEnterTransition = { EnterTransition.None },
@@ -135,6 +136,12 @@ private fun WatchRoute(scene: AppScene, entry: NavBackStackEntry, drawingFrames:
         onResumed = { shell.player = shell.player.livePipResumed() },
     )
     if (shell.player.liveClosedWithPip) return
+    val hidden = miniPlayerHidden(
+        shell.section,
+        minimized = shell.player.liveMinimized,
+        inPictureInPicture = scene.inPip,
+        whisperConversationOpen = shell.whisperConversationOpen,
+    )
     WatchScreen(
         channel = channel,
         preview = preview,
@@ -142,12 +149,8 @@ private fun WatchRoute(scene: AppScene, entry: NavBackStackEntry, drawingFrames:
         placement = WatchPlacement(
             inPictureInPicture = scene.inPip,
             minimized = shell.player.liveMinimized && !scene.inPip,
-            hidden = miniPlayerHidden(
-                shell.section,
-                minimized = shell.player.liveMinimized,
-                inPictureInPicture = scene.inPip,
-                whisperConversationOpen = shell.whisperConversationOpen,
-            ),
+            hidden = hidden,
+            snapCollapse = hidden || shell.settingsOverPlayer != PlayerSettingsFade.None,
             appNavigationBarHeightPx = scene.layout.bottomBarHeightPx,
         ),
         account = scene.watchAccount(),
@@ -206,16 +209,12 @@ private fun AppScene.watchNavigation(drawingFrames: Boolean): WatchNavigation = 
         shell.player = shell.player.withLiveMinimized(false)
         navController.popBackStack()
     },
-    onMinimize = {
-        AppLog.i(PLAYER_NAV_LOG_TAG, "minimize")
-        shell.profileClosesUnderPlayer = false
-        shell.exploreCategoryClosesUnderPlayer = false
-        shell.section = sectionAfterPlayerMinimizes(shell.section, watching, shell.player.liveMinimized)
-        shell.player = shell.player.withLiveMinimized(true)
-    },
+    onMinimize = this::minimizeStream,
     onFullPlayerCovering = {
         shell.fullPlayerCovering = true
-        shell.section = sectionBehindOpenPlayer(shell.section, playerCovering = true)
+        if (shell.settingsOverPlayer == PlayerSettingsFade.None) {
+            shell.section = sectionBehindOpenPlayer(shell.section, playerCovering = true)
+        }
     },
     onFullPlayerExpanded = {
         shell.section = sectionAfterPlayerExpands(shell.section, shell.profileClosesUnderPlayer)
@@ -228,14 +227,26 @@ private fun AppScene.watchNavigation(drawingFrames: Boolean): WatchNavigation = 
         shell.player = shell.player.withLiveMinimized(false)
     },
     onLiveStatus = { shell.channelLive = it },
-    onClose = {
-        AppLog.i(PLAYER_NAV_LOG_TAG, "close the stream")
-        shell.profileClosesUnderPlayer = false
-        shell.exploreCategoryClosesUnderPlayer = false
-        shell.player = shell.player.withLiveMinimized(false)
-        navController.closeWatchedChannels()
-    },
+    onClose = this::closeStream,
 )
+
+private fun AppScene.minimizeStream() {
+    AppLog.i(PLAYER_NAV_LOG_TAG, "minimize")
+    shell.profileClosesUnderPlayer = false
+    shell.exploreCategoryClosesUnderPlayer = false
+    shell.settingsOverPlayer = PlayerSettingsFade.None
+    shell.section = sectionAfterPlayerMinimizes(shell.section, watching, shell.player.liveMinimized)
+    shell.player = shell.player.withLiveMinimized(true)
+}
+
+private fun AppScene.closeStream() {
+    AppLog.i(PLAYER_NAV_LOG_TAG, "close the stream")
+    shell.profileClosesUnderPlayer = false
+    shell.exploreCategoryClosesUnderPlayer = false
+    shell.settingsOverPlayer = PlayerSettingsFade.None
+    shell.player = shell.player.withLiveMinimized(false)
+    navController.closeWatchedChannels()
+}
 
 /**
  * The last registered Back wins. After NavHost, so its pop of the stream does not close the

@@ -18,10 +18,14 @@ import name.alexwayfer.customtv.data.AppSettings
 import name.alexwayfer.customtv.data.ChatSendOption
 import name.alexwayfer.customtv.data.ThirdPartyChatOption
 
-/** The chat page: what 7TV, FFZ, and BTTV add, how messages look, what sending does, and the messages Premium hides. */
+/**
+ * The chat page: what 7TV, FFZ, and BTTV add, the badges by a name, how messages look, what sending does, and the
+ * messages Premium hides.
+ */
 @Composable
-internal fun ChatSettings(settings: AppSettings, viewModel: SettingsViewModel) {
+internal fun ChatSettings(settings: AppSettings, viewModel: SettingsViewModel, anchor: SettingsScrollAnchor) {
     ThirdPartySettings(settings, viewModel)
+    ChatBadgeSettings(settings, viewModel, anchor)
     SettingsSection(stringResource(R.string.settings_section_messages))
     MeMessageStyle(settings, viewModel)
     SettingsToggle(

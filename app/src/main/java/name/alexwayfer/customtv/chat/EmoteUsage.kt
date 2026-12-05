@@ -42,7 +42,7 @@ internal fun ownEmoteUsageText(message: ChatMessage, ownUserId: String?): String
 
 internal fun encodeEmoteUsage(channels: Map<String, List<EmoteUse>>): String {
     val root = JSONObject()
-    for ((channelId, uses) in channels) {
+    for ([channelId, uses] in channels) {
         if (channelId.isBlank()) continue
         val channel = JSONObject()
         for ((name, count, usedAtMillis) in uses) {

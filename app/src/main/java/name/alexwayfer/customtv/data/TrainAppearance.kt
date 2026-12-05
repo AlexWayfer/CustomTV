@@ -10,7 +10,7 @@ internal const val THREE_COLOR_GRADIENT = 3
 /** Build and validate a replacement without mutating the last good snapshot. */
 internal fun refreshTrainCatalog(page: String, old: JSONObject, download: (String) -> String): JSONObject {
     val next = JSONObject()
-    for ((asset, file) in trainAssetFiles(page)) {
+    for ([asset, file] in trainAssetFiles(page)) {
         val previous = old.optJSONObject(asset.name)
         val entry = if (previous?.optString("file") == file) {
             previous
@@ -39,7 +39,7 @@ internal fun trainAppearances(cache: JSONObject): Map<String, TrainAppearance> {
         for (key in definitions.keys()) {
             val style = definitions.getJSONObject(key)
             val stops = gradientStops(key, style, palette)
-            for ((id, field) in listOf(key to "trainName", "shared:$key" to "sharedTrainName")) {
+            for ([id, field] in listOf(key to "trainName", "shared:$key" to "sharedTrainName")) {
                 val explicit = style.trimmedText(field)
                 val en = requireNotNull(explicit ?: names.trimmedText(id)) { "$id: missing English title" }
                 val group = if (explicit == null) "HypeTrainBanner_AriaLabel" else "HypeTrainBannerV3"

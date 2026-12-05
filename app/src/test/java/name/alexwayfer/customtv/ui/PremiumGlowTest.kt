@@ -9,7 +9,7 @@ import org.junit.Test
 class PremiumGlowTest {
     @Test
     fun atZeroDegreesTheGradientRunsLeftToRightThroughTheCenterReachingTheCorners() {
-        val (start, end) = premiumGlowLine(Size(60f, 80f), 0f)
+        val [start, end] = premiumGlowLine(Size(60f, 80f), 0f)
 
         assertEquals(Offset(-20f, 40f), start)
         assertEquals(Offset(80f, 40f), end)
@@ -17,7 +17,7 @@ class PremiumGlowTest {
 
     @Test
     fun atNinetyDegreesTheGradientRunsTopToBottom() {
-        val (start, end) = premiumGlowLine(Size(60f, 80f), 90f)
+        val [start, end] = premiumGlowLine(Size(60f, 80f), 90f)
 
         assertEquals(30f, start.x, 0.001f)
         assertEquals(-10f, start.y, 0.001f)

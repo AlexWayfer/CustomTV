@@ -21,6 +21,7 @@ internal class PlayerKeepAlive(
     private val webView: WebView,
     scripts: TwitchPlayerScripts,
     private val isReleased: () -> Boolean,
+    isCurrentPage: () -> Boolean,
 ) {
     private var inBackground = false
     private val audioManager = appContext.getSystemService(AudioManager::class.java)
@@ -36,7 +37,7 @@ internal class PlayerKeepAlive(
             webView.resumeTimers()
             // Conversation mode can start before the microphone opens and outlive its recording callback.
             reportAudioRecording(audioManager.activeRecordingConfigurations)
-            if (StreamPlayback.canAutomaticallyPlay) {
+            if (isCurrentPage() && StreamPlayback.canAutomaticallyPlay) {
                 webView.evaluateJavascript(scripts.play(PlayerPlaySource.Background), null)
             }
             handler.postDelayed(this, KEEP_ALIVE_MS)

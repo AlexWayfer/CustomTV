@@ -51,6 +51,7 @@ import name.alexwayfer.customtv.ui.theme.TwitchBg
 import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardRequest
 import name.alexwayfer.customtv.ui.watch.chatter.LocalChatterLabels
 import name.alexwayfer.customtv.ui.watch.chatter.LocalOpenChatterCard
+import name.alexwayfer.customtv.ui.watch.chatter.LocalOpenChatterCardLogin
 import name.alexwayfer.customtv.ui.watch.emotes.ChatEmotePreview
 import name.alexwayfer.customtv.ui.watch.emotes.stackedEmoteSlotAspect
 import name.alexwayfer.customtv.ui.watch.preview.ChatGifPreview
@@ -92,19 +93,14 @@ internal fun ChatUserMessage(
     val nickColors by remember(message, allNickColors) {
         derivedStateOf { chatNickColorsFor(message, allNickColors.value) }
     }
-    val emoteAspects = message.parts.mapNotNull { part ->
-        if (part is ChatPart.Emote) stackedEmoteSlotAspect(part) else null
-    }
+    val emoteAspects = message.parts.filterIsInstance<ChatPart.Emote>().map { stackedEmoteSlotAspect(it) }
     val deletedNote = chatDeletedNote(message)
     val preview = remember { ChatPartPreview() }
-    val actions = chatMessageTextActions(message, badgeUrls, onEmoteLongClick, preview)
+    val authorClickable = isAuthorClickable(message.userLogin)
+    val actions = chatMessageTextActions(message, badgeUrls, authorClickable, onEmoteLongClick, preview)
     val cosmetics = rememberChatterCosmetics(message.userId)
     val paints = rememberChatMessagePaints(
-        message,
-        cosmetics.paint?.takeIf { includeAuthor },
-        nickColor,
-        nickColors,
-        readableColors,
+        message, cosmetics.paint?.takeIf { includeAuthor }, nickColor, nickColors, readableColors,
     )
     val look = ChatMessageLook(
         nickColor = nickColor,
@@ -121,12 +117,13 @@ internal fun ChatUserMessage(
         topChatter = topChatterBadge(message.userLogin),
         sharedChatSource = sharedChatSourceLook(message.sourceRoomId.takeIf { showSharedChatSource }),
         extraBadges = cosmetics.badges,
+        badgeCollapse = LocalBadgeCollapse.current,
         namePaint = paints.name,
         paintedNicks = paints.paintedNicks,
         nickPaints = paints.nickStyles,
     )
     val inlineContent = remember(message) { linkedMapOf<String, InlineTextContent>() }
-    val annotated = remember(message, look, deletedNote, emoteAspects) {
+    val annotated = remember(message, look, deletedNote, emoteAspects, authorClickable) {
         chatMessageText(message, look, deletedNote, inlineContent, actions)
     }
     Column(modifier.fillMaxWidth()) {
@@ -135,6 +132,7 @@ internal fun ChatUserMessage(
             color = look.bodyColor,
             inlineContent = inlineContent,
             lines = ChatTextLines(lineHeight, maxLines, overflow, foldProgress),
+            authorClickable = authorClickable,
             onSelectMessage = onEmoteLongClick,
             onOpenLink = actions.openLink,
             onLayout = { layout -> paints.record(annotated, layout) },
@@ -144,6 +142,13 @@ internal fun ChatUserMessage(
         ChatPartPreviews(preview, onDismiss = actions.closePreview)
     }
 }
+
+/** Whether tapping the message's author can open a different chatter's card. */
+@Composable
+private fun isAuthorClickable(userLogin: String): Boolean =
+    LocalOpenChatterCard.current != null &&
+        userLogin.isNotBlank() &&
+        !userLogin.equals(LocalOpenChatterCardLogin.current, ignoreCase = true)
 
 /** Why a deleted message is gone: a timeout, a ban, or who deleted it. Null while it stands. */
 @Composable
@@ -164,6 +169,7 @@ private fun chatDeletedNote(message: ChatMessage): String? = when {
 private fun chatMessageTextActions(
     message: ChatMessage,
     badgeUrls: Map<String, String>,
+    authorClickable: Boolean,
     onSelectMessage: (() -> Unit)?,
     preview: ChatPartPreview,
 ): ChatMessageTextActions {
@@ -172,9 +178,9 @@ private fun chatMessageTextActions(
     val openChatterCardState = rememberUpdatedState(LocalOpenChatterCard.current)
     val sheetKeyboardState = rememberUpdatedState(LocalSheetKeyboard.current)
     return ChatMessageTextActions(
-        openAuthor = {
-            if (message.userLogin.isNotBlank()) {
-                openChatterCardState.value(
+        openAuthor = if (authorClickable) {
+            {
+                openChatterCardState.value?.invoke(
                     ChatterCardRequest(
                         login = message.userLogin,
                         displayName = message.displayName,
@@ -185,6 +191,8 @@ private fun chatMessageTextActions(
                     ),
                 )
             }
+        } else {
+            null
         },
         longClick = { onSelectMessageState.value?.invoke() },
         openLink = { href -> onChatLinkClick.value(href) },
@@ -210,6 +218,7 @@ private fun ChatMessageTextWithLinks(
     color: Color,
     inlineContent: Map<String, InlineTextContent>,
     lines: ChatTextLines,
+    authorClickable: Boolean,
     onSelectMessage: (() -> Unit)?,
     onOpenLink: (String) -> Unit,
     onLayout: (TextLayoutResult) -> Unit,
@@ -246,7 +255,7 @@ private fun ChatMessageTextWithLinks(
         Box(Modifier.matchParentSize()) {
             textLayout?.takeIf { layoutTextMatches(it.layoutInput.text, text) }?.let { layout ->
                 WithoutMinimumTouchTarget {
-                    ChatLinkTouchTargets(text, layout, onSelectMessage, onLinkMenu = { menuLink = it })
+                    ChatLinkTouchTargets(text, layout, authorClickable, onSelectMessage, onLinkMenu = { menuLink = it })
                 }
                 menuLink?.let { target ->
                     ChatLinkMenuPopup(
@@ -292,7 +301,7 @@ private fun rememberInlineWithTouchTargets(
         if (inlineContent.isEmpty()) {
             inlineContent
         } else {
-            inlineContent.mapValues { (_, item) ->
+            inlineContent.mapValues { [_, item] ->
                 InlineTextContent(item.placeholder) { alternateText ->
                     CompositionLocalProvider(LocalViewConfiguration provides viewConfiguration) {
                         item.children(alternateText)
@@ -308,17 +317,23 @@ private fun rememberInlineWithTouchTargets(
 private fun ChatLinkTouchTargets(
     text: AnnotatedString,
     layout: TextLayoutResult,
+    authorClickable: Boolean,
     onSelectMessage: (() -> Unit)?,
     onLinkMenu: (ChatLinkMenuTarget) -> Unit,
 ) {
     text.getLinkAnnotations(0, text.length).forEach { range ->
         val link = range.item
         val longPress = chatLinkLongPress(link) ?: return@forEach
+        val onClick: (() -> Unit)? = if (longPress == ChatLinkLongPress.SelectMessage && !authorClickable) {
+            null
+        } else {
+            { link.linkInteractionListener?.onClick(link) }
+        }
         ChatAuthorTouchTarget(
             layout = layout,
             start = range.start,
             end = range.end,
-            onClick = { link.linkInteractionListener?.onClick(link) },
+            onClick = onClick,
             onLongClick = when (longPress) {
                 ChatLinkLongPress.SelectMessage -> onSelectMessage
                 is ChatLinkLongPress.LinkMenu -> {

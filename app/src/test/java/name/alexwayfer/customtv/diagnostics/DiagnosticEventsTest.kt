@@ -197,7 +197,11 @@ class DiagnosticEventsTest {
 
     @Test
     fun anrTraceWithoutAMainThreadKeepsNothing() {
-        assertEquals("", anrMainThread("\"worker\" prio=5\n  at a.b(c)".lineSequence()))
+        val trace = """
+            "worker" prio=5
+              at a.b(c)
+        """.trimIndent()
+        assertEquals("", anrMainThread(trace.lineSequence()))
         assertNull(topStackFrame(""))
     }
 
@@ -266,7 +270,17 @@ class DiagnosticEventsTest {
             zone = ZoneOffset.UTC,
         )
 
-        assertTrue(report.endsWith("Not Found\nLog before it:\n  a\n  b\n"))
+        assertTrue(
+            report.endsWith(
+                """
+                Not Found
+                Log before it:
+                  a
+                  b
+
+                """.trimIndent(),
+            ),
+        )
     }
 
     @Test
@@ -279,7 +293,18 @@ class DiagnosticEventsTest {
             appLog = listOf("one", "two"),
         )
 
-        assertTrue(report.endsWith("Telegram: -\n\nApp log:\n  one\n  two\n"))
+        assertTrue(
+            report.endsWith(
+                """
+                Telegram: -
+
+                App log:
+                  one
+                  two
+
+                """.trimIndent(),
+            ),
+        )
     }
 
     @Test

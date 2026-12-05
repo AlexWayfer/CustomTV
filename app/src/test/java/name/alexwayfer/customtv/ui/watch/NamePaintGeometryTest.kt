@@ -12,7 +12,7 @@ class NamePaintGeometryTest {
 
     @Test
     fun zeroDegreesRunsFromTheBottomUp() {
-        val (from, to) = linearGradientEnds(0f, box)
+        val [from, to] = linearGradientEnds(0f, box)
 
         assertOffset(Offset(60f, 20f), from)
         assertOffset(Offset(60f, 0f), to)
@@ -20,7 +20,7 @@ class NamePaintGeometryTest {
 
     @Test
     fun ninetyDegreesRunsFromLeftToRight() {
-        val (from, to) = linearGradientEnds(90f, box)
+        val [from, to] = linearGradientEnds(90f, box)
 
         assertOffset(Offset(10f, 10f), from)
         assertOffset(Offset(110f, 10f), to)
@@ -29,7 +29,7 @@ class NamePaintGeometryTest {
     @Test
     fun diagonalLineIsLongEnoughToReachTheCorners() {
         val square = Rect(0f, 0f, 10f, 10f)
-        val (from, to) = linearGradientEnds(45f, square)
+        val [from, to] = linearGradientEnds(45f, square)
 
         // CSS makes the line as long as the box's sides seen along it: 10·sin45° + 10·cos45°.
         assertOffset(Offset(0f, 10f), from)
@@ -45,7 +45,7 @@ class NamePaintGeometryTest {
         assertEquals(0.2f, span.from, DELTA)
         assertEquals(0.6f, span.to, DELTA)
         assertEquals(3, span.stops.size)
-        listOf(0f, 0.5f, 1f).zip(span.stops).forEach { (expected, stop) -> assertEquals(expected, stop.at, DELTA) }
+        listOf(0f, 0.5f, 1f).zip(span.stops).forEach { [expected, stop] -> assertEquals(expected, stop.at, DELTA) }
     }
 
     @Test

@@ -60,9 +60,10 @@ class EventSubSubscriptionsTest {
     }
 
     @Test
-    fun repeatedModeratorSubscriptionCountsAsSubscribed() {
-        assertEquals(EventSubSubscribeOutcome.Subscribed, outcome(409, EventSubCondition.Moderator))
-        assertEquals(EventSubSubscribeOutcome.Rejected, outcome(409, EventSubCondition.Broadcaster))
+    fun repeatedSubscriptionCountsAsSubscribed() {
+        for (condition in EventSubCondition.entries) {
+            assertEquals(EventSubSubscribeOutcome.Subscribed, outcome(409, condition))
+        }
     }
 
     @Test

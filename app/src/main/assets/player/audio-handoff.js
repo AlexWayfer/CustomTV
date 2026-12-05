@@ -259,13 +259,15 @@ var customTvAudioHandoff = function(doc) {
             else log('failed');
         }
     }
-    owner.addEventListener('pagehide', function() {
+    function stop() {
         wanted = false;
         discard(false);
         if (graph) void graph.context.close().catch(function() {});
         graph = null;
-    });
+    }
+    owner.addEventListener('pagehide', stop);
     var flow = {
+        stop: stop,
         request: function(value, command) {
             finishCut();
             if (wanted === value) return;

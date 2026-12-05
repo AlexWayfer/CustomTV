@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -53,11 +54,14 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.chat.MAX_CHAT_TEXT_SIZE
+import name.alexwayfer.customtv.ui.watch.composer.BadgeSettingsShortcut
 import name.alexwayfer.customtv.ui.watch.composer.StreamHideToggle
 import name.alexwayfer.customtv.ui.watch.drops.ChatMenuIconDot
 import name.alexwayfer.customtv.chat.MIN_CHAT_TEXT_SIZE
 import name.alexwayfer.customtv.chat.chatTextSizeFromStored
+import name.alexwayfer.customtv.data.BADGE_LIMIT_ALL
 import name.alexwayfer.customtv.data.ChatModerator
+import name.alexwayfer.customtv.data.badgeLimitFromStored
 import name.alexwayfer.customtv.ui.components.NoSheetWindowDim
 import name.alexwayfer.customtv.ui.components.rememberModalSheetState
 import name.alexwayfer.customtv.ui.settings.SettingsStepSlider
@@ -105,6 +109,8 @@ internal fun ChatSettingsSheet(
     dropsRow: @Composable (hideThen: (() -> Unit) -> Unit) -> Unit = {},
     /** The chat recap's row, given a way to close the sheet before its action; none over a replayed chat. */
     recapRow: @Composable (hideThen: (() -> Unit) -> Unit) -> Unit = {},
+    /** The Badges by the name row and its current limit; null where the menu has no such row. */
+    badgeSettings: BadgeSettingsShortcut? = null,
 ) {
     DismissWhenPlayerContentHidden(onDismiss)
     val scope = rememberCoroutineScope()
@@ -124,11 +130,7 @@ internal fun ChatSettingsSheet(
     val sheetInsets = chatSheetWindowInsets()
     // The sheet stops at the player, so the stream stays in sight.
     val maxHeight = chatSheetContentMaxHeight(sheetInsets)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        contentWindowInsets = { sheetInsets },
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, contentWindowInsets = { sheetInsets }) {
         NoSheetWindowDim()
         ChatMenuPages(maxHeight, if (atModerators) modsPage else initialSubpage) { openSubpage ->
             Column(
@@ -153,6 +155,7 @@ internal fun ChatSettingsSheet(
                 recapRow(hideThen)
                 streamHide?.let { toggle -> StreamHideRow(toggle) }
                 ChatLookToggles(readableColors, timestamps, onReadableColorsChange, onTimestampsChange)
+                badgeSettings?.let { shortcut -> BadgeSettingsRow(shortcut) }
                 ChatTextSizeSlider(textSize, onTextSizeChange)
                 SmoothChatScrollSettings(enabled = smoothChatScroll, onChange = onSmoothChatScrollChange)
                 RefreshEmotesRow(
@@ -180,6 +183,28 @@ private fun ChatTextSizeSlider(textSize: Int, onTextSizeChange: (Int) -> Unit) {
         resolve = ::chatTextSizeFromStored,
         onChange = onTextSizeChange,
         onPreview = {},
+    )
+}
+
+/** Opens the settings of how many badges by a chatter's name show and which ones stay. */
+@Composable
+private fun BadgeSettingsRow(shortcut: BadgeSettingsShortcut) {
+    val value = if (shortcut.limit == BADGE_LIMIT_ALL) {
+        stringResource(R.string.chat_badge_limit_all)
+    } else {
+        badgeLimitFromStored(shortcut.limit).toString()
+    }
+    ChatSettingsRow(
+        label = stringResource(R.string.chat_badges_section),
+        icon = painterResource(R.drawable.ic_label),
+        modifier = Modifier.clickable(role = Role.Button, onClick = shortcut.onOpen),
+        trailing = {
+            Text(
+                text = value,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
     )
 }
 

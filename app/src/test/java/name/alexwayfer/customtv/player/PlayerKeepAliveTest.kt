@@ -29,6 +29,7 @@ class PlayerKeepAliveTest {
     private val audio = shadowOf(context.getSystemService(AudioManager::class.java))
     private val looper = shadowOf(Looper.getMainLooper())
     private val webView = ScriptWebView(context)
+    private var currentPage = true
     private var pauseRequests = 0
     private val commands = StreamPlayback.Commands(
         play = {},
@@ -45,6 +46,7 @@ class PlayerKeepAliveTest {
         webView = webView,
         scripts = TwitchPlayerScripts(context.assets) { "page" },
         isReleased = { false },
+        isCurrentPage = { currentPage },
     )
 
     @Before
@@ -68,6 +70,17 @@ class PlayerKeepAliveTest {
 
         assertEquals(3, webView.scripts.size)
         assertTrue(webView.scripts.all { it.endsWith("})('background');") })
+    }
+
+    @Test
+    fun backgroundPlaybackWaitsUntilTheReplacedPageGivesWayToTheCurrentLoad() {
+        currentPage = false
+        looper.idleFor(Duration.ofSeconds(6))
+        assertEquals(0, webView.scripts.size)
+
+        currentPage = true
+        looper.idleFor(Duration.ofSeconds(2))
+        assertEquals(1, webView.scripts.size)
     }
 
     @Test

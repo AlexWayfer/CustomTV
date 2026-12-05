@@ -665,6 +665,8 @@
     <string name="minimize">Свернуть</string>
     <string name="player_play">Воспроизвести</string>
     <string name="player_pause">Пауза</string>
+    <string name="player_seek_back_10">Перемотать на 10 секунд назад</string>
+    <string name="player_seek_forward_10">Перемотать на 10 секунд вперёд</string>
     <string name="player_zoom_reset">Сбросить масштаб</string>
     <string name="sleep_timer">Таймер сна</string>
     <string name="sleep_timer_on">Включён</string>
@@ -919,4 +921,16 @@
     <string name="settings_section_privacy">Конфиденциальность</string>
     <string name="activity_statistics">Статистика использования</string>
     <string name="activity_statistics_hint">Отправлять разработчику факт использования за день, случайный идентификатор установки, версии приложения и Android. История просмотра и сообщения не отправляются.</string>
+    <string name="chat_badges_section">Значки у ника</string>
+    <string name="chat_badge_limit">Сколько показывать</string>
+    <string name="chat_badge_limit_all">Все</string>
+    <string name="chat_badge_limit_hint">Если значков больше, последнее место занимает счётчик скрытых — нажатие на него открывает карточку чаттера со всеми значками.</string>
+    <string name="chat_badge_order">Что важнее</string>
+    <string name="chat_badge_order_hint">Если значки не влезают, остаются верхние, а метка среди них — только одна. В чате они идут в обычном порядке. Чтобы переставить строку, удерживайте её.</string>
+    <string name="chat_badge_category_role">Роль в канале</string>
+    <string name="chat_badge_category_prediction">Ставка в прогнозе</string>
+    <string name="chat_badge_category_top_chatter">Топ-чаттер</string>
+    <string name="chat_badge_category_subscription">Подписка</string>
+    <string name="chat_badge_category_other_twitch">Другие значки Twitch</string>
+    <string name="chat_badge_category_third_party">7TV, FFZ и BTTV</string>
 </resources>

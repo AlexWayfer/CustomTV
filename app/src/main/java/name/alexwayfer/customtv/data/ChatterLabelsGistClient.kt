@@ -60,7 +60,7 @@ internal object ChatterLabelsGistClient {
     /** Writes [files], by name, in one request, so they change together or not at all. */
     fun writeFiles(credentials: ChatterLabelsCredentials, files: Map<String, String>) {
         val filesJson = JSONObject()
-        files.forEach { (name, content) -> filesJson.put(name, JSONObject().put("content", content)) }
+        files.forEach { [name, content] -> filesJson.put(name, JSONObject().put("content", content)) }
         val body = JSONObject().put("files", filesJson)
         val request = gistRequest(credentials)
             .patch(body.toString().toRequestBody("application/json".toMediaType()))

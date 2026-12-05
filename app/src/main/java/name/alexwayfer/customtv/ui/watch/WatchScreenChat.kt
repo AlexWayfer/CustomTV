@@ -29,6 +29,7 @@ import name.alexwayfer.customtv.ui.GestureHintReporter
 import name.alexwayfer.customtv.ui.LocalGestureHints
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
 import name.alexwayfer.customtv.ui.watch.chatter.LocalChatterLabels
+import name.alexwayfer.customtv.ui.watch.composer.BadgeSettingsShortcut
 import name.alexwayfer.customtv.ui.watch.composer.ChatCompose
 import name.alexwayfer.customtv.ui.watch.composer.ChatInputBar
 import name.alexwayfer.customtv.ui.watch.composer.ChatInputBarLook
@@ -312,6 +313,9 @@ private fun WatchScene.chatMenu(gestureHints: GestureHintReporter?) = ChatMenu(
     streamHide = StreamHideToggle(streamHiding.hidden) { hide ->
         gestureHints?.slowPathUsed(GestureHint.HideStream)
         streamHiding.set(hide)
+    },
+    badgeSettings = BadgeSettingsShortcut(settings.badgeLimit) {
+        dismissToSettings(SettingsScrollTarget.ChatBadges, PlayerSheetReturn.Stream)
     },
 )
 

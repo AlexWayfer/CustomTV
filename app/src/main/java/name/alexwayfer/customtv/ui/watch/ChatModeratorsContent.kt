@@ -44,7 +44,7 @@ internal fun ChatModeratorsContent(
                 modifier = Modifier.padding(16.dp),
             )
         }
-        sections.forEach { (inChat, members) ->
+        sections.forEach { [inChat, members] ->
             if (showHeadings) {
                 Text(
                     text = pluralStringResource(

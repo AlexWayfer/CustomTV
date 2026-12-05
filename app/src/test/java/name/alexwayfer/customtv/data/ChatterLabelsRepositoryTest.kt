@@ -216,7 +216,7 @@ class ChatterLabelsRepositoryTest {
 
         // Android and the test's org.json nest the brackets differently, so only the indent is checked.
         assertTrue(json.lines().none { it.startsWith(" ") })
-        assertTrue("\t\"userId\": \"123\"" in json)
+        assertTrue("\t" + """"userId": "123"""" in json)
     }
 
     @Test

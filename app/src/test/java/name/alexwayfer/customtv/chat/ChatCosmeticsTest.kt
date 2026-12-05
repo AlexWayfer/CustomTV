@@ -2,6 +2,7 @@ package name.alexwayfer.customtv.chat
 
 import androidx.compose.ui.graphics.Color
 import name.alexwayfer.customtv.data.AppSettings
+import name.alexwayfer.customtv.data.BadgeCategory
 import name.alexwayfer.customtv.data.CustomTvBadgeEdition
 import name.alexwayfer.customtv.data.FfzBadgeList
 import name.alexwayfer.customtv.data.parseCustomTvBadges
@@ -101,7 +102,11 @@ class ChatCosmeticsTest {
 
         assertEquals(
             listOf(
-                ShownBadge(url = "https://twitch/sub", description = "subscriber"),
+                ShownBadge(
+                    url = "https://twitch/sub",
+                    description = "subscriber",
+                    category = BadgeCategory.Subscription,
+                ),
                 ShownBadge(url = "https://7tv/badge", description = "7TV Subscriber"),
                 ShownBadge(url = "https://ffz/badge", description = "FFZ Supporter", background = Color.Blue),
             ),
@@ -125,8 +130,17 @@ class ChatCosmeticsTest {
 
         assertEquals(
             listOf(
-                ShownBadge(url = "https://ffz/bot", description = "Bot", background = Color.Gray),
-                ShownBadge(url = "https://twitch/sub", description = "subscriber"),
+                ShownBadge(
+                    url = "https://ffz/bot",
+                    description = "Bot",
+                    background = Color.Gray,
+                    category = BadgeCategory.Role,
+                ),
+                ShownBadge(
+                    url = "https://twitch/sub",
+                    description = "subscriber",
+                    category = BadgeCategory.Subscription,
+                ),
             ),
             shown,
         )

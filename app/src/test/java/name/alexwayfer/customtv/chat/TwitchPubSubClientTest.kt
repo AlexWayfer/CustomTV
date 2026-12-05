@@ -98,7 +98,7 @@ class TwitchPubSubClientTest {
         val client = TwitchPubSubClient(factory, scheduler)
         try {
             client.listen("123")
-            val (old, listener) = sockets.single()
+            val [old, listener] = sockets.single()
             client.listen("456")
             listener.onFailure(old, UnknownHostException(), null)
             listener.onOpen(old, response(old))

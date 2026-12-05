@@ -77,7 +77,7 @@ class ChatDraftEmotePictureRenderTest {
     @Test
     fun `a picture that starts the field keeps clear of the word after it`() {
         // Shown as "￼ pe": the picture, a space, and the word.
-        val (pictureEnd, nextWord) = pictureEndAndNextWord("Wide pe", pictureIndex = 0, nextWordIndex = 2)
+        val [pictureEnd, nextWord] = pictureEndAndNextWord("Wide pe", pictureIndex = 0, nextWordIndex = 2)
 
         assertTrue("picture ends at $pictureEnd, the next word starts at $nextWord", nextWord >= pictureEnd)
     }
@@ -85,7 +85,7 @@ class ChatDraftEmotePictureRenderTest {
     @Test
     fun `a picture after a word keeps clear of the word after it`() {
         // Shown as "a ￼ pe".
-        val (pictureEnd, nextWord) = pictureEndAndNextWord("a Wide pe", pictureIndex = 2, nextWordIndex = 4)
+        val [pictureEnd, nextWord] = pictureEndAndNextWord("a Wide pe", pictureIndex = 2, nextWordIndex = 4)
 
         assertTrue("picture ends at $pictureEnd, the next word starts at $nextWord", nextWord >= pictureEnd)
     }

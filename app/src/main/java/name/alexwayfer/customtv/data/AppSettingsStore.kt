@@ -47,6 +47,8 @@ class AppSettingsStore(context: Context) {
             messageMenuModeration = prefs[MESSAGE_MENU_MODERATION] ?: defaults.messageMenuModeration,
             swipeModeration = prefs[SWIPE_MODERATION] ?: defaults.swipeModeration,
             topChatterBadges = prefs[TOP_CHATTER_BADGES] ?: defaults.topChatterBadges,
+            badgeLimit = badgeLimitFromStored(prefs[BADGE_LIMIT]),
+            badgeOrder = badgeOrderFromStored(prefs[BADGE_ORDER]),
             highlightMentions = prefs[HIGHLIGHT_MENTIONS] ?: defaults.highlightMentions,
             mentionVibration = prefs[MENTION_VIBRATION] ?: defaults.mentionVibration,
             mentionVibrationMs = prefs[MENTION_VIBRATION_MS] ?: defaults.mentionVibrationMs,

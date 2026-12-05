@@ -93,6 +93,7 @@ internal fun TwitchPlayer(
     modifier: Modifier = Modifier,
     gestures: PlayerGestures = PlayerGestures(),
     inPictureInPicture: Boolean = false,
+    enteringPictureInPicture: Boolean = false,
     /**
      * The player is in the corner or on its way there: Twitch's controls stay out of sight, as in picture-in-picture,
      * without a tap that would play a paused stream.
@@ -112,7 +113,10 @@ internal fun TwitchPlayer(
     var tapSeekSeries by remember(target.key) { mutableStateOf<TapSeekSeries?>(null) }
     var zoom by remember { mutableStateOf(PlayerZoomTransform()) }
     val showWebView = rememberPlayerWebViewStarts()
-    PlayerHostEffects(host, inPictureInPicture, shrunk, fullscreenQuality, seekbarGap, disclosureRoom, serviceOwner)
+    PlayerHostEffects(
+        host, inPictureInPicture, enteringPictureInPicture, shrunk,
+        fullscreenQuality, seekbarGap, disclosureRoom, serviceOwner,
+    )
     Box(modifier.playerPipSource().background(ComposeColor.Black)) {
         if (showWebView) {
             AndroidView(
@@ -156,12 +160,7 @@ internal fun TwitchPlayer(
             )
         }
         PlayerOverlays(
-            waitingForVideo = waitingForVideo,
-            tapSeekSeries = tapSeekSeries,
-            zoom = zoom,
-            inPictureInPicture = inPictureInPicture,
-            controlsUp = controlsUp,
-            centerFree = centerFree,
+            waitingForVideo, tapSeekSeries, zoom, inPictureInPicture, controlsUp, centerFree,
             onResetZoom = { host?.zoom?.reset() },
         )
     }
@@ -207,6 +206,7 @@ private fun BoxScope.PlayerOverlays(
 private fun PlayerHostEffects(
     host: TwitchWebViewHost?,
     inPictureInPicture: Boolean,
+    enteringPictureInPicture: Boolean,
     shrunk: Boolean,
     fullscreenQuality: Boolean,
     seekbarGap: Dp,
@@ -255,8 +255,9 @@ private fun PlayerHostEffects(
         host?.smoothSound?.set(smoothSound)
         onDispose { }
     }
-    DisposableEffect(host, inPictureInPicture, shrunk) {
-        host?.setPlacement(inPictureInPicture, shrunk)
+    val hideDisclosure = inPictureInPicture || enteringPictureInPicture
+    DisposableEffect(host, inPictureInPicture, shrunk, hideDisclosure) {
+        host?.setPlacement(inPictureInPicture, shrunk, hideDisclosure)
         onDispose { }
     }
     DisposableEffect(host, fullscreenQuality) {
@@ -311,11 +312,13 @@ private fun TwitchWebViewHost.bind(events: PlayerEvents, gestures: PlayerGesture
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
+internal class TwitchWebViewHost(
+    context: Context,
+    val webView: PlayerWebView = PlayerWebView(context),
+) : PlayerScaledFrame(context) {
     private val appContext = context.applicationContext
     @Volatile private var mediaNetworkPage = UUID.randomUUID().toString()
     private val scripts = TwitchPlayerScripts(appContext.assets) { mediaNetworkPage }
-    val webView = PlayerWebView(context)
     var onTap: ((playerControlsVisible: Boolean, reachedPage: Boolean) -> Unit)? = null
     var onControlsVisible: ((Boolean) -> Unit)? = null
     var onControlBarHeightPx: ((Int) -> Unit)? = null
@@ -360,12 +363,15 @@ private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
         }
     private val mainHandler = Handler(Looper.getMainLooper())
     private var loadedTarget: TwitchPlaybackTarget? = null
+    private var pageRequested = false
     private var surfaceRevealed = false
     private var released = false
     val offlinePage: OfflinePlayerPage = OfflinePlayerPage(
         isReleased = { released },
         unload = {
             AppLog.i(PLAYER_LOG_TAG, "Unloading offline player in the background")
+            pageRequested = false
+            reportedPlaying = false
             recovery.resetAutomaticReloads()
             webView.stopLoading()
             webView.loadUrl("about:blank")
@@ -405,11 +411,12 @@ private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
         onNetworkAvailabilityChanged = recovery::networkAvailabilityChanged,
     )
     val keepAlive = PlayerKeepAlive(
-        appContext,
-        mainHandler,
-        webView,
-        scripts,
+        appContext = appContext,
+        handler = mainHandler,
+        webView = webView,
+        scripts = scripts,
         isReleased = { released || offlinePage.suspended },
+        isCurrentPage = { recovery.pageLoad.current },
     )
     private var soundOnly = false
     val smoothSound = PlayerSmoothSound(webView, scripts, isReleased = { released })
@@ -417,6 +424,7 @@ private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
     val disclosureRoom = PlayerDisclosureRoomHost(webView, scripts, isReleased = { released })
     private var pictureInPicture = false
     private var shrunk = false
+    private var hideDisclosure = false
     private var reportedPlaying = false
     private val playbackCommands = StreamPlayback.Commands(
         play = { setStreamPlaying(true) {} },
@@ -613,8 +621,11 @@ private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
     fun load(target: TwitchPlaybackTarget, resetStartupReloads: Boolean = true) {
         if (released) return
         if (loadedTarget?.key == target.key) return
+        val replacingPage = pageRequested
+        pageRequested = true
         loadedTarget = target
         mediaNetworkPage = UUID.randomUUID().toString()
+        reportedPlaying = false
         positionSeconds = 0.0
         tapSeek.cancel()
         zoom.reset()
@@ -628,6 +639,10 @@ private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
         webView.alpha = 0f
         onChannelLoading?.invoke()
         StreamPlayback.prepareForChannel()
+        if (replacingPage) {
+            webView.stopLoading()
+            webView.evaluateJavascript(scripts.stopPage, null)
+        }
         webView.loadUrl(playerEmbedUrl(target))
     }
 
@@ -687,6 +702,12 @@ private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
         if (released) return
         webView.onResume()
         webView.resumeTimers()
+        if (!recovery.pageLoad.current) {
+            onRun()
+            return
+        }
+        val loadPage = mediaNetworkPage
+        val canRepeat = { !released && mediaNetworkPage == loadPage && recovery.pageLoad.current }
         val js = if (playing) scripts.play(PlayerPlaySource.Command) else scripts.pause
         webView.evaluateJavascript(js) { onRun() }
         mainHandler.postDelayed({
@@ -695,14 +716,14 @@ private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
             } else {
                 StreamPlayback.isExplicitlyPaused
             }
-            if (!released && repeatStillWanted) {
+            if (canRepeat() && repeatStillWanted) {
                 val repeat = if (playing) scripts.play(PlayerPlaySource.Repeat) else scripts.pause
                 webView.evaluateJavascript(repeat, null)
             }
         }, PLAY_STATE_REPEAT_MS)
         if (playing) {
             mainHandler.postDelayed({
-                if (!released && StreamPlayback.canAutomaticallyPlay) {
+                if (canRepeat() && StreamPlayback.canAutomaticallyPlay) {
                     webView.evaluateJavascript(scripts.play(PlayerPlaySource.LateRepeat), null)
                 }
             }, PLAY_LATE_REPEAT_MS)
@@ -715,7 +736,9 @@ private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
         disclosureRoom.pageLoaded()
         webView.evaluateJavascript(scripts.hideTopOverlay, null)
         // A page that loaded again needs the same overlay visibility as the previous page.
-        if (controlsCovered) webView.evaluateJavascript(scripts.pictureInPicture(true, pictureInPicture), null)
+        if (controlsCovered || hideDisclosure) {
+            webView.evaluateJavascript(scripts.pictureInPicture(controlsCovered, hideDisclosure), null)
+        }
         seekbarGap.pageLoaded()
     }
 
@@ -723,12 +746,20 @@ private class TwitchWebViewHost(context: Context) : PlayerScaledFrame(context) {
      * In picture-in-picture, and in the corner or on the way there ([shrunk]), the player's controls stay out of
      * sight without a tap.
      */
-    fun setPlacement(pictureInPicture: Boolean, shrunk: Boolean) {
-        if (released || (this.pictureInPicture == pictureInPicture && this.shrunk == shrunk)) return
+    fun setPlacement(pictureInPicture: Boolean, shrunk: Boolean, hideDisclosure: Boolean) {
+        val unchanged = this.pictureInPicture == pictureInPicture &&
+            this.shrunk == shrunk &&
+            this.hideDisclosure == hideDisclosure
+        if (released || unchanged) return
+        val wasControlsCovered = controlsCovered
+        val wasHideDisclosure = this.hideDisclosure
         if (pictureInPicture && !this.pictureInPicture) zoom.reset()
         this.pictureInPicture = pictureInPicture
         this.shrunk = shrunk
-        webView.evaluateJavascript(scripts.pictureInPicture(controlsCovered, pictureInPicture), null)
+        this.hideDisclosure = hideDisclosure
+        if (controlsCovered != wasControlsCovered || hideDisclosure != wasHideDisclosure) {
+            webView.evaluateJavascript(scripts.pictureInPicture(controlsCovered, hideDisclosure), null)
+        }
     }
 
     private val controlsCovered: Boolean

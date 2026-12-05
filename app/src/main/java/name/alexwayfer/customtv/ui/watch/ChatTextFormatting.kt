@@ -38,7 +38,7 @@ internal fun AnnotatedString.Builder.appendChatTextWithLinks(
         nicks.forEach { add(Triple(it.start, 1, it as Any)) }
     }.sortedWith(compareBy({ it.first }, { it.second }))
     var cursor = 0
-    for ((start, _, span) in marks) {
+    for ([start, _, span] in marks) {
         if (start < cursor) continue
         if (start > cursor) {
             withStyle(bodyStyle) { append(keepCommandPrefixTogether(text.substring(cursor, start))) }
@@ -143,7 +143,7 @@ internal fun chatNickColor(known: Color?, readableColors: Boolean): Color {
 internal fun keepCommandPrefixTogether(text: String): String =
     text.replace(COMMAND_PREFIX, "!\u2060")
 
-private val COMMAND_PREFIX = Regex("(?<![\\p{L}\\p{N}_])!(?=[\\p{L}_])")
+private val COMMAND_PREFIX = Regex("""(?<![\p{L}\p{N}_])!(?=[\p{L}_])""")
 
 // Keep the host, path slash and first path character on the same line.
 internal fun keepUrlPathTogether(raw: String): String {

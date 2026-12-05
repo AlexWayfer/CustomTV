@@ -15,7 +15,7 @@ class SevenTvEmoteParsingTest {
             """.trimIndent(),
         )
 
-        val (name, emote) = SevenTvRepository.parseSetItem(item)!!
+        val [name, emote] = SevenTvRepository.parseSetItem(item)!!
 
         assertEquals("a", name)
         assertEquals(listOf("aware", "pepe"), emote.tags)

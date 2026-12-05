@@ -105,7 +105,7 @@ class ChannelProfileParserTest {
 
     @Test
     fun missingUserReturnsNull() {
-        assertNull(ChannelProfileParser.parse("{\"data\":{\"user\":null}}", "channel"))
+        assertNull(ChannelProfileParser.parse("""{"data":{"user":null}}""", "channel"))
     }
 
     @Test

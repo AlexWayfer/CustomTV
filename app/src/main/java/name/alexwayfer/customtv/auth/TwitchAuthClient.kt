@@ -35,7 +35,7 @@ internal class TwitchAuthClient(
     }
     suspend fun requestDeviceLogin(): TwitchDeviceLogin = withContext(Dispatchers.IO) {
         val body = formBody(deviceCodeForm(clientId))
-        val (code, text) = execute(Request.Builder().url(DEVICE_URL).post(body).build())
+        val [code, text] = execute(Request.Builder().url(DEVICE_URL).post(body).build())
         if (code !in HTTP_SUCCESS) {
             AppLog.w(TWITCH_AUTH_TAG, "device login failed HTTP $code: ${twitchAuthMessage(text)}")
             throw TwitchAuthException(code)
@@ -45,7 +45,7 @@ internal class TwitchAuthClient(
 
     suspend fun pollDeviceLogin(deviceCode: String): DeviceGrant = withContext(Dispatchers.IO) {
         val body = formBody(devicePollForm(clientId, deviceCode))
-        val (code, text) = execute(Request.Builder().url(TOKEN_URL).post(body).build())
+        val [code, text] = execute(Request.Builder().url(TOKEN_URL).post(body).build())
         val grant = parseDeviceGrant(code, text)
         if (grant == DeviceGrant.Failed) {
             AppLog.w(TWITCH_AUTH_TAG, "device login failed HTTP $code: ${twitchAuthMessage(text)}")
@@ -64,7 +64,7 @@ internal class TwitchAuthClient(
     suspend fun account(accessToken: String): TwitchAccount = withContext(Dispatchers.IO) {
         val request = helixRequest("https://api.twitch.tv/helix/users", accessToken, clientId)
             .build()
-        val (code, body) = execute(request)
+        val [code, body] = execute(request)
         if (code == HTTP_UNAUTHORIZED) throw TwitchAuthException(code)
         if (code !in HTTP_SUCCESS) {
             AppLog.w(TWITCH_AUTH_TAG, "profile failed HTTP $code")
@@ -78,7 +78,7 @@ internal class TwitchAuthClient(
             .url(TOKEN_URL)
             .post(body)
             .build()
-        val (code, text) = execute(request)
+        val [code, text] = execute(request)
         if (code !in HTTP_SUCCESS) {
             AppLog.w(TWITCH_AUTH_TAG, "token failed HTTP $code: ${twitchAuthMessage(text)}")
             throw TwitchAuthException(code)
@@ -91,7 +91,7 @@ internal class TwitchAuthClient(
             .url(VALIDATE_URL)
             .header("Authorization", "OAuth $accessToken")
             .build()
-        val (code, body) = try {
+        val [code, body] = try {
             execute(request)
         } catch (error: IOException) {
             AppLog.w(TWITCH_AUTH_TAG, "validate failed ${error.javaClass.simpleName}")
@@ -140,7 +140,7 @@ internal class TwitchAuthClient(
 
         fun formBody(fields: List<Pair<String, String>>): FormBody {
             return FormBody.Builder().apply {
-                fields.forEach { (name, value) -> add(name, value) }
+                fields.forEach { [name, value] -> add(name, value) }
             }.build()
         }
     }

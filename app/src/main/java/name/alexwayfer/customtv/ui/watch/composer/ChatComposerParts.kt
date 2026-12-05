@@ -138,7 +138,7 @@ internal fun BarWithOverlayAbove(
     modifier: Modifier = Modifier,
     bar: @Composable () -> Unit,
 ) {
-    Layout(contents = listOf(bar, overlay), modifier = modifier) { (barMeasurables, overlayMeasurables), constraints ->
+    Layout(contents = listOf(bar, overlay), modifier = modifier) { [barMeasurables, overlayMeasurables], constraints ->
         val barPlaceables = barMeasurables.map { it.measure(constraints) }
         val width = barPlaceables.maxOfOrNull { it.width } ?: constraints.minWidth
         val height = barPlaceables.maxOfOrNull { it.height } ?: constraints.minHeight
@@ -191,7 +191,7 @@ internal fun ColumnScope.ChatFieldNotes(
         enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
         exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut(),
     ) {
-        shownError?.let { (error, onTap) -> ChatSendErrorLine(chatSendErrorText(error), onTap) }
+        shownError?.let { [error, onTap] -> ChatSendErrorLine(chatSendErrorText(error), onTap) }
     }
 }
 

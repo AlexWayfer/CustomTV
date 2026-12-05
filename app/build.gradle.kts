@@ -26,7 +26,7 @@ android {
         targetSdk = 37
         // One counter for both editions: they share the application ID and install over each other, and
         // Android refuses a lower code. Every release of either edition raises it; each edition names its own version.
-        versionCode = 55
+        versionCode = 57
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val twitchClientId = Properties().apply {
@@ -42,14 +42,14 @@ android {
     productFlavors {
         create("free") {
             dimension = "tier"
-            versionName = "1.21.0"
+            versionName = "1.22.0"
             buildConfigField("boolean", "PREMIUM", "false")
         }
         if (premiumSources) {
             create("premium") {
                 dimension = "tier"
                 isDefault = true
-                versionName = "1.20.0"
+                versionName = "1.21.0"
                 buildConfigField("boolean", "PREMIUM", "true")
             }
         }
@@ -213,6 +213,8 @@ val detektFiles = providers.gradleProperty("detektFilesList")
     ?.map { file(it.trim()) }
     ?.toSet()
 tasks.withType<Detekt>().configureEach {
+    // detekt 2.0.0-alpha.7 bundles Kotlin 2.4's compiler, where Kotlin 2.5's `[a, b]` destructuring needs this flag.
+    freeCompilerArgs.add("-Xname-based-destructuring=only-syntax")
     if (detektFiles != null) {
         // An exclude, not a new source: the plugin adds the variant's sources after this action runs.
         // A local copy: the configuration cache cannot store a reference to the build script.

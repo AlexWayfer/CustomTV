@@ -68,6 +68,19 @@ class PlayerOpenSectionTest {
     }
 
     @Test
+    fun settingsStayVisibleUnderAFadingStreamTransition() {
+        assertTrue(
+            showAppShell(
+                inPictureInPicture = false,
+                watching = true,
+                minimized = false,
+                section = AppSection.Settings,
+                settingsOverPlayer = true,
+            ),
+        )
+    }
+
+    @Test
     fun aCoveringPlayerKeepsTheOwnProfileBehindIt() {
         assertEquals(
             AppSection.Account,

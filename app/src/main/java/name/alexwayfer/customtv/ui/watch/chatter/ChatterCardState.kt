@@ -26,8 +26,11 @@ import name.alexwayfer.customtv.chat.ChatterFollowSource
 import name.alexwayfer.customtv.chat.ChatterProfile
 import name.alexwayfer.customtv.chat.ChatterSubscription
 import name.alexwayfer.customtv.chat.chatterBadgeLines
+import name.alexwayfer.customtv.chat.chatterCardOffersReport
+import name.alexwayfer.customtv.chat.chatterCardOffersWhisper
 import name.alexwayfer.customtv.chat.chatterCardShowsOwnFollow
 import name.alexwayfer.customtv.chat.chatterFollowSource
+import name.alexwayfer.customtv.chat.chatterSubscription
 import name.alexwayfer.customtv.chat.moderatesChannel
 import name.alexwayfer.customtv.chat.moderatorChatterFollow
 import name.alexwayfer.customtv.data.ChatBadgeRepository
@@ -54,6 +57,12 @@ internal class ChatterCardNavigation(startPage: ChatterCardPage) {
         page = ChatterCardPage.Profile
     }
 }
+
+/** One card in the sheet's back stack, keeping its own active page when another chatter is opened from it. */
+internal class ChatterCardStackEntry(
+    val card: ChatterCardRequest,
+    val nav: ChatterCardNavigation = ChatterCardNavigation(card.page),
+)
 
 /** What the card loads about the chatter: their profile, kept from the last load, and whether they follow. */
 internal class ChatterCardLoad(cachedProfile: ChatterProfile?) {
@@ -124,6 +133,39 @@ internal data class ChatterCardChatter(
     val modTools: ChatterModTools,
 )
 
+/** The chatter of the [card] as far as their loaded [profile] tells, with their [messages] and [mentions] here. */
+@Composable
+internal fun chatterCardChatter(
+    card: ChatterCardRequest,
+    selfLogin: String,
+    profile: ChatterProfile?,
+    messages: List<ChatMessage>,
+    mentions: List<ChatMessage>,
+): ChatterCardChatter {
+    val shownLogin = profile?.login?.takeIf { it.isNotBlank() } ?: card.login
+    // A card opened by `/user` for someone who has not written here gets the ID from the loaded profile.
+    val knownUserId = card.userId ?: profile?.userId
+    val badges = rememberChatterCardBadges(card, knownUserId)
+    val shownBadges = badges.badges.orEmpty()
+    val selfUserId = LocalOwnChannelFollow.current?.userId
+    return ChatterCardChatter(
+        login = shownLogin,
+        name = profile?.displayName?.takeIf { it.isNotBlank() } ?: card.displayName,
+        userId = knownUserId,
+        selfLogin = selfLogin,
+        badgeUrls = badges.imageUrls,
+        badgeLines = rememberChatterBadgeLines(shownBadges, badges.imageUrls),
+        subscription = remember(shownBadges) { chatterSubscription(shownBadges) },
+        messages = messages,
+        mentions = mentions,
+        // The row in the chat follows a deletion, so the card shows that copy of the message.
+        sourceMessage = card.message?.let { source -> messages.find { it.id == source.id } ?: source },
+        whisper = chatterCardOffersWhisper(knownUserId, card.login, selfUserId, selfLogin),
+        report = chatterCardOffersReport(knownUserId, card.login, selfUserId, selfLogin),
+        modTools = rememberChatterModTools(knownUserId, shownLogin, badges.badges),
+    )
+}
+
 /** The chatter's badges with the titles Twitch gives their images. */
 @Composable
 internal fun rememberChatterBadgeLines(
@@ -132,7 +174,7 @@ internal fun rememberChatterBadgeLines(
 ): List<ChatterBadgeLine> =
     remember(badges, badgeUrls) {
         val titles = buildMap {
-            badgeUrls.forEach { (key, url) ->
+            badgeUrls.forEach { [key, url] ->
                 ChatBadgeRepository.titleForImage(url)?.let { put(key, it) }
             }
         }
@@ -189,7 +231,7 @@ internal fun FollowChatterMessagesEnd(page: ChatterCardPage, cardScroll: Chatter
         }
         var following = true
         var previousMax = -1
-        snapshotFlow { scroll.value to scroll.maxValue }.collect { (value, max) ->
+        snapshotFlow { scroll.value to scroll.maxValue }.collect { [value, max] ->
             // The range is unknown until the page is measured.
             if (max == Int.MAX_VALUE) return@collect
             following = followChatterMessagesEnd(following, previousMax, value, max)

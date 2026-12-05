@@ -40,7 +40,7 @@ internal fun localizedFollowedLive(
     live: Map<String, FollowedLive>,
     names: Map<String, String>,
 ): Map<String, FollowedLive> =
-    live.mapValues { (_, stream) ->
+    live.mapValues { [_, stream] ->
         stream.categoryId?.let(names::get)?.let { stream.copy(categoryName = it) } ?: stream
     }
 

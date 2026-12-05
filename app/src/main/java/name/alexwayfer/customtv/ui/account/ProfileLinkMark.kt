@@ -43,7 +43,7 @@ private fun markForName(name: String?): ProfileLinkMark {
     if (name == null) return ProfileLinkMark.Link
     // Streamers decorate titles ("🎮 Мой Стим"), so a whole word is enough, not the whole title.
     val words = nameWord.findAll(name.lowercase()).map { it.value }.toSet()
-    nameWordMarks.firstOrNull { (_, marks) -> marks.any { it in words } }?.let { return it.first }
+    nameWordMarks.firstOrNull { [_, marks] -> marks.any { it in words } }?.let { return it.first }
     val key = name.trim().lowercase().substringBefore('/').removePrefix("www.").substringBefore('.')
     return markForLabel(key)
 }

@@ -203,9 +203,9 @@ private fun ChatterFollowFact(followLoading: Boolean, follow: ChatterFollow?) {
     AnimatedContent(
         targetState = followLoading to follow,
         transitionSpec = { fadeIn() togetherWith fadeOut() },
-        contentKey = { (loading, shown) -> loading to shown?.javaClass },
+        contentKey = { [loading, shown] -> loading to shown?.javaClass },
         label = "chatterCardFollow",
-    ) { (loading, shown) ->
+    ) { [loading, shown] ->
         if (loading) {
             ChatterCardLoadingFact(
                 icon = Icons.Filled.Favorite,

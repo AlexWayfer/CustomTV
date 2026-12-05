@@ -86,7 +86,7 @@ private fun <T> rememberByParticipant(
     if (keys.all { values[it] == value }) return values
 
     return LinkedHashMap<String, T>(values.size + keys.size).apply {
-        values.forEach { (key, known) ->
+        values.forEach { [key, known] ->
             if (key !in keys) put(key, known)
         }
         keys.forEach { put(it, value) }

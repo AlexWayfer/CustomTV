@@ -33,7 +33,7 @@ internal class TwitchWorkerInterceptor(private val http: OkHttpClient = sharedHt
 
     private fun download(request: WebResourceRequest, assets: AssetManager): WorkerScriptResponse? = try {
         val builder = Request.Builder().url(request.url.toString())
-        request.requestHeaders.forEach { (name, value) ->
+        request.requestHeaders.forEach { [name, value] ->
             // Read a complete decoded body even when the WebView has a different cached representation.
             if (name.lowercase() !in DROPPED_REQUEST_HEADERS) builder.header(name, value)
         }
@@ -60,7 +60,7 @@ internal class TwitchWorkerInterceptor(private val http: OkHttpClient = sharedHt
             }
             val headers = response.headers.toMultimap()
                 .filterKeys { it.lowercase() !in DROPPED_RESPONSE_HEADERS }
-                .mapValues { (_, values) -> values.joinToString(", ") } + ("Cache-Control" to "no-store")
+                .mapValues { [_, values] -> values.joinToString(", ") } + ("Cache-Control" to "no-store")
             WorkerScriptResponse(
                 request.url.toString(),
                 patched ?: source,

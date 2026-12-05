@@ -7,4 +7,7 @@ enum class SettingsScrollTarget {
     ChatterPortraits,
     Whispers,
     HiddenCategories,
+
+    /** The badges by a chatter's name on the Chat page, which the chat menu opens. */
+    ChatBadges,
 }

@@ -57,9 +57,9 @@ internal fun overlayChatRowLiftPx(gapsBelow: Int, gapPx: Float, progress: Float)
  */
 internal fun compactRowsHeightPx(rows: List<Pair<Any, Int>>, compactIds: List<String>, gapPx: Int): Int? {
     if (compactIds.isEmpty()) return 0
-    val shown = rows.filter { (key, _) -> key is String && key in compactIds }
+    val shown = rows.filter { [key, _] -> key is String && key in compactIds }
     if (shown.isEmpty()) return null
-    return shown.sumOf { (_, size) -> size.coerceAtLeast(0) + gapPx.coerceAtLeast(0) }
+    return shown.sumOf { [_, size] -> size.coerceAtLeast(0) + gapPx.coerceAtLeast(0) }
 }
 
 /**

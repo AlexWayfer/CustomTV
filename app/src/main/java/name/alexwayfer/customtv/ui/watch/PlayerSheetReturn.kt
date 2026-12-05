@@ -11,6 +11,9 @@ import androidx.compose.runtime.rememberUpdatedState
 
 /** A sheet to show once the stream expands from another section. */
 internal sealed interface PlayerSheetReturn {
+    /** The stream alone, with no sheet over it, as after the chat menu, which closes as it opens the settings. */
+    data object Stream : PlayerSheetReturn
+
     data object ChatRecap : PlayerSheetReturn
 
     /** The chatter's card, on its portrait page. */
@@ -31,6 +34,7 @@ internal fun PlayerSheetReopenEffect(
     val contentHidden by rememberUpdatedState(LocalPlayerContentHidden.current)
     LaunchedEffect(request) {
         when (val sheet = request?.take() ?: return@LaunchedEffect) {
+            PlayerSheetReturn.Stream -> Unit
             PlayerSheetReturn.ChatRecap -> chat.recapOpen = OneShotRequest(Unit)
             is PlayerSheetReturn.ChatterPortrait ->
                 chat.fieldCardOpen = OneShotRequest(sheet.card.copy(page = ChatterCardPage.Portrait))

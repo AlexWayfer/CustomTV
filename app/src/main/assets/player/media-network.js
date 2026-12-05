@@ -1,6 +1,7 @@
 // Each document listens only to the worker script served for its own load.
 var customTvMediaNetwork = typeof customTvMediaNetwork === 'undefined' ? null : customTvMediaNetwork;
 var customTvStartMediaNetwork = function(page) {
+    if (!window.__customTvPage) window.__customTvPage = page;
     if (customTvMediaNetwork || typeof BroadcastChannel !== 'function') return;
     var channel;
     try { channel = new BroadcastChannel('customtv-media-network/' + page); } catch (e) { return; }

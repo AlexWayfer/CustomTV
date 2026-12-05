@@ -67,7 +67,7 @@ class TwitchIrcClientTest {
     @Test
     fun replacedSocketsCannotRegisterOrChangeConnectionState() {
         client.connect("first")
-        val (old, listener) = opened.single()
+        val [old, listener] = opened.single()
         client.connect("second")
 
         listener.onOpen(old, response(old))
@@ -83,7 +83,7 @@ class TwitchIrcClientTest {
     @Test
     fun callbacksAfterPauseOrDisconnectCannotRestartTheChat() {
         client.connect("target")
-        val (old, listener) = opened.single()
+        val [old, listener] = opened.single()
         client.pause()
         listener.onOpen(old, response(old))
         listener.onFailure(old, UnknownHostException(), null)
@@ -91,7 +91,7 @@ class TwitchIrcClientTest {
         assertTrue(old.sent.isEmpty())
 
         client.connect("other")
-        val (second, secondListener) = opened.last()
+        val [second, secondListener] = opened.last()
         client.disconnect()
         secondListener.onMessage(second, ":server 001 nick :Welcome\r\n")
         secondListener.onFailure(second, UnknownHostException(), null)
@@ -103,7 +103,7 @@ class TwitchIrcClientTest {
     fun onlyTheCurrentRoomsTimeoutCanReachTheComposer() {
         client.timeouts.setUser("456")
         client.connect("target")
-        val (socket, listener) = opened.single()
+        val [socket, listener] = opened.single()
         val tags = "@ban-duration=60;target-user-id=456;tmi-sent-ts=1000"
 
         listener.onMessage(socket, "$tags :tmi.twitch.tv CLEARCHAT #other :viewer\r\n")

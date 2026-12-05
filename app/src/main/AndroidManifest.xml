@@ -55,7 +55,7 @@
         tools:targetApi="31">
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|assetsPaths"
             android:exported="true"
             android:launchMode="singleTop"
             android:resizeableActivity="true"
@@ -121,6 +121,9 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/diagnostic_paths" />
         </provider>
+        <receiver
+            android:name=".PipActionReceiver"
+            android:exported="false" />
         <receiver
             android:name=".update.AppUpdateInstallReceiver"
             android:exported="false" />

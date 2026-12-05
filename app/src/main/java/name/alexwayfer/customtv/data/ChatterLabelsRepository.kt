@@ -278,7 +278,7 @@ internal fun reuseChatterLabelImages(data: ChatterLabelsData, previous: List<Cha
     }
     return ChatterLabelsData(
         labels = data.labels.map { it.withImage() },
-        byUserId = data.byUserId.mapValues { (_, labels) -> labels.map { it.withImage() } },
+        byUserId = data.byUserId.mapValues { [_, labels] -> labels.map { it.withImage() } },
     )
 }
 

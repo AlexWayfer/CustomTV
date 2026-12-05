@@ -78,6 +78,7 @@ internal class MinimizablePlayerState(
         private set
     internal var dragging by mutableStateOf(false)
     internal var dragFromMini by mutableStateOf(false)
+    internal var snapCollapse by mutableStateOf(false)
     internal var dragProgress by mutableFloatStateOf(0f)
     internal var swipeDragging by mutableStateOf(false)
     internal var swipeDragX by mutableFloatStateOf(0f)

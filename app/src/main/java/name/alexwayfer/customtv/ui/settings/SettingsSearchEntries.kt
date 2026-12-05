@@ -60,7 +60,7 @@ private fun chatSearchEntries(): List<SettingsSearchEntry> = buildList {
         R.string.third_party_badges to R.string.bttv_badges_hint,
         R.string.third_party_badges to R.string.custom_tv_badges_hint,
         R.string.own_custom_tv_badge to R.string.own_custom_tv_badge_hint,
-    ).forEach { (title, hint) ->
+    ).forEach { [title, hint] ->
         val keywords = when (title) {
             R.string.third_party_emotes -> R.string.settings_search_emotes_keywords
             R.string.seven_tv_paints -> R.string.settings_search_paints_keywords
@@ -68,6 +68,10 @@ private fun chatSearchEntries(): List<SettingsSearchEntry> = buildList {
         }
         add(SettingsSearchEntry(SettingsPage.Chat, title, hint, keywords, anchorHint = hint))
     }
+    add(SettingsSearchEntry(SettingsPage.Chat, R.string.chat_badge_limit, R.string.chat_badge_limit_hint,
+        R.string.settings_search_badges_keywords, anchorHint = R.string.chat_badge_limit_hint))
+    add(SettingsSearchEntry(SettingsPage.Chat, R.string.chat_badge_order, R.string.chat_badge_order_hint,
+        R.string.settings_search_badges_keywords, anchorHint = R.string.chat_badge_order_hint))
     listOf(
         R.string.me_messages to R.string.me_messages_hint,
         R.string.highlight_first_messages to R.string.highlight_first_messages_hint,
@@ -75,7 +79,7 @@ private fun chatSearchEntries(): List<SettingsSearchEntry> = buildList {
         R.string.keep_keyboard_after_send to R.string.keep_keyboard_after_send_hint,
         R.string.scroll_to_latest_after_send to R.string.scroll_to_latest_after_send_hint,
         R.string.sent_message_history to R.string.sent_message_history_hint,
-    ).forEach { (title, hint) -> add(SettingsSearchEntry(SettingsPage.Chat, title, hint)) }
+    ).forEach { [title, hint] -> add(SettingsSearchEntry(SettingsPage.Chat, title, hint)) }
 }
 
 private fun mentionSearchEntries(): List<SettingsSearchEntry> = listOf(

@@ -52,7 +52,7 @@ internal fun markRecentAuthorMessageDeleted(
     history: Map<String, List<ChatMessage>>,
     messageId: String,
     deletedBy: String?,
-): Map<String, List<ChatMessage>> = history.mapValues { (_, messages) ->
+): Map<String, List<ChatMessage>> = history.mapValues { [_, messages] ->
     markMessageDeleted(messages, messageId, deletedBy)
 }
 

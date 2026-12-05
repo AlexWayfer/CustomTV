@@ -109,7 +109,7 @@ internal class RecentChannelsSnapshot(context: Context) {
 
 internal fun encodeRecentStreams(streams: Map<String, RecentStream>): String {
     val root = JSONObject()
-    streams.forEach { (id, stream) ->
+    streams.forEach { [id, stream] ->
         root.put(
             id,
             JSONObject()

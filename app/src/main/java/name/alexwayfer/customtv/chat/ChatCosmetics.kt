@@ -2,6 +2,7 @@ package name.alexwayfer.customtv.chat
 
 import androidx.compose.ui.graphics.Color
 import name.alexwayfer.customtv.data.AppSettings
+import name.alexwayfer.customtv.data.BadgeCategory
 import name.alexwayfer.customtv.data.CustomTvBadgeEdition
 import name.alexwayfer.customtv.data.CustomTvBadgeList
 import name.alexwayfer.customtv.data.FfzBadgeList
@@ -14,6 +15,8 @@ internal data class ThirdPartyBadge(
     val background: Color = Color.Unspecified,
     /** The Twitch badge set this one takes the place of, such as FFZ's bot badge over the moderator one. */
     val replaces: String? = null,
+    /** CustomTV's own badge, which has a category of its own among the badges. */
+    val customTv: Boolean = false,
 )
 
 /** Which third-party badges and paints the settings turn on. */
@@ -89,6 +92,8 @@ internal data class ShownBadge(
     val url: String,
     val description: String,
     val background: Color = Color.Unspecified,
+    /** Which badges it stays among when not all of them fit. */
+    val category: BadgeCategory = BadgeCategory.ThirdParty,
 )
 
 /**
@@ -105,15 +110,20 @@ internal fun shownBadges(
     val shown = mutableListOf<ShownBadge>()
     twitch.forEach { badge ->
         val replacement = replacing[badge.setId]
+        val category = twitchBadgeCategory(badge.setId)
         if (replacement != null) {
             used += replacement
-            shown += replacement.shown()
+            shown += replacement.shown(category)
         } else {
-            badgeUrls[badge.key]?.let { url -> shown += ShownBadge(url, badge.setId) }
+            badgeUrls[badge.key]?.let { url -> shown += ShownBadge(url, badge.setId, category = category) }
         }
     }
-    extra.forEach { badge -> if (badge !in used) shown += badge.shown() }
+    extra.forEach { badge ->
+        if (badge !in used) {
+            shown += badge.shown(if (badge.customTv) BadgeCategory.CustomTv else BadgeCategory.ThirdParty)
+        }
+    }
     return shown
 }
 
-private fun ThirdPartyBadge.shown(): ShownBadge = ShownBadge(url, title, background)
+private fun ThirdPartyBadge.shown(category: BadgeCategory): ShownBadge = ShownBadge(url, title, background, category)

@@ -69,7 +69,14 @@ internal fun ChatInputMenuSheet(input: ChatInput, composer: ChatComposerState, f
                 )
             }
         },
+        badgeSettings = menu.badgeSettings?.let { BadgeSettingsShortcut(it.limit, closingMenu(field, it.onOpen)) },
     )
+}
+
+/** Closes the menu at once, then does [action], which leaves the stream for another screen. */
+private fun closingMenu(field: ChatFieldState, action: () -> Unit): () -> Unit = {
+    field.menuOpen = false
+    action()
 }
 
 private fun openAfterChatMenuCloses(

@@ -62,7 +62,7 @@ internal fun ChatShoutoutLine(
                 pressedStyle = nameStyle,
             ),
             linkInteractionListener = {
-                openChatterCard(
+                openChatterCard?.invoke(
                     ChatterCardRequest(
                         login = notice.targetLogin,
                         displayName = notice.targetName,

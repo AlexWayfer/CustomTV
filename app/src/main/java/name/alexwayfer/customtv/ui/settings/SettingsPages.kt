@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -62,6 +63,7 @@ internal fun settingsPageFor(target: SettingsScrollTarget): SettingsPage = when 
     SettingsScrollTarget.ChatterPortraits -> SettingsPage.ChatterPortraits
     SettingsScrollTarget.Whispers -> SettingsPage.Notifications
     SettingsScrollTarget.HiddenCategories -> SettingsPage.HiddenCategories
+    SettingsScrollTarget.ChatBadges -> SettingsPage.Chat
 }
 
 /**
@@ -69,7 +71,7 @@ internal fun settingsPageFor(target: SettingsScrollTarget): SettingsPage = when 
  * opens at its top.
  */
 internal fun settingsScrollsToBlock(target: SettingsScrollTarget): Boolean = when (target) {
-    SettingsScrollTarget.Updates, SettingsScrollTarget.Whispers -> true
+    SettingsScrollTarget.Updates, SettingsScrollTarget.Whispers, SettingsScrollTarget.ChatBadges -> true
     SettingsScrollTarget.Notifications, SettingsScrollTarget.ChatterPortraits,
     SettingsScrollTarget.HiddenCategories,
     -> false
@@ -187,6 +189,7 @@ internal fun SettingsPageColumn(
         modifier = modifier
             .fillMaxSize()
             .imePadding()
+            .graphicsLayer { alpha = if (scrollTo != null && anchor.top != null) 0f else 1f }
             .verticalScroll(scroll),
     ) {
         content(anchor)

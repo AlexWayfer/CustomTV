@@ -31,7 +31,7 @@ internal class FullscreenKeyboardMemory {
 
     /** The keyboard's full height and how far it is open, from 0 to 1; the emote picker counts as the keyboard. */
     fun measure(imePx: Int, imeTargetPx: Int, pickerPx: Int): Pair<Int, Float> {
-        val (currentPx, targetPx) = fullscreenComposerHeightsPx(imePx, imeTargetPx, pickerPx)
+        val [currentPx, targetPx] = fullscreenComposerHeightsPx(imePx, imeTargetPx, pickerPx)
         heightPx = fullscreenKeyboardHeightPx(currentPx, targetPx, heightPx)
         val progress = if (heightPx > 0) currentPx.toFloat() / heightPx else 0f
         return heightPx to progress

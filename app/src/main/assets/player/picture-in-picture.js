@@ -17,7 +17,8 @@
       style.id = 'customtv-pip';
       (doc.head || doc.documentElement).appendChild(style);
     }
-    style.textContent = transition + (hideControls ? controls : '') + (hideDisclosure ? disclosure : '');
+    var css = transition + (hideControls ? controls : '') + (hideDisclosure ? disclosure : '');
+    if (style.textContent !== css) style.textContent = css;
   }
   customTvDocs().forEach(go);
 })

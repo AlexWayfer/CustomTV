@@ -16,7 +16,7 @@ internal data class ChannelPreview(
         val Saver: Saver<ChannelPreview?, Any> = Saver(
             save = { preview -> preview?.let { arrayListOf(it.login, it.displayName, it.avatarUrl) } },
             restore = { saved ->
-                val (login, displayName, avatarUrl) = saved as List<*>
+                val [login, displayName, avatarUrl] = saved as List<*>
                 ChannelPreview(login as String, displayName as String?, avatarUrl as String?)
             },
         )

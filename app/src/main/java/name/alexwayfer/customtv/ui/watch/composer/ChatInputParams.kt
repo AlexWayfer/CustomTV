@@ -104,10 +104,15 @@ internal data class ChatMenu(
     /** The live chat a recap retells; null until the channel's ID is known. */
     val recap: ChatRecapSource?,
     val streamHide: StreamHideToggle,
+    /** The Badges by the name row; Back from its settings returns to the stream. */
+    val badgeSettings: BadgeSettingsShortcut? = null,
 )
 
 /** The chat menu's Hide stream switch: whether the stream is hidden, and what switching it does. */
 internal class StreamHideToggle(val hidden: Boolean, val onChange: (Boolean) -> Unit)
+
+/** The chat menu's Badges by the name row: the current [limit], and opening its settings. */
+internal class BadgeSettingsShortcut(val limit: Int, val onOpen: () -> Unit)
 
 /** The live chat a recap retells: its channel, the send times of the messages it shows, and the AI settings. */
 internal class ChatRecapSource(

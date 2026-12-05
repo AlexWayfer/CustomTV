@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Build
 import android.util.Rational
+import name.alexwayfer.customtv.player.StreamPlayback
 
 internal fun Activity.hasPipFeature(): Boolean {
     return packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
@@ -13,8 +14,14 @@ internal fun Activity.hasPipFeature(): Boolean {
 
 /** The 16:9 window; on Android 12 and later it opens on its own when [autoEnter] and grows from the screen. */
 internal fun MainActivity.pipParams(autoEnter: Boolean): PictureInPictureParams {
+    val actions = pipActions(
+        playback = StreamPlayback.playback.value,
+        playbackConfirmed = StreamPlayback.isPlaybackConfirmed,
+        seekable = pipTarget.seekable,
+    )
     val builder = PictureInPictureParams.Builder()
         .setAspectRatio(Rational(PIP_VIDEO_RATIO_WIDTH, PIP_VIDEO_RATIO_HEIGHT))
+        .setActions(pipRemoteActions(this, actions, pipTarget.durationSeconds))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         builder.setAutoEnterEnabled(autoEnter)
         builder.setSeamlessResizeEnabled(true)

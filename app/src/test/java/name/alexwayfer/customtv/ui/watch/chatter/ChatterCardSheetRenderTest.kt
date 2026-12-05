@@ -103,9 +103,9 @@ class ChatterCardSheetRenderTest {
                 ),
                 selfLogin = "viewer",
                 chatterHistory = history,
-                renderMessage = {},
-                renderLoggedMessage = {},
+                renderMessage = { _, _ -> },
                 onDismiss = {},
+                onReply = null,
                 onMention = null,
             )
         }

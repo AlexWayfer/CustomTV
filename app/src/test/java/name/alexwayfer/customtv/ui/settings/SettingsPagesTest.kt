@@ -33,6 +33,12 @@ class SettingsPagesTest {
     }
 
     @Test
+    fun badgeSettingsOpenTheChatPageAtTheirBlock() {
+        assertEquals(SettingsPage.Chat, settingsPageFor(SettingsScrollTarget.ChatBadges))
+        assertTrue(settingsScrollsToBlock(SettingsScrollTarget.ChatBadges))
+    }
+
+    @Test
     fun aTargetThatIsAWholePageOpensItAtTheTop() {
         assertFalse(settingsScrollsToBlock(SettingsScrollTarget.Notifications))
         assertFalse(settingsScrollsToBlock(SettingsScrollTarget.ChatterPortraits))

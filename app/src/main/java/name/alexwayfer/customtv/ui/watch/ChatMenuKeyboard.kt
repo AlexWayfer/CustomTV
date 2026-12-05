@@ -12,10 +12,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.WindowInfo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -67,6 +69,16 @@ internal fun ClearFocusWhenImeDismissed() {
 }
 
 internal fun loggedOutChatFieldOpensLogin(canSend: Boolean): Boolean = !canSend
+
+/** Waits for the host window to regain focus after a sheet closes before asking for the keyboard. */
+internal suspend fun askForFieldAfterWindowFocus(windowInfo: WindowInfo, ask: () -> Unit) {
+    if (!windowInfo.isWindowFocused) {
+        snapshotFlow { windowInfo.isWindowFocused }.first { it }
+        // Let ViewRootImpl finish switching InputMethodManager to the host window after the sheet dialog closes.
+        withFrameNanos { }
+    }
+    ask()
+}
 
 internal class SheetKeyboard(
     val open: (() -> Unit) -> Unit,

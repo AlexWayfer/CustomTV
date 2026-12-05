@@ -63,7 +63,7 @@ internal fun matchingSessionNicks(
     // Whoever wrote last comes first; chatters with the same time, or none, go by name.
     val order = compareByDescending<ChatNick> { lastSpokeAt[it.login] ?: Long.MIN_VALUE }.then(nickAlphabet)
     val matches = chatters
-        .mapNotNull { (login, displayName) ->
+        .mapNotNull { [login, displayName] ->
             ChatNick(login, displayName).takeIf { it.matchesNickQuery(query) }
         }
         .sortedWith(order)

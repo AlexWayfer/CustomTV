@@ -222,7 +222,7 @@ private fun SettingsSubpage(
     anchor: SettingsScrollAnchor,
 ) {
     when (page) {
-        SettingsPage.Chat -> ChatSettings(settings, viewModel)
+        SettingsPage.Chat -> ChatSettings(settings, viewModel, anchor)
         SettingsPage.Mentions -> MentionSettings(settings, viewModel)
         SettingsPage.Notifications -> NotificationSettings(settings, signedIn, viewModel, anchor)
         SettingsPage.Playback -> PlaybackSettings(settings, viewModel)

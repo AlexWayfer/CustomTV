@@ -118,7 +118,14 @@ private fun AppScreens(scene: AppScene) {
         AppPlayerHost(scene)
         AppMiniPlayerBack(scene)
         val sectionKeptInPip = shell.player.sectionKeptInPip(scene.inPip, scene.watching, shell.section)
-        if (showAppShell(scene.inPip, scene.watching, shell.player.liveMinimized, shell.section) || sectionKeptInPip) {
+        val shellShown = showAppShell(
+            scene.inPip,
+            scene.watching,
+            shell.player.liveMinimized,
+            shell.section,
+            settingsOverPlayer = shell.settingsOverPlayer != PlayerSettingsFade.None,
+        )
+        if (shellShown || sectionKeptInPip) {
             AppSections(scene, backgroundLayout, hidden = sectionKeptInPip, fullSize = backgroundConstraints)
         }
         AppRecordingPlayer(scene)

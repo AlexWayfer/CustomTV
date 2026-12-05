@@ -106,8 +106,12 @@ internal class HeapSnapshotStore(folder: File) {
             complete.exists() -> "awaiting sanitization"
             else -> "unavailable; capture or sanitization did not complete"
         }
-        "\nHeap structure snapshot: $request $state\n" +
-            "Only class/field names, object references and sizes are shared; runtime values are removed.\n"
+        """
+            |
+            |Heap structure snapshot: $request $state
+            |Only class/field names, object references and sizes are shared; runtime values are removed.
+            |
+        """.trimMargin()
     }
 
     fun markShared(at: Long): Unit = lock.withLock {

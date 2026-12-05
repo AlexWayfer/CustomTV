@@ -65,7 +65,7 @@ internal fun vodChapterCategoryAt(categories: VodCategories, positionSeconds: Do
 internal fun parseVodCategoriesBatch(body: String, videoIds: List<String>): Map<String, VodCategories> {
     val json = body.toJsonObjectOrNull() ?: return emptyMap()
     val data = json.optJSONObject("data") ?: return emptyMap()
-    return videoIds.withIndex().mapNotNull { (index, id) ->
+    return videoIds.withIndex().mapNotNull { [index, id] ->
         val alias = vodChaptersAlias(index)
         data.optJSONObject(alias)
             ?.takeUnless { gqlErrorWithin(json, listOf(alias)) }

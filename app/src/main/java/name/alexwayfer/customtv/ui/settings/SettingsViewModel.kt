@@ -9,6 +9,7 @@ import name.alexwayfer.customtv.data.ActivityStatisticsPreferences
 import name.alexwayfer.customtv.data.AppSettings
 import name.alexwayfer.customtv.data.AppSettingsStore
 import name.alexwayfer.customtv.data.AppearanceSettingsStore
+import name.alexwayfer.customtv.data.ChatBadgeSettingsStore
 import name.alexwayfer.customtv.data.ChatPageSettingsStore
 import name.alexwayfer.customtv.data.HiddenMessageSettingsStore
 import name.alexwayfer.customtv.data.MentionPageSettingsStore
@@ -25,6 +26,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     val settings: StateFlow<AppSettings?> = AppSettingsStore.restored
     val chat = ChatPageSettingsActions(viewModelScope, ChatPageSettingsStore(application))
+    val badges = ChatBadgeSettingsActions(viewModelScope, ChatBadgeSettingsStore(application))
     val mentions = MentionPageSettingsActions(viewModelScope, MentionPageSettingsStore(application))
     val hiddenMessages = HiddenMessageSettingsActions(viewModelScope, HiddenMessageSettingsStore(application))
     val repeatedMessages = RepeatedMessageSettingsActions(viewModelScope, RepeatedMessageSettingsStore(application))
@@ -37,7 +39,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * large for saved state. A new opening gets a new editor, which reads the Gist again.
      */
     internal fun chatterLabelsEditor(opening: String): ChatterLabelsEditorState {
-        labelsEditor?.let { (key, editor) -> if (key == opening) return editor }
+        labelsEditor?.let { [key, editor] -> if (key == opening) return editor }
         return ChatterLabelsEditorState().also { labelsEditor = opening to it }
     }
 

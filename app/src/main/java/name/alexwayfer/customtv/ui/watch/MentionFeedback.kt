@@ -78,7 +78,7 @@ internal fun MentionAlerts(
         var baselineGeneration: Int? = null
         var seen = emptySet<String>()
         var soundJob: Job? = null
-        timeline.collect { (current, generation) ->
+        timeline.collect { [current, generation] ->
             val previouslySeen = seen
             seen = current.map { it.id }.toSet()
             if (mentionBaselineResets(baselineGeneration, generation)) {

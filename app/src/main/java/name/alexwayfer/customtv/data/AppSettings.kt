@@ -26,6 +26,13 @@ data class AppSettings(
     val swipeModeration: Boolean = true,
     /** Premium: a badge with the place of each of the channel's top chatters, as StreamElements counts them. */
     val topChatterBadges: Boolean = true,
+    /**
+     * The places shown before a chatter's name, with the last place showing the hidden count when there are more;
+     * [BADGE_LIMIT_ALL] shows them all.
+     */
+    val badgeLimit: Int = DEFAULT_BADGE_LIMIT,
+    /** Which icons before a name stay when not all of them fit, the most important first. */
+    val badgeOrder: List<BadgeCategory> = BadgeCategory.entries,
     val highlightMentions: Boolean = true,
     val mentionVibration: Boolean = true,
     val mentionVibrationMs: Int = 400,

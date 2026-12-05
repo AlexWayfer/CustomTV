@@ -52,5 +52,7 @@ data class WatchPlacement(
     val inPictureInPicture: Boolean = false,
     val minimized: Boolean = false,
     val hidden: Boolean = false,
+    /** Settles straight to full screen or mini without animating into or out of the corner, as behind the settings. */
+    val snapCollapse: Boolean = false,
     val appNavigationBarHeightPx: Int = 0,
 )

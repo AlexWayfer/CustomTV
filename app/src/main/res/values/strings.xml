@@ -606,6 +606,8 @@
     <string name="minimize">Minimize</string>
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>
+    <string name="player_seek_back_10">Seek back 10 seconds</string>
+    <string name="player_seek_forward_10">Seek forward 10 seconds</string>
     <string name="player_zoom_reset">Reset zoom</string>
     <string name="player_zoom_scale" translatable="false">%1$.1f×</string>
     <string name="sleep_timer">Sleep timer</string>
@@ -852,4 +854,16 @@
     <string name="settings_section_privacy">Privacy</string>
     <string name="activity_statistics">Usage statistics</string>
     <string name="activity_statistics_hint">Send the developer daily usage, a random installation identifier, and the app and Android versions. Viewing history and messages are not sent.</string>
+    <string name="chat_badges_section">Badges by the name</string>
+    <string name="chat_badge_limit">Badges shown</string>
+    <string name="chat_badge_limit_all">All</string>
+    <string name="chat_badge_limit_hint">When there are more, the last place shows how many are hidden, and a tap on it opens the chatter\'s card with all of them.</string>
+    <string name="chat_badge_order">Which ones stay</string>
+    <string name="chat_badge_order_hint">When not all of them fit, the top ones stay, with only one label among them. In chat they keep their usual order. Hold a row to move it.</string>
+    <string name="chat_badge_category_role">Channel role</string>
+    <string name="chat_badge_category_prediction">Prediction</string>
+    <string name="chat_badge_category_top_chatter">Top chatter</string>
+    <string name="chat_badge_category_subscription">Subscription</string>
+    <string name="chat_badge_category_other_twitch">Other Twitch badges</string>
+    <string name="chat_badge_category_third_party">7TV, FFZ, and BTTV</string>
 </resources>

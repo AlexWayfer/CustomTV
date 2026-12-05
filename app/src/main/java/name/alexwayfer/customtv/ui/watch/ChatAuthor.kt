@@ -1,6 +1,7 @@
 package name.alexwayfer.customtv.ui.watch
 
 import name.alexwayfer.customtv.ui.watch.chatter.ChatterLabelIcons
+import name.alexwayfer.customtv.ui.watch.chatter.LocalChatterLabels
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import name.alexwayfer.customtv.chat.ChatBadge
+import name.alexwayfer.customtv.chat.authorIcons
 import name.alexwayfer.customtv.chat.shownBadges
 
 @Composable
@@ -38,12 +40,18 @@ internal fun ChatNameWithBadges(
 ) {
     val cosmetics = rememberChatterCosmetics(userId)
     val paint = rememberNamePaintTextStyle(cosmetics.paint, color)
+    val icons = authorIcons(
+        topChatter = topChatterLogin?.let { topChatterBadge(it) } != null,
+        badges = shownBadges(badges, badgeUrls, cosmetics.badges),
+        labels = userId?.let(LocalChatterLabels.current::get).orEmpty(),
+        collapse = LocalBadgeCollapse.current,
+    )
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TopChatterNameIcon(login = topChatterLogin, badgeSize = badgeSize)
-        shownBadges(badges, badgeUrls, cosmetics.badges).forEach { badge ->
+        TopChatterNameIcon(login = topChatterLogin?.takeIf { icons.topChatter }, badgeSize = badgeSize)
+        icons.badges.forEach { badge ->
             AsyncImage(
                 model = badge.url,
                 contentDescription = badge.description,
@@ -55,7 +63,8 @@ internal fun ChatNameWithBadges(
                 contentScale = ContentScale.Fit,
             )
         }
-        ChatterLabelIcons(userId = userId, badgeSize = badgeSize)
+        ChatterLabelIcons(labels = icons.labels, badgeSize = badgeSize)
+        HiddenBadgeCount(hidden = icons.hidden, badgeSize = badgeSize)
         if (paint == null) {
             Text(
                 text = displayName,

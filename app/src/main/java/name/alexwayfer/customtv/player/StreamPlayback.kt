@@ -40,6 +40,9 @@ object StreamPlayback {
     /** What the screen shows of the playback, such as Play while the viewer paused. */
     internal val playback: StateFlow<PlayerPlayback> = mutablePlayback.asStateFlow()
 
+    private val mutablePlaybackConfirmed = MutableStateFlow(false)
+    internal val playbackConfirmed: StateFlow<Boolean> = mutablePlaybackConfirmed.asStateFlow()
+
     class Commands(
         val play: () -> Unit,
         /** Pauses the page and calls back once the page has run the pause. */
@@ -232,6 +235,7 @@ object StreamPlayback {
     /** Tells the media session and the screen what changed. */
     private fun syncState() {
         mutablePlayback.value = playerPlayback(userPaused, awaitingPlayback, isPlaybackConfirmed, offline)
+        mutablePlaybackConfirmed.value = isPlaybackConfirmed
         PlayerPlaybackService.sync()
     }
 

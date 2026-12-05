@@ -101,7 +101,7 @@ internal class ChatBadgeLoader(
 
     // FFZ's custom moderator and VIP badges keep the title of the Twitch badge they replace.
     private fun badgeUrls(twitch: Map<String, StoredBadge>, ffz: Map<String, String>): ChannelBadgeUrls {
-        val custom = withTitles(ffz.mapValues { (badge, url) -> StoredBadge(url, twitch[badge]?.title) })
+        val custom = withTitles(ffz.mapValues { [badge, url] -> StoredBadge(url, twitch[badge]?.title) })
         return ChannelBadgeUrls(twitch.mapValues { it.value.url }, custom.mapValues { it.value.url })
     }
 

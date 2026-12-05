@@ -28,7 +28,7 @@ internal object UsherAudioOnly {
         val url = signedUrl ?: audioOnlyUrl ?: return null
         return try {
             val builder = Request.Builder().url(url)
-            request.requestHeaders.forEach { (name, value) ->
+            request.requestHeaders.forEach { [name, value] ->
                 // OkHttp unpacks gzip only when it asks for it itself.
                 if (!name.equals("Accept-Encoding", ignoreCase = true)) builder.header(name, value)
             }
@@ -55,7 +55,7 @@ internal object UsherAudioOnly {
             val contentType = response.header("Content-Type") ?: "application/vnd.apple.mpegurl"
             val headers = response.headers.toMultimap()
                 .filterKeys { name -> name.lowercase() !in DROPPED_HEADERS }
-                .mapValues { (_, values) -> values.joinToString(", ") }
+                .mapValues { [_, values] -> values.joinToString(", ") }
             WebResourceResponse(
                 contentType.substringBefore(';').trim(),
                 "utf-8",

@@ -159,7 +159,7 @@ internal fun readUserEmotePages(maxPages: Int, fetch: (cursor: String?) -> UserE
                 smilies += page.parsed.smilies
                 turbo += page.parsed.turbo
                 unlocked += page.parsed.unlocked
-                page.parsed.typeCounts.forEach { (type, count) ->
+                page.parsed.typeCounts.forEach { [type, count] ->
                     typeCounts[type] = typeCounts.getOrDefault(type, 0) + count
                 }
                 val next = page.parsed.cursor
@@ -267,7 +267,7 @@ internal object TwitchEmoteCatalogRepository {
     }
 
     private fun rememberUserEmotes(userId: String, pages: Int, emotes: UserTwitchEmotes, typeCounts: Map<String, Int>) {
-        val kinds = typeCounts.entries.joinToString(" ") { (type, count) -> "$type=$count" }
+        val kinds = typeCounts.entries.joinToString(" ") { [type, count] -> "$type=$count" }
         AppLog.i(TAG, "user emotes pages=$pages smilies=${emotes.smilies.size} turbo=${emotes.turbo.size} $kinds")
         users[userId] = emotes
     }

@@ -44,8 +44,13 @@ class GitHubReleaseTest {
 
     @Test
     fun theReleaseBodyGivesTheApksNotes() {
-        val json = JSONObject(release(asset()))
-            .put("body", "* Fix playback\n\n### Russian\n* Исправлено воспроизведение")
+        val body = """
+            * Fix playback
+
+            ### Russian
+            * Исправлено воспроизведение
+        """.trimIndent()
+        val json = JSONObject(release(asset())).put("body", body)
 
         assertEquals(listOf("Исправлено воспроизведение"), githubLatestApk(json.toString())?.notes?.forLanguage("ru"))
     }

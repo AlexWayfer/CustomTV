@@ -6,6 +6,7 @@ import name.alexwayfer.customtv.ui.watch.DismissWhenPlayerContentHidden
 import name.alexwayfer.customtv.ui.watch.LocalImeDismissFocus
 import name.alexwayfer.customtv.ui.watch.LocalSheetKeyboard
 import name.alexwayfer.customtv.ui.watch.OpenWhenPlayerContentShown
+import name.alexwayfer.customtv.ui.watch.askForFieldAfterWindowFocus
 import name.alexwayfer.customtv.ui.watch.blockClicks
 import name.alexwayfer.customtv.ui.watch.chatFieldSideButtons
 import name.alexwayfer.customtv.ui.watch.player.chatInputBarAlpha
@@ -61,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -197,6 +199,7 @@ private fun ChatComposerRestrictionEffect(input: ChatInput, composer: ChatCompos
 /** What asks for the field once: confirmed rules, a shared text, and Reply or Share. */
 @Composable
 private fun ChatFieldRequestEffects(input: ChatInput, composer: ChatComposerState, actions: ChatInputActions) {
+    val windowInfo = LocalWindowInfo.current
     val draft = input.compose.draft
     val timedOut by rememberUpdatedState(input.timedOut)
     val menuMention = composer.mentionAfterMenu
@@ -204,13 +207,15 @@ private fun ChatFieldRequestEffects(input: ChatInput, composer: ChatComposerStat
         if (menuMention == null) return@LaunchedEffect
         composer.mentionAfterMenu = null
         actions.editor.insertMention(menuMention)
-        actions.askForField()
+        askForFieldAfterWindowFocus(windowInfo, actions::askForField)
     }
     // Runs after the confirmed rules removed the tap cover, so the field's focus requester is attached.
     LaunchedEffect(composer.focusAfterRules) {
         if (!composer.focusAfterRules) return@LaunchedEffect
-        actions.focusField()
-        composer.focusAfterRules = false
+        askForFieldAfterWindowFocus(windowInfo) {
+            actions.focusField()
+            composer.focusAfterRules = false
+        }
     }
     val shareOffer = input.compose.shareOffer
     // An offer's text, such as an unlocked emote, goes in the field once, before the field asks for the keyboard.
@@ -222,19 +227,19 @@ private fun ChatFieldRequestEffects(input: ChatInput, composer: ChatComposerStat
     // Choosing Share asks for the field once, like Reply.
     LaunchedEffect(shareOffer?.focusRequest) {
         shareOffer?.focusRequest?.take() ?: return@LaunchedEffect
-        actions.askForField()
+        askForFieldAfterWindowFocus(windowInfo, actions::askForField)
     }
     val replyFocusRequest = input.compose.replyFocusRequest
     LaunchedEffect(replyFocusRequest) {
         replyFocusRequest?.take() ?: return@LaunchedEffect
-        actions.askForField()
+        askForFieldAfterWindowFocus(windowInfo, actions::askForField)
     }
     // Mention puts the nick at the cursor once, then asks for the field as Reply does.
     val mentionRequest = input.compose.mentionRequest
     LaunchedEffect(mentionRequest) {
         val name = mentionRequest?.take() ?: return@LaunchedEffect
         actions.editor.insertMention(name)
-        actions.askForField()
+        askForFieldAfterWindowFocus(windowInfo, actions::askForField)
     }
 }
 

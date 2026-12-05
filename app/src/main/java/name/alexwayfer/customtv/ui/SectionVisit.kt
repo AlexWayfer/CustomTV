@@ -22,7 +22,7 @@ internal data class SectionVisit(val section: AppSection, val settingsVisit: Int
         val Saver: Saver<SectionVisit, Any> = Saver(
             save = { arrayListOf(it.section, it.settingsVisit) },
             restore = { saved ->
-                val (section, visit) = saved as List<*>
+                val [section, visit] = saved as List<*>
                 SectionVisit(section as AppSection, visit as Int)
             },
         )

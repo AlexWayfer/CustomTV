@@ -16,7 +16,11 @@ internal fun showAppShell(
     watching: Boolean,
     minimized: Boolean,
     section: AppSection,
-): Boolean = !inPictureInPicture && (!watching || minimized || sectionStaysUnderPlayer(section))
+    settingsOverPlayer: Boolean = false,
+): Boolean {
+    val yields = !watching || minimized || sectionStaysUnderPlayer(section)
+    return !inPictureInPicture && (yields || settingsOverPlayer)
+}
 
 /**
  * A full stream stays over the channel profile it was opened from, and the profile stays composed

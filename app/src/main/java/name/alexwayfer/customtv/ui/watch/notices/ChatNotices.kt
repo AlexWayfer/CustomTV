@@ -64,7 +64,7 @@ internal fun ChatNotices(
     val expandKeys = chatNoticeExpandKeys(cardEvents, pin, drops)
     var expandedKey by remember { mutableStateOf<String?>(null) }
     val anyExpanded = expandedKey != null && expandedKey in expandKeys.values
-    val (pages, firstArrivalOrder) = rememberNoticeOrder(items, anyExpanded)
+    val [pages, firstArrivalOrder] = rememberNoticeOrder(items, anyExpanded)
     // The block slides down from the top as its first notice arrives and back up after its last one
     // leaves, still showing that last notice on the way out.
     val snapshot = rememberLastNonNull(

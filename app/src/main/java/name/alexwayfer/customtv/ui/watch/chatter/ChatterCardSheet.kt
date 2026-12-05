@@ -35,7 +35,6 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,12 +69,8 @@ import name.alexwayfer.customtv.chat.ChatBadge
 import name.alexwayfer.customtv.chat.ChatMessage
 import name.alexwayfer.customtv.chat.ChatterFollow
 import name.alexwayfer.customtv.chat.ChatterHistory
-import name.alexwayfer.customtv.chat.ChatterProfile
 import name.alexwayfer.customtv.chat.ChatterSubscription
-import name.alexwayfer.customtv.chat.chatterCardOffersReport
-import name.alexwayfer.customtv.chat.chatterCardOffersWhisper
 import name.alexwayfer.customtv.chat.chatterFactCopyText
-import name.alexwayfer.customtv.chat.chatterSubscription
 import name.alexwayfer.customtv.chat.shownUnits
 import name.alexwayfer.customtv.data.ChatterCardCache
 import name.alexwayfer.customtv.data.LabeledChatter
@@ -116,7 +111,10 @@ internal val LocalOwnChannelFollow = compositionLocalOf<OwnChannelFollow?> { nul
 /** The signed-in user's badges in this channel, such as a moderator's; null while unknown or in a recording. */
 internal val LocalOwnChatBadges = compositionLocalOf<List<ChatBadge>?> { null }
 
-internal val LocalOpenChatterCard = compositionLocalOf<(ChatterCardRequest) -> Unit> { {} }
+internal val LocalOpenChatterCard = compositionLocalOf<((ChatterCardRequest) -> Unit)?> { null }
+
+/** Login of the chatter whose card is currently open; null outside a chatter card. */
+internal val LocalOpenChatterCardLogin = compositionLocalOf<String?> { null }
 
 /** Opens a chatter's full channel profile; without one, the card's header is not a button. */
 internal val LocalOpenChatterProfile = compositionLocalOf<((ChannelPreview) -> Unit)?> { null }
@@ -129,35 +127,51 @@ internal fun ChatterCardHost(
     selfLogin: String,
     chatterHistory: StateFlow<ChatterHistory>,
     fieldCardOpen: OneShotRequest<ChatterCardRequest>?,
-    /** A chat row; `replyable` is false for a message from the moderation logs, which is not in this chat. */
-    renderMessage: @Composable (message: ChatMessage, replyable: Boolean) -> Unit,
+    onReply: ((ChatMessage) -> Unit)?,
+    /** A chat row; `onReply` is null where the row is not in this chat or the chat cannot reply. */
+    renderMessage: @Composable (message: ChatMessage, onReply: ((ChatMessage) -> Unit)?) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    var request by remember { mutableStateOf<ChatterCardRequest?>(null) }
+    var backStack by remember { mutableStateOf<List<ChatterCardStackEntry>>(emptyList()) }
     val sheetKeyboard = LocalSheetKeyboard.current
     val mention = LocalOnChatMention.current
-    OpenWhenPlayerContentShown(fieldCardOpen) { open -> sheetKeyboard.open { request = open } }
+    OpenWhenPlayerContentShown(fieldCardOpen) { open ->
+        sheetKeyboard.open { backStack = listOf(ChatterCardStackEntry(open)) }
+    }
     CompositionLocalProvider(LocalOpenChatterCard provides { card ->
-        sheetKeyboard.open { request = card }
+        sheetKeyboard.open { backStack = listOf(ChatterCardStackEntry(card)) }
     }) {
         content()
-        request?.let { card ->
+        backStack.lastOrNull()?.let { entry ->
             ChatterCardSheet(
-                card = card,
+                card = entry.card,
                 selfLogin = selfLogin,
                 chatterHistory = chatterHistory,
-                renderMessage = { renderMessage(it, true) },
-                renderLoggedMessage = { renderMessage(it, false) },
+                renderMessage = renderMessage,
                 onDismiss = {
-                    request = null
+                    backStack = emptyList()
                     sheetKeyboard.onDismiss()
                 },
                 // Not through onDismiss: the field takes the keyboard right away, so it is not hidden first.
+                onReply = onReply?.let { reply ->
+                    { message: ChatMessage ->
+                        backStack = emptyList()
+                        reply(message)
+                    }
+                },
                 onMention = mention?.let { mentionChatter ->
                     { login: String, displayName: String ->
-                        request = null
+                        backStack = emptyList()
                         mentionChatter(login, displayName)
                     }
+                },
+                nav = entry.nav,
+                stackDepth = backStack.size,
+                onOpenCard = { nextCard -> backStack = backStack + ChatterCardStackEntry(nextCard) },
+                onPopCard = if (backStack.size > 1) {
+                    { backStack = backStack.dropLast(1) }
+                } else {
+                    null
                 },
             )
         }
@@ -170,28 +184,42 @@ internal fun ChatterCardSheet(
     card: ChatterCardRequest,
     selfLogin: String,
     chatterHistory: StateFlow<ChatterHistory>,
-    renderMessage: @Composable (ChatMessage) -> Unit,
-    renderLoggedMessage: @Composable (ChatMessage) -> Unit,
+    /** A chat row; `onReply` is null where the row is not in this chat or the chat cannot reply. */
+    renderMessage: @Composable (message: ChatMessage, onReply: ((ChatMessage) -> Unit)?) -> Unit,
     onDismiss: () -> Unit,
+    /** Closes the card and starts a reply to the message; null where the chat cannot reply. */
+    onReply: ((ChatMessage) -> Unit)?,
     /** Closes the card and mentions the chatter in the draft; null where the chat has no field. */
     onMention: ((login: String, displayName: String) -> Unit)?,
+    nav: ChatterCardNavigation = remember(card.login) { ChatterCardNavigation(card.page) },
+    stackDepth: Int = 1,
+    onOpenCard: ((ChatterCardRequest) -> Unit)? = null,
+    onPopCard: (() -> Unit)? = null,
 ) {
     DismissWhenPlayerContentHidden(onDismiss)
-    val history by rememberChatterHistory(card.login, chatterHistory)
-    val key = card.login.lowercase()
-    val userMessages = history.messages[key].orEmpty()
-    val userMentions = history.mentions[key].orEmpty()
-    val nav = remember(card.login) { ChatterCardNavigation(card.page) }
-    val load = rememberChatterCardLoad(card.login, card.userId)
-    val chatter = chatterCardChatter(card, selfLogin, load.profile, userMessages, userMentions)
     val sheetState = rememberModalSheetState()
-    val scroll = rememberChatterCardScroll()
-    FollowChatterMessagesEnd(nav.page, scroll)
-    val dismissSheet = rememberHideThenDismiss(sheetState, onDismiss)
-    val dismissThenMention = rememberHideThenDismiss(sheetState) { onMention?.invoke(chatter.login, chatter.name) }
     val sheetInsets = chatterCardSheetInsets()
-    val pageTransition = updateTransition(nav.page, label = "chatterCardPage")
-    val contentMaxHeight = pageTransition.animateChatterCardContentMaxHeight(sheetInsets)
+    val nestedOpenChatterCard = onOpenCard ?: LocalOpenChatterCard.current
+    val currentNav by rememberUpdatedState(nav)
+    val currentOnPopCard by rememberUpdatedState(onPopCard)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val scope = rememberCoroutineScope()
+    val hideSheet = remember(scope, sheetState) {
+        var hiding = false
+        {
+            if (!hiding) {
+                hiding = true
+                scope.launch {
+                    try {
+                        sheetState.hide()
+                        if (!sheetState.isVisible) currentOnDismiss()
+                    } finally {
+                        hiding = false
+                    }
+                }
+            }
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -199,25 +227,83 @@ internal fun ChatterCardSheet(
     ) {
         NoSheetWindowDim()
         BackHandler {
-            if (nav.page != ChatterCardPage.Profile) nav.back() else dismissSheet.value()
+            when {
+                currentNav.page != ChatterCardPage.Profile -> currentNav.back()
+                currentOnPopCard != null -> currentOnPopCard?.invoke()
+                else -> hideSheet()
+            }
         }
-        // The other pages keep the chatter's banner folded on top, so their own titles need no name.
-        val pinTarget = if (nav.page == ChatterCardPage.Profile) 0f else 1f
-        val pin by animateFloatAsState(pinTarget, label = "chatterCardHeaderPin")
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                // Label fields may use more room; other pages stop below the player.
-                .chatterCardHeight(contentMaxHeight, sheetInsets),
-        ) {
-            ChatterCardSheetHeader(
-                profile = load.profile,
-                chatter = chatter,
-                collapse = scroll.headerCollapse,
-                pinProgress = { pin },
-                onDismiss = onDismiss,
-                onMention = if (onMention != null) dismissThenMention.value else null,
+        AnimatedContent(
+            targetState = ChatterCardSheetSlot(card = card, nav = nav, depth = stackDepth),
+            transitionSpec = { lateralTransform(forward = targetState.depth >= initialState.depth) },
+            contentKey = { it.nav },
+            label = "chatterCardStack",
+        ) { slot ->
+            ChatterCardSheetBody(
+                card = slot.card,
+                selfLogin = selfLogin,
+                chatterHistory = chatterHistory,
+                sheetState = sheetState,
+                sheetInsets = sheetInsets,
+                nav = slot.nav,
+                openChatterCard = nestedOpenChatterCard,
+                renderMessage = renderMessage,
+                onDismiss = onDismiss, onReply = onReply, onMention = onMention,
             )
+        }
+    }
+}
+
+private data class ChatterCardSheetSlot(
+    val card: ChatterCardRequest,
+    val nav: ChatterCardNavigation,
+    val depth: Int,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChatterCardSheetBody(
+    card: ChatterCardRequest,
+    selfLogin: String,
+    chatterHistory: StateFlow<ChatterHistory>,
+    sheetState: SheetState,
+    sheetInsets: WindowInsets,
+    nav: ChatterCardNavigation,
+    openChatterCard: ((ChatterCardRequest) -> Unit)?,
+    renderMessage: @Composable (message: ChatMessage, onReply: ((ChatMessage) -> Unit)?) -> Unit,
+    onDismiss: () -> Unit,
+    onReply: ((ChatMessage) -> Unit)?,
+    onMention: ((login: String, displayName: String) -> Unit)?,
+) {
+    val history by rememberChatterHistory(card.login, chatterHistory)
+    val key = card.login.lowercase()
+    val userMessages = history.messages[key].orEmpty()
+    val userMentions = history.mentions[key].orEmpty()
+    val load = rememberChatterCardLoad(card.login, card.userId)
+    val chatter = chatterCardChatter(card, selfLogin, load.profile, userMessages, userMentions)
+    val scroll = rememberChatterCardScroll()
+    FollowChatterMessagesEnd(nav.page, scroll)
+    val dismiss = rememberChatterCardDismiss(sheetState, chatter, onReply, onMention)
+    val pageTransition = updateTransition(nav.page, label = "chatterCardPage")
+    val contentMaxHeight = pageTransition.animateChatterCardContentMaxHeight(sheetInsets)
+    // The other pages keep the chatter's banner folded on top, so their own titles need no name.
+    val pinTarget = if (nav.page == ChatterCardPage.Profile) 0f else 1f
+    val pin by animateFloatAsState(pinTarget, label = "chatterCardHeaderPin")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            // Label fields may use more room; other pages stop below the player.
+            .chatterCardHeight(contentMaxHeight, sheetInsets),
+    ) {
+        ChatterCardSheetHeader(
+            profile = load.profile,
+            chatter = chatter,
+            collapse = scroll.headerCollapse,
+            pinProgress = { pin },
+            onDismiss = onDismiss,
+            onMention = dismiss.mention,
+        )
+        CompositionLocalProvider(LocalOpenChatterCard provides openChatterCard) {
             // The recent messages and the logs pages come in from the end and go back the way they came.
             pageTransition.AnimatedContent(
                 transitionSpec = { lateralTransform(forward = targetState != ChatterCardPage.Profile) },
@@ -230,8 +316,8 @@ internal fun ChatterCardSheet(
                     load = load,
                     scroll = scroll,
                     nav = nav,
-                    renderMessage = renderMessage,
-                    renderLoggedMessage = renderLoggedMessage,
+                    renderMessage = { renderMessage(it, dismiss.reply) },
+                    renderLoggedMessage = { renderMessage(it, null) },
                     onDismiss = onDismiss,
                 )
             }
@@ -239,48 +325,48 @@ internal fun ChatterCardSheet(
     }
 }
 
-/** Slides the sheet away, then lets it go once it is hidden. */
+private class ChatterCardDismiss(
+    val reply: ((ChatMessage) -> Unit)?,
+    val mention: (() -> Unit)?,
+)
+
+/** Slides the sheet away, then runs the chosen exit once it is hidden. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun rememberHideThenDismiss(sheetState: SheetState, onDismiss: () -> Unit): State<() -> Unit> {
+private fun rememberChatterCardDismiss(
+    sheetState: SheetState,
+    chatter: ChatterCardChatter,
+    onReply: ((ChatMessage) -> Unit)?,
+    onMention: ((login: String, displayName: String) -> Unit)?,
+): ChatterCardDismiss {
     val scope = rememberCoroutineScope()
-    return rememberUpdatedState {
-        scope.launch { sheetState.hide() }.invokeOnCompletion {
-            if (!sheetState.isVisible) onDismiss()
+    val currentReply by rememberUpdatedState(onReply)
+    val currentMention by rememberUpdatedState(onMention)
+    val hideThen = remember(scope, sheetState) {
+        var hiding = false
+        { afterHidden: () -> Unit ->
+            if (!hiding) {
+                hiding = true
+                scope.launch {
+                    try {
+                        sheetState.hide()
+                        if (!sheetState.isVisible) afterHidden()
+                    } finally {
+                        hiding = false
+                    }
+                }
+            }
         }
     }
-}
-
-/** The chatter of the [card] as far as their loaded [profile] tells, with their [messages] and [mentions] here. */
-@Composable
-private fun chatterCardChatter(
-    card: ChatterCardRequest,
-    selfLogin: String,
-    profile: ChatterProfile?,
-    messages: List<ChatMessage>,
-    mentions: List<ChatMessage>,
-): ChatterCardChatter {
-    val shownLogin = profile?.login?.takeIf { it.isNotBlank() } ?: card.login
-    // A card opened by `/user` for someone who has not written here gets the ID from the loaded profile.
-    val knownUserId = card.userId ?: profile?.userId
-    val badges = rememberChatterCardBadges(card, knownUserId)
-    val shownBadges = badges.badges.orEmpty()
-    val selfUserId = LocalOwnChannelFollow.current?.userId
-    return ChatterCardChatter(
-        login = shownLogin,
-        name = profile?.displayName?.takeIf { it.isNotBlank() } ?: card.displayName,
-        userId = knownUserId,
-        selfLogin = selfLogin,
-        badgeUrls = badges.imageUrls,
-        badgeLines = rememberChatterBadgeLines(shownBadges, badges.imageUrls),
-        subscription = remember(shownBadges) { chatterSubscription(shownBadges) },
-        messages = messages,
-        mentions = mentions,
-        // The row in the chat follows a deletion, so the card shows that copy of the message.
-        sourceMessage = card.message?.let { source -> messages.find { it.id == source.id } ?: source },
-        whisper = chatterCardOffersWhisper(knownUserId, card.login, selfUserId, selfLogin),
-        report = chatterCardOffersReport(knownUserId, card.login, selfUserId, selfLogin),
-        modTools = rememberChatterModTools(knownUserId, shownLogin, badges.badges),
+    return ChatterCardDismiss(
+        reply = onReply?.let { { message -> hideThen { currentReply?.invoke(message) } } },
+        mention = onMention?.let {
+            {
+                val login = chatter.login
+                val name = chatter.name
+                hideThen { currentMention?.invoke(login, name) }
+            }
+        },
     )
 }
 
@@ -297,42 +383,44 @@ private fun ChatterCardPageContent(
     renderLoggedMessage: @Composable (ChatMessage) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (page == ChatterCardPage.Profile) Modifier.animateContentSize() else Modifier),
-    ) {
-        when (page) {
-            ChatterCardPage.ModLogs -> ChatterCardModLogsPage(
-                tools = chatter.modTools,
-                initialTab = nav.modLogsTab,
-                renderMessage = renderLoggedMessage,
-                onBack = nav::back,
-            )
-            ChatterCardPage.Labels -> chatter.userId?.let { id ->
-                ChatterCardLabelsPage(
-                    chatter = LabeledChatter(id, chatter.login, chatter.name),
+    CompositionLocalProvider(LocalOpenChatterCardLogin provides card.login) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (page == ChatterCardPage.Profile) Modifier.animateContentSize() else Modifier),
+        ) {
+            when (page) {
+                ChatterCardPage.ModLogs -> ChatterCardModLogsPage(
+                    tools = chatter.modTools,
+                    initialTab = nav.modLogsTab,
+                    renderMessage = renderLoggedMessage,
                     onBack = nav::back,
-                    channel = LocalChatterCheckChannel.current,
                 )
+                ChatterCardPage.Labels -> chatter.userId?.let { id ->
+                    ChatterCardLabelsPage(
+                        chatter = LabeledChatter(id, chatter.login, chatter.name),
+                        onBack = nav::back,
+                        channel = LocalChatterCheckChannel.current,
+                    )
+                }
+                ChatterCardPage.Portrait -> ChatterPortraitPageFor(card, chatter, load, onDismiss, onBack = nav::back)
+                // Each page's header stays in place while the rest scrolls under it.
+                ChatterCardPage.Messages -> ChatterMessagesPage(
+                    title = stringResource(R.string.chatter_card_last_messages_count, chatter.messages.size),
+                    messages = chatter.messages,
+                    scroll = scroll.messages,
+                    renderMessage = renderMessage,
+                    onBack = nav::back,
+                )
+                ChatterCardPage.Mentions -> ChatterMessagesPage(
+                    title = chatterMentionsTitle(chatter.mentions.size),
+                    messages = chatter.mentions,
+                    scroll = scroll.mentions,
+                    renderMessage = renderMessage,
+                    onBack = nav::back,
+                )
+                ChatterCardPage.Profile -> ChatterProfilePage(chatter, load, scroll, nav, renderMessage, onDismiss)
             }
-            ChatterCardPage.Portrait -> ChatterPortraitPageFor(card, chatter, load, onDismiss, onBack = nav::back)
-            // Each page's header stays in place while the rest scrolls under it.
-            ChatterCardPage.Messages -> ChatterMessagesPage(
-                title = stringResource(R.string.chatter_card_last_messages_count, chatter.messages.size),
-                messages = chatter.messages,
-                scroll = scroll.messages,
-                renderMessage = renderMessage,
-                onBack = nav::back,
-            )
-            ChatterCardPage.Mentions -> ChatterMessagesPage(
-                title = chatterMentionsTitle(chatter.mentions.size),
-                messages = chatter.mentions,
-                scroll = scroll.mentions,
-                renderMessage = renderMessage,
-                onBack = nav::back,
-            )
-            ChatterCardPage.Profile -> ChatterProfilePage(chatter, load, scroll, nav, renderMessage, onDismiss)
         }
     }
 }
@@ -452,7 +540,7 @@ internal fun ChatterCardLoadingFact(icon: ImageVector, description: String, modi
 @Composable
 internal fun calendarAgeText(age: CalendarAge): String {
     val resources = LocalResources.current
-    return age.shownUnits().joinToString(" ") { (unit, count) ->
+    return age.shownUnits().joinToString(" ") { [unit, count] ->
         val plural = when (unit) {
             AgeUnit.Years -> R.plurals.chatter_card_age_years
             AgeUnit.Months -> R.plurals.chatter_card_age_months

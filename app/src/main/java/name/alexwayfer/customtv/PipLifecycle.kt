@@ -38,8 +38,19 @@ internal class PipLifecycle {
         return changed
     }
 
+    /**
+     * Updates from `PictureInPictureUiState.isTransitioningToPip` and [MainActivity.enterPip]. A `false` arrives as the
+     * PiP animation ends, ahead of `onPictureInPictureModeChanged(true)` under config-at-end transitions, so
+     * [enteringPictureInPicture] stays set until [onModeChanged], [onResume], [sync], or [onEnterPipRejected].
+     */
     fun onTransitioningToPip(transitioning: Boolean) {
-        _enteringPictureInPicture.value = transitioning
+        if (transitioning && !_inPictureInPicture.value) {
+            _enteringPictureInPicture.value = true
+        }
+    }
+
+    fun onEnterPipRejected() {
+        _enteringPictureInPicture.value = false
     }
 
     fun onModeChanged(isInPictureInPictureMode: Boolean) {

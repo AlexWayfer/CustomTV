@@ -26,11 +26,25 @@ class ActivityReportTest {
     @Test
     fun signaturesUseExactProtocolMessagesWithoutTrailingNewline() {
         assertEquals(
-            "mecena-activity\ncustomtv\n${report.installationId}\nfree\n1.16.1\nAndroid 16\nnonce",
+            """
+            mecena-activity
+            customtv
+            ${report.installationId}
+            free
+            1.16.1
+            Android 16
+            nonce
+            """.trimIndent(),
             report.signingMessage("nonce"),
         )
         assertEquals(
-            "mecena-activity-attest\ncustomtv\n${report.installationId}\nnonce\nkey",
+            """
+            mecena-activity-attest
+            customtv
+            ${report.installationId}
+            nonce
+            key
+            """.trimIndent(),
             activityEnrollmentMessage(report.installationId, "nonce", "key"),
         )
     }
@@ -60,9 +74,9 @@ class ActivityReportTest {
 
     @Test
     fun successfulResponseRequiresAnExplicitAcknowledgement() {
-        assertTrue(activityReportAccepted(200, "{\"status\":\"ok\",\"verified\":true}"))
-        assertTrue(activityReportAccepted(200, "{\"status\":\"ok\",\"verified\":false}"))
-        assertFalse(activityReportAccepted(503, "{\"status\":\"ok\"}"))
+        assertTrue(activityReportAccepted(200, """{"status":"ok","verified":true}"""))
+        assertTrue(activityReportAccepted(200, """{"status":"ok","verified":false}"""))
+        assertFalse(activityReportAccepted(503, """{"status":"ok"}"""))
         assertFalse(activityReportAccepted(200, "{}"))
         assertFalse(activityReportAccepted(200, "<html>unavailable</html>"))
     }

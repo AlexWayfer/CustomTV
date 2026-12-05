@@ -1,5 +1,35 @@
 # CustomTV (free version)
 
+## v1.22.0 (2026-12-05)
+
+*   Collapse lower-priority chatter badges into a clickable counter with configurable limit and priority
+*   Return to the previous chatter card with Back when opening one card from another
+*   Close the chatter card and bring up the message input when swiping to reply
+*   Show Play/Pause in Picture-in-Picture instead of inactive skip buttons
+*   Stop the home screen from flashing when opening settings from a stream
+*   Hide the Twitch audience plaque in Picture-in-Picture
+*   Fix overly rounded video corners in Picture-in-Picture on Android 17
+*   Prevent audio from a previous stream from playing while switching channels
+*   Stop the open stream and chat from reloading when the wallpaper or system theme colors change
+*   Fix opening chatter cards from reply threads
+*   Fix opening a chatter card while the keyboard is open
+*   Remove the tap highlight on a chatter's name inside their own card
+
+### Russian
+
+*   Менее приоритетные значки чаттеров теперь сворачиваются в кликабельный счётчик; лимит и приоритет можно настроить
+*   При переходе из одной карточки чаттера в другую кнопка «Назад» теперь возвращает к предыдущей карточке
+*   Свайп для ответа в карточке чаттера теперь закрывает её и сразу переводит в поле ввода
+*   В режиме «Картинка в картинке» теперь показывается только кнопка воспроизведения или паузы вместо неактивных кнопок переключения
+*   При открытии настроек со стрима больше не мелькает главный экран
+*   Плашка аудитории Twitch больше не показывается в режиме «Картинка в картинке»
+*   Исправлено чрезмерное скругление углов видео в режиме «Картинка в картинке» на Android 17
+*   Исправлено воспроизведение звука предыдущего стрима во время переключения на другой канал
+*   Открытый стрим и чат больше не перезагружаются при автоматической смене обоев или цветов системы
+*   Исправлено открытие карточки чаттера из веток ответов
+*   Исправлено открытие карточки чаттера при открытой клавиатуре
+*   Убрана подсветка нажатия на имя автора внутри его собственной карточки
+
 ## v1.21.0 (2026-12-02)
 
 *   Switch video quality smoothly without pausing when entering fullscreen or zooming

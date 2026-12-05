@@ -11,8 +11,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import name.alexwayfer.customtv.PipPlaybackTarget
 import name.alexwayfer.customtv.R
-import name.alexwayfer.customtv.setPipEnabled
+import name.alexwayfer.customtv.updatePip
 import name.alexwayfer.customtv.auth.playerYieldsToReloginPrompt
 import name.alexwayfer.customtv.auth.resumeSavedChannel
 import name.alexwayfer.customtv.data.ChannelAvatarRepository
@@ -196,12 +197,16 @@ internal fun AppPipEffects(scene: AppScene) {
         liveClosedWithPip = shell.player.liveClosedWithPip,
         recordingOpen = recordingOpen,
     )
-    LaunchedEffect(pipEnabled) {
-        activity.setPipEnabled(pipEnabled)
+    val pipTarget = PipPlaybackTarget(
+        seekable = recordingOpen,
+        durationSeconds = shell.player.video?.durationSeconds ?: 0L,
+    )
+    LaunchedEffect(pipEnabled, pipTarget) {
+        activity.updatePip(pipEnabled, pipTarget)
     }
     DisposableEffect(activity) {
         onDispose {
-            activity.setPipEnabled(false)
+            activity.updatePip(enabled = false, target = PipPlaybackTarget())
         }
     }
 }

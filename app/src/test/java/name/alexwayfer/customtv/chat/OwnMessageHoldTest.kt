@@ -43,7 +43,7 @@ class OwnMessageHoldTest {
         mapOf(
             "approved" to AutoModNotice.Allowed,
             "denied" to AutoModNotice.Removed,
-        ).forEach { (status, notice) ->
+        ).forEach { [status, notice] ->
             val rows = ownMessageHoldRows(
                 notification("channel.chat.user_message_update", """{"message_id":"m-1","status":"$status"}"""),
                 emptyMap(),

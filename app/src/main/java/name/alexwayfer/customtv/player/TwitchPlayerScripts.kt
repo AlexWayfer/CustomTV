@@ -20,6 +20,9 @@ internal class TwitchPlayerScripts(
 
     val pause: String get() = script("pause.js")
 
+    /** Stops and detaches media in the page a new load replaces, while leaving the new page untouched. */
+    val stopPage: String get() = call("stop-page.js", "'${mediaNetworkPage()}'")
+
     /**
      * Shows a recording's controls with a pointer that enters the player and moves over the video: a tap there
      * would play or pause it. They hide on Twitch's own timer, or at once with [hideControls].
@@ -78,10 +81,10 @@ internal class TwitchPlayerScripts(
 
     /**
      * Hides the control bar in the mini player and picture-in-picture. The bar keeps its layout for height
-     * reporting. Only picture-in-picture also hides the audience plaque.
+     * reporting. Picture-in-picture and the transition into it also hide the audience plaque.
      */
-    fun pictureInPicture(hideControls: Boolean, inPictureInPicture: Boolean): String =
-        call("picture-in-picture.js", "$hideControls, $inPictureInPicture")
+    fun pictureInPicture(hideControls: Boolean, hideDisclosure: Boolean): String =
+        call("picture-in-picture.js", "$hideControls, $hideDisclosure")
 
     /** Sets how long the sound fades on play, pause, start, and close; 0 turns the fades off. */
     fun soundFade(fadeMs: Long): String = call("sound-fade.js", fadeMs.toString())
@@ -108,7 +111,7 @@ internal class TwitchPlayerScripts(
             ""
         }
         val overlayModules = if (name == HIDE_TOP_OVERLAY) {
-            "\n${load(OVERLAY_PAGE_STATE)}\n${load(OVERLAY_CHROME)}\n${load(OVERLAY_PLAYBACK)}"
+            listOf(OVERLAY_PAGE_STATE, OVERLAY_CHROME, OVERLAY_PLAYBACK).joinToString("") { "\n${load(it)}" }
         } else {
             ""
         }

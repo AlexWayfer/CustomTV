@@ -88,6 +88,7 @@ internal fun MinimizablePlayer(
     val fullscreen = rememberPlayerFullscreen(minimized, inPictureInPicture, streamHiding?.partlyHidden == true)
     val progress = when {
         inPictureInPicture -> 0f
+        state.snapCollapse -> if (minimized) 1f else 0f
         state.dragging -> state.dragProgress
         else -> state.collapse.value
     }

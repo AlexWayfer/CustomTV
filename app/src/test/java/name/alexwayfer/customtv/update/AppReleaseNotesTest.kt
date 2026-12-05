@@ -7,7 +7,14 @@ import org.junit.Test
 class AppReleaseNotesTest {
     @Test
     fun theAppLanguageSelectsItsOwnList() {
-        val notes = parseAppReleaseNotes("*   Restore playback\r\n\r\n### Russian\r\n- Восстановлено воспроизведение")
+        val notes = parseAppReleaseNotes(
+            """
+            *   Restore playback
+
+            ### Russian
+            - Восстановлено воспроизведение
+            """.trimIndent().replace("\n", "\r\n"),
+        )
 
         assertEquals(listOf("Restore playback"), notes?.forLanguage("en"))
         assertEquals(listOf("Восстановлено воспроизведение"), notes?.forLanguage("ru"))

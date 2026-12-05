@@ -67,7 +67,7 @@ internal class HeapStructureFixture(private val idSize: Int) {
         string(4, "private-token", sensitive = true)
         string(5, "example.Base")
         string(6, "app")
-        for ((serial, name) in listOf(100 to 1, 101 to 5)) {
+        for ([serial, name] in listOf(100 to 1, 101 to 5)) {
             record(2) { writeInt(serial); id(serial); writeInt(0); id(name) }
         }
         record(0x1c) {
@@ -80,7 +80,7 @@ internal class HeapStructureFixture(private val idSize: Int) {
             secret(4)
             writeByte(0x22); id(201); writeInt(0); writeInt(2); id(100); id(200); id(202)
             // A primitive array's payload is private, while its length and type are structural.
-            for ((type, width) in listOf(4 to 1, 5 to 2, 6 to 4, 7 to 8, 8 to 1, 9 to 2, 10 to 4, 11 to 8)) {
+            for ([type, width] in listOf(4 to 1, 5 to 2, 6 to 4, 7 to 8, 8 to 1, 9 to 2, 10 to 4, 11 to 8)) {
                 writeByte(0x23); id(300 + type); writeInt(0); writeInt(3); writeByte(type); secret(3 * width)
             }
             writeByte(0x20); id(100); writeInt(0); id(101)
@@ -96,8 +96,8 @@ internal class HeapStructureFixture(private val idSize: Int) {
         output.flush()
         bytes = source.toByteArray()
         expected = bytes.copyOf()
-        erased.forEach { (start, size) -> expected.fill(0, start, start + size) }
-        masked.forEach { (start, size) -> expected.fill('?'.code.toByte(), start, start + size) }
+        erased.forEach { [start, size] -> expected.fill(0, start, start + size) }
+        masked.forEach { [start, size] -> expected.fill('?'.code.toByte(), start, start + size) }
     }
 
     private fun DataOutputStream.id(value: Int) {

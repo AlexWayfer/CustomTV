@@ -167,10 +167,7 @@ internal data class WatchScene(
     }
 
     fun dismissToSettings(target: SettingsScrollTarget, sheetReturn: PlayerSheetReturn? = null) {
-        playerState.minimize(
-            before = { navigation.onOpenSettings(target, sheetReturn) },
-            after = navigation.onMinimizeOverSection,
-        )
+        navigation.onOpenSettings(target, sheetReturn)
     }
 
     /** Straight to the field, as [mention] goes: a keyboard already up stays up. */
@@ -213,6 +210,7 @@ internal data class WatchScene(
 
 @Composable
 private fun WatchPlayer(scene: WatchScene) {
+    scene.playerState.snapCollapse = scene.placement.snapCollapse
     MinimizablePlayer(
         state = scene.playerState,
         chromeVisibility = scene.chrome,

@@ -68,6 +68,9 @@ internal class AppShellState(
     /** The stream's sheet that opened the settings; Back from their subpage expands the stream and reopens it. */
     var settingsPlayerReturn by mutableStateOf<PlayerSheetReturn?>(null)
 
+    /** A full-screen stream fading out to reveal the settings, or fading back in over them on Back. */
+    var settingsOverPlayer by mutableStateOf(PlayerSettingsFade.None)
+
     /** The sheet the stream is to reopen, once it shows its content again. */
     var playerSheetReopen by mutableStateOf<OneShotRequest<PlayerSheetReturn>?>(null)
     var profileFirstTabRequest by mutableIntStateOf(0)

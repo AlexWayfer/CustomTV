@@ -35,8 +35,9 @@ internal fun customTvBadgePictures(): Map<CustomTvBadgeEdition, ThirdPartyBadge>
     val free = stringResource(customTvBadgeTitle(CustomTvBadgeEdition.Free))
     return remember(premium, free) {
         mapOf(
-            CustomTvBadgeEdition.Premium to ThirdPartyBadge(badgeUrl(CustomTvBadgeEdition.Premium), premium),
-            CustomTvBadgeEdition.Free to ThirdPartyBadge(badgeUrl(CustomTvBadgeEdition.Free), free),
+            CustomTvBadgeEdition.Premium to
+                ThirdPartyBadge(badgeUrl(CustomTvBadgeEdition.Premium), premium, customTv = true),
+            CustomTvBadgeEdition.Free to ThirdPartyBadge(badgeUrl(CustomTvBadgeEdition.Free), free, customTv = true),
         )
     }
 }

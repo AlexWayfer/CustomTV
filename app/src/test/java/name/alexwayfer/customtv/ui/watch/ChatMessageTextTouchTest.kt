@@ -24,6 +24,7 @@ import name.alexwayfer.customtv.chat.ChatMessage
 import name.alexwayfer.customtv.chat.ChatPart
 import name.alexwayfer.customtv.ui.ComposeHost
 import name.alexwayfer.customtv.ui.watch.chatter.LocalOpenChatterCard
+import name.alexwayfer.customtv.ui.watch.chatter.LocalOpenChatterCardLogin
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -115,10 +116,11 @@ class ChatMessageTextTouchTest {
         }
     }
 
-    private fun showUserMessage(message: ChatMessage) {
+    private fun showUserMessage(message: ChatMessage, openCardLogin: String? = null) {
         compose.setContent {
             CompositionLocalProvider(
                 LocalOpenChatterCard provides { events += "author ${it.login}" },
+                LocalOpenChatterCardLogin provides openCardLogin,
                 LocalOnChatLinkClick provides { events += "link $it" },
             ) {
                 ChatUserMessage(
@@ -228,5 +230,28 @@ class ChatMessageTextTouchTest {
         }
 
         assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
+    fun `a tap on the author's name in their own chatter card does nothing while holding selects the message`() {
+        showUserMessage(WRAPPED_LINK_MESSAGE, openCardLogin = WRAPPED_LINK_MESSAGE.userLogin.uppercase())
+
+        compose.onNodeWithTag(USER_MESSAGE).performTouchInput {
+            click(Offset(40.dp.toPx(), 10.dp.toPx()))
+            longClick(Offset(40.dp.toPx(), 10.dp.toPx()))
+        }
+
+        assertEquals(listOf("select"), events)
+    }
+
+    @Test
+    fun `a tap on another chatter's name in a chatter card still opens their card`() {
+        showUserMessage(WRAPPED_LINK_MESSAGE, openCardLogin = "other_chatter")
+
+        compose.onNodeWithTag(USER_MESSAGE).performTouchInput {
+            click(Offset(40.dp.toPx(), 10.dp.toPx()))
+        }
+
+        assertEquals(listOf("author viewer"), events)
     }
 }

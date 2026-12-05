@@ -49,20 +49,26 @@ internal fun SettingsSectionPage(scene: AppScene) {
     }
 }
 
-/** Opens the settings at [target] as the stream minimizes; Back from them reopens [sheetReturn] when there is one. */
+/** Opens the settings at [target], fading the full-screen stream out over them; Back reopens [sheetReturn]. */
 internal fun AppScene.openSettingsFromPlayer(target: SettingsScrollTarget, sheetReturn: PlayerSheetReturn?) {
     shell.settingsScrollTarget = target
     shell.settingsPlayerReturn = sheetReturn
+    if (watching && !shell.player.liveMinimized && !inPip) {
+        shell.settingsOverPlayer = PlayerSettingsFade.Opening
+    } else {
+        shell.player = shell.player.coveringPlayerMinimized(watching)
+    }
     shell.section = AppSection.Settings
 }
 
 /**
- * Back from the settings a stream's sheet opened expands the stream, which reopens that sheet once it shows its
- * content; the settings close under the covering stream, as a profile opened from it does.
+ * Back from the settings a stream's sheet opened fades the full-screen stream back in over them and reopens that sheet;
+ * the settings close once the stream covers them.
  */
 private fun AppScene.returnToPlayerSheet(sheet: PlayerSheetReturn) {
     shell.settingsPlayerReturn = null
     shell.playerSheetReopen = OneShotRequest(sheet)
+    shell.settingsOverPlayer = PlayerSettingsFade.Closing
     shell.player = shell.player.withLiveMinimized(false)
 }
 

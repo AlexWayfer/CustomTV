@@ -209,7 +209,7 @@ class IrcMessageParserTest {
             "msg-param-sub-plan-name=Prime",
             "room-id=1337",
             "subscriber=1",
-            "system-msg=ronni\\shas\\ssubscribed\\sfor\\s6\\smonths!",
+            """system-msg=ronni\shas\ssubscribed\sfor\s6\smonths!""",
             "tmi-sent-ts=1507246572675",
             "turbo=1",
             "user-id=1337",
@@ -278,7 +278,7 @@ class IrcMessageParserTest {
             "msg-param-recipient-display-name=Target",
             "msg-param-recipient-user-name=target",
             "msg-param-sub-plan=1000",
-            "system-msg=Gifter\\sgifted\\sa\\sTier\\s1\\ssub\\sto\\sTarget!",
+            """system-msg=Gifter\sgifted\sa\sTier\s1\ssub\sto\sTarget!""",
             "tmi-sent-ts=1700000000000",
             "id=gift-1",
         ) + ":tmi.twitch.tv USERNOTICE #channel"
@@ -295,7 +295,7 @@ class IrcMessageParserTest {
         val message = IrcMessageParser.parseUserNotice(
             "@display-name=Generous;login=generous;msg-id=submysterygift;" +
                 "msg-param-mass-gift-count=100;msg-param-sender-count=125;" +
-                "msg-param-sub-plan=2000;system-msg=Generous\\sgifted\\s100\\ssubs;" +
+                """msg-param-sub-plan=2000;system-msg=Generous\sgifted\s100\ssubs;""" +
                 "tmi-sent-ts=1700000000000;id=community-gift-1 " +
                 ":tmi.twitch.tv USERNOTICE #channel",
         )!!
@@ -318,7 +318,7 @@ class IrcMessageParserTest {
         val message = IrcMessageParser.parseUserNotice(
             "@display-name=;login=ananonymousgifter;msg-id=anonsubmysterygift;" +
                 "msg-param-mass-gift-count=10;msg-param-sub-plan=1000;" +
-                "system-msg=An\\sanonymous\\suser\\sgifted\\s10\\ssubs;id=anonymous-gift-1 " +
+                """system-msg=An\sanonymous\suser\sgifted\s10\ssubs;id=anonymous-gift-1 """ +
                 ":tmi.twitch.tv USERNOTICE #channel",
         )!!
 
@@ -347,7 +347,7 @@ class IrcMessageParserTest {
             "msg-id=raid",
             "msg-param-displayName=Raider",
             "msg-param-viewerCount=1234",
-            "system-msg=1234\\sraiders\\sfrom\\sRaider\\shave\\sjoined!",
+            """system-msg=1234\sraiders\sfrom\sRaider\shave\sjoined!""",
             "tmi-sent-ts=1700000000000",
             "id=raid-1",
         ) + ":tmi.twitch.tv USERNOTICE #channel"
@@ -465,8 +465,8 @@ class IrcMessageParserTest {
     fun parseWatchStreakUserNotice() {
         val raw = "@badge-info=;badges=;color=#FF4500;display-name=CoolUser;emotes=;id=streak-1;" +
             "login=cooluser;msg-id=viewermilestone;msg-param-category=watch-streak;" +
-            "msg-param-copoReward=450;msg-param-value=10;system-msg=CoolUser\\swatched\\s10\\s" +
-            "consecutive\\sstreams\\sand\\ssparked\\sa\\swatch\\sstreak!;tmi-sent-ts=1700000000000 " +
+            """msg-param-copoReward=450;msg-param-value=10;system-msg=CoolUser\swatched\s10\s""" +
+            """consecutive\sstreams\sand\ssparked\sa\swatch\sstreak!;tmi-sent-ts=1700000000000 """ +
             ":tmi.twitch.tv USERNOTICE #channel"
         val message = IrcMessageParser.parseUserNotice(raw)
         assertNotNull(message)
@@ -481,8 +481,8 @@ class IrcMessageParserTest {
     @Test
     fun parseWatchStreakUserNoticeWithMessageAndSingularCount() {
         val raw = "@display-name=CoolUser;emotes=;id=streak-2;login=cooluser;msg-id=viewermilestone;" +
-            "msg-param-category=watch-streak;msg-param-value=1;system-msg=CoolUser\\ssparked\\sa\\s" +
-            "watch\\sstreak!;tmi-sent-ts=1700000000000 " +
+            """msg-param-category=watch-streak;msg-param-value=1;system-msg=CoolUser\ssparked\sa\s""" +
+            """watch\sstreak!;tmi-sent-ts=1700000000000 """ +
             ":tmi.twitch.tv USERNOTICE #channel :hello"
         val message = IrcMessageParser.parseUserNotice(raw)
         assertEquals(ChatEventKind.WatchStreak, message!!.eventKind)

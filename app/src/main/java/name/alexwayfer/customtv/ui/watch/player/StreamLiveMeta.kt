@@ -63,11 +63,11 @@ internal fun StreamLiveMeta(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         AnimatedVisibility(visible = viewers != null, enter = HeaderFadeIn, exit = HeaderFadeOut) {
-            val (text, description) = shownViewers ?: return@AnimatedVisibility
+            val [text, description] = shownViewers ?: return@AnimatedVisibility
             StreamViewers(text, description, sharedViewerCount, onViewersClick)
         }
         AnimatedVisibility(visible = uptime != null, enter = HeaderFadeIn, exit = HeaderFadeOut) {
-            val (text, description) = shownUptime ?: return@AnimatedVisibility
+            val [text, description] = shownUptime ?: return@AnimatedVisibility
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.semantics { contentDescription = description },

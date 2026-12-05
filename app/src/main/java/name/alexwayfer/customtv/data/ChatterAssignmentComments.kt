@@ -32,4 +32,4 @@ internal fun updateChatterAssignmentComments(
     }
 }
 
-private val COMMENT_LINE_BREAK = Regex("\\r\\n|[\\r\\n]")
+private val COMMENT_LINE_BREAK = Regex("""\r\n|[\r\n]""")

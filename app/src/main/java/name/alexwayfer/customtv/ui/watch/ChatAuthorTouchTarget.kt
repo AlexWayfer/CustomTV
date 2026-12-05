@@ -62,24 +62,34 @@ internal fun ChatAuthorTouchTarget(
     layout: TextLayoutResult,
     start: Int,
     end: Int,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     onLongClick: (() -> Unit)?,
 ) {
-    if (start >= end) return
+    if (start >= end || (onClick == null && onLongClick == null)) return
     val density = LocalDensity.current
     val extra = with(density) { 4.dp.toPx() }
     val firstLine = layout.getLineForOffset(start)
     val lastLine = layout.getLineForOffset(end - 1)
+    val clickModifier = if (onClick != null) {
+        Modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick,
+        )
+    } else {
+        Modifier.combinedClickable(
+            interactionSource = null,
+            indication = null,
+            onClick = {},
+            onLongClick = onLongClick,
+        )
+    }
     for (line in firstLine..lastLine) {
         val bounds = lineTouchRect(layout, line, start, end, extra) ?: continue
         Box(
             Modifier
                 .offset { bounds.topLeft }
                 .size(with(density) { bounds.width.toDp() }, with(density) { bounds.height.toDp() })
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                )
+                .then(clickModifier)
                 // The original text link remains the single accessible action.
                 .clearAndSetSemantics {},
         )

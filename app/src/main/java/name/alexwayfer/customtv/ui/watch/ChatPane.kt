@@ -70,6 +70,7 @@ import name.alexwayfer.customtv.chat.PersonalEmotes
 import name.alexwayfer.customtv.chat.SevenTvCosmetics
 import name.alexwayfer.customtv.chat.SevenTvEmote
 import name.alexwayfer.customtv.chat.SuspiciousChatters
+import name.alexwayfer.customtv.chat.badgeCollapse
 import name.alexwayfer.customtv.chat.channelHiddenPhrases
 import name.alexwayfer.customtv.chat.emoteSources
 import name.alexwayfer.customtv.chat.rememberRepeatedChatMessages
@@ -195,11 +196,11 @@ internal fun ColumnScope.ChatPane(
         LocalOwnChatBadges provides ownBadges,
         LocalOnChatMention provides onMention,
     ) {
-        ProvideChatRowLocals(channel, channelProfile, nickColors, settings.topChatterBadges) {
+        ProvideChatRowLocals(channel, channelProfile, nickColors, settings) {
             ProvideChatCosmetics(appSettings, sevenTvCosmetics, chatterIds) {
                 ProvideMessageMenuModeration(settings.messageMenuModeration, settings.swipeModeration) {
-                    ChatPaneBody(feed, listSettings, overlay, ChatPaneSlots(noticesHidden, notices, listBottom))
-                    belowList(appearance)
+                    val slots = ChatPaneSlots(noticesHidden, notices, listBottom)
+                    ChatPaneContent(feed, listSettings, overlay, slots, belowList)
                 }
             }
         }
@@ -243,10 +244,14 @@ private fun ColumnScope.ProvideChatRowLocals(
     channel: String,
     channelProfile: ChannelProfile,
     nickColors: () -> Map<String, Color>,
-    topChatterBadges: Boolean,
+    settings: AppSettings,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val chatterLabels by ChatterLabelsRepository.labelsByUserId.collectAsStateWithLifecycle()
+    val labelList by ChatterLabelsRepository.labels.collectAsStateWithLifecycle()
+    val badgeCollapse = remember(settings.badgeLimit, settings.badgeOrder, labelList) {
+        badgeCollapse(settings, labelList)
+    }
     // Labels changed on another device show up while the chat is on screen.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -263,6 +268,7 @@ private fun ColumnScope.ProvideChatRowLocals(
     CompositionLocalProvider(
         LocalChatNickColors provides nickColorsState,
         LocalChatterLabels provides chatterLabels,
+        LocalBadgeCollapse provides badgeCollapse,
         LocalChatterCardCache provides chatterCards,
         LocalSuspiciousChatters provides suspiciousChatters,
         LocalChatRaiders provides raiders,
@@ -272,7 +278,11 @@ private fun ColumnScope.ProvideChatRowLocals(
             displayName = channelProfile.displayName.ifBlank { channel },
         ),
     ) {
-        ProvideTopChatters(enabled = topChatterBadges, channelLogin = channel, channelId = channelProfile.id) {
+        ProvideTopChatters(
+            enabled = settings.topChatterBadges,
+            channelLogin = channel,
+            channelId = channelProfile.id,
+        ) {
             content()
         }
     }
@@ -296,6 +306,20 @@ private class ChatPaneSlots(
     val notices: @Composable (ChatAppearance) -> Unit,
     val listBottom: @Composable () -> Unit,
 )
+
+@Composable
+private fun ColumnScope.ChatPaneContent(
+    feed: ChatFeed,
+    listSettings: ChatListSettings,
+    overlay: ChatOverlay,
+    slots: ChatPaneSlots,
+    belowList: @Composable (ChatAppearance) -> Unit,
+) {
+    ChatChatterCardHost(feed, listSettings) {
+        ChatPaneBody(feed, listSettings, overlay, slots)
+        belowList(listSettings.appearance)
+    }
+}
 
 @Composable
 private fun ColumnScope.ChatPaneBody(

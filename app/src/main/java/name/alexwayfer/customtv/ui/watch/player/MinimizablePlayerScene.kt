@@ -228,7 +228,7 @@ internal fun rememberFullscreenChatLayout(scene: PlayerScene, areaWidthPx: Int):
         revealChatWidthPx = revealChatBounds?.chatWidth ?: 0,
         swipeTravelPx = areaWidthPx - (chat?.chatWidth ?: 0),
         placementAt = { area ->
-            val (keyboardHeightPx, keyboardProgress) = ui.keyboardMemory.measure(
+            val [keyboardHeightPx, keyboardProgress] = ui.keyboardMemory.measure(
                 imePx = ime.getBottom(this),
                 imeTargetPx = imeTarget.getBottom(this),
                 pickerPx = ui.composerPanelPx,

@@ -104,3 +104,10 @@ internal fun chatSendError(result: ChatSendResult): ChatSendError? = when (resul
     }
     ChatSendResult.Unavailable -> ChatSendError.Failed
 }
+
+/** The user reads 401, 403, 429, and an already-deleted reply target; none of them needs a developer fix. */
+internal fun shouldReportChatSendRejection(httpCode: Int, message: String): Boolean = when (httpCode) {
+    HTTP_UNAUTHORIZED, HTTP_FORBIDDEN, HTTP_TOO_MANY_REQUESTS -> false
+    HTTP_BAD_REQUEST -> !message.contains("cannot be replied to", ignoreCase = true)
+    else -> true
+}

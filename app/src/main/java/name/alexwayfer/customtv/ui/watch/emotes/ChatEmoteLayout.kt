@@ -29,7 +29,7 @@ internal fun stackedEmoteSlotAspect(
     overlays: List<Pair<Float, Float>>,
 ): Float = maxOf(
     baseAspect * baseWidthMultiplier,
-    overlays.maxOfOrNull { (aspect, multiplier) -> aspect * multiplier } ?: 0f,
+    overlays.maxOfOrNull { [aspect, multiplier] -> aspect * multiplier } ?: 0f,
 )
 
 internal fun emoteGapWidth(part: ChatPart.Text, next: ChatPart.Emote): Float {

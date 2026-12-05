@@ -11,8 +11,8 @@ internal fun followedSections(
     channels: List<FollowedChannel>,
     hiddenCategoryIds: Set<String> = emptySet(),
 ): FollowedSections {
-    val (live, offline) = channels.partition { it.isLive }
-    val (hidden, shown) = live.partition { it.categoryId in hiddenCategoryIds }
+    val [live, offline] = channels.partition { it.isLive }
+    val [hidden, shown] = live.partition { it.categoryId in hiddenCategoryIds }
     return FollowedSections(shown, offline, hidden)
 }
 

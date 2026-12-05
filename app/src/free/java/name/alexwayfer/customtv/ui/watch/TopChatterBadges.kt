@@ -23,8 +23,8 @@ internal fun AnnotatedString.Builder.appendTopChatterBadge(
     badge: TopChatterBadge?,
     sizes: ChatTextSizes,
     inlineContent: MutableMap<String, InlineTextContent>,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) = Unit
 
 @Composable

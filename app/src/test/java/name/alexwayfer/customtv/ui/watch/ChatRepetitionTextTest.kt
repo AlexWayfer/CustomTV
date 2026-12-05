@@ -1,6 +1,5 @@
 package name.alexwayfer.customtv.ui.watch
 
-import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,7 +28,7 @@ class ChatRepetitionTextTest {
             message = message,
             look = testLook(),
             deletedNote = "(deleted)",
-            inlineContent = linkedMapOf<String, InlineTextContent>(),
+            inlineContent = linkedMapOf(),
             actions = emptyActions(),
         )
 
@@ -58,7 +57,7 @@ class ChatRepetitionTextTest {
             message = message,
             look = testLook(),
             deletedNote = null,
-            inlineContent = linkedMapOf<String, InlineTextContent>(),
+            inlineContent = linkedMapOf(),
             actions = emptyActions(),
         )
 

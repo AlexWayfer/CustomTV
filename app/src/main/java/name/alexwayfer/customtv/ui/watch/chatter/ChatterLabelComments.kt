@@ -18,6 +18,6 @@ internal fun changedChatterComments(
 ): Map<String, String> {
     val saved = assigned.associate { it.id to it.comment }
     return edited.filterKeys { it in checked }
-        .mapValues { (_, comment) -> singleLineChatterComment(comment) }
-        .filter { (id, comment) -> comment != saved[id].orEmpty() }
+        .mapValues { [_, comment] -> singleLineChatterComment(comment) }
+        .filter { [id, comment] -> comment != saved[id].orEmpty() }
 }

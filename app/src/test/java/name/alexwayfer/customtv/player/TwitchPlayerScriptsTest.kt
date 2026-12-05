@@ -42,4 +42,13 @@ class TwitchPlayerScriptsTest {
         assertTrue(chrome < script.lastIndexOf("customTvOverlayChrome"))
         assertTrue(pageState < script.lastIndexOf("customTvOverlayPageState"))
     }
+
+    @Test
+    fun stopPagePassesTheCurrentMediaNetworkPageId() {
+        var pageId = "page-a"
+        val scripts = TwitchPlayerScripts(RuntimeEnvironment.getApplication().assets) { pageId }
+        assertTrue(scripts.stopPage.endsWith("('page-a');"))
+        pageId = "page-b"
+        assertTrue(scripts.stopPage.endsWith("('page-b');"))
+    }
 }

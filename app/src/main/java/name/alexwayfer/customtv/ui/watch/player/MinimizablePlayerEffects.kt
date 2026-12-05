@@ -30,16 +30,16 @@ internal fun MinimizablePlayerEffects(scene: PlayerScene) {
     val pipOrEntering = inPictureInPicture || scene.enteringPictureInPicture
     PlayerBackAndFullscreenEffects(scene)
     val currentOnExpanded by rememberUpdatedState(scene.actions.onExpanded)
-    LaunchedEffect(chrome, minimized, inPictureInPicture, state.dragging, state.collapsing) {
+    LaunchedEffect(chrome, minimized, inPictureInPicture, state.dragging, state.collapsing, state.snapCollapse) {
         chrome.player.unsettle()
         if (state.dragging || state.collapsing) return@LaunchedEffect
+        val collapseTarget = if (minimized) 1f else 0f
         if (inPictureInPicture) {
             state.collapse.snapTo(0f)
-        } else {
-            val collapseTarget = if (minimized) 1f else 0f
-            if (abs(state.collapse.value - collapseTarget) > COLLAPSE_SETTLED_DELTA) {
-                state.collapse.animateTo(collapseTarget, PlayerCollapseTween)
-            }
+        } else if (state.snapCollapse) {
+            state.collapse.snapTo(collapseTarget)
+        } else if (abs(state.collapse.value - collapseTarget) > COLLAPSE_SETTLED_DELTA) {
+            state.collapse.animateTo(collapseTarget, PlayerCollapseTween)
         }
         val playerShrunk = minimized || inPictureInPicture
         if (playerShrunk) chrome.player.request(false)

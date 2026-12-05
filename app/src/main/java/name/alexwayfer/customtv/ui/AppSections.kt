@@ -160,7 +160,7 @@ internal fun AppSections(scene: AppScene, layout: AppLayout, hidden: Boolean, fu
             .then(if (shell.section == AppSection.Home) Modifier.clearAndSetSemantics {} else Modifier),
         contentAlignment = Alignment.TopStart,
         transitionSpec = {
-            if (targetState == AppSection.ChannelProfile) {
+            if (targetState == AppSection.ChannelProfile || shell.settingsOverPlayer != PlayerSettingsFade.None) {
                 ContentTransform(EnterTransition.None, ExitTransition.None)
             } else {
                 ContentTransform(
@@ -299,4 +299,4 @@ private fun ProfileSectionPage(scene: AppScene, channel: ChannelPreview) {
     )
 }
 
-private const val SECTION_FADE_MS = 200
+internal const val SECTION_FADE_MS = 200

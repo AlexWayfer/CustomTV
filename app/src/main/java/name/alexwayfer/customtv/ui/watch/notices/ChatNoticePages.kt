@@ -102,7 +102,7 @@ internal fun nextChatNoticeArrivals(
     items: Map<ChatNoticePage, ChatNoticeItem>,
 ): ChatNoticeArrivals {
     var counter = previous.counter
-    val byPage = items.mapValues { (page, item) ->
+    val byPage = items.mapValues { [page, item] ->
         val known = previous.byPage[page]
         when {
             known?.key == item.key -> known

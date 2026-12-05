@@ -23,7 +23,7 @@ private val bestLogsHttp by lazy {
     sharedHttpClient.newBuilder().followRedirects(false).followSslRedirects(false).callTimeout(bestLogsTimeout).build()
 }
 private val twitchId = Regex("[0-9]+")
-private val bestLogsTerm = Regex("[\\p{L}\\p{M}\\p{N}_]+")
+private val bestLogsTerm = Regex("""[\p{L}\p{M}\p{N}_]+""")
 private val pageSpacing = 400.milliseconds
 private val minRateLimitWait = 500.milliseconds
 private val maxRateLimitWait = 3.seconds

@@ -179,6 +179,7 @@ internal data class AppScene(
     /** Opens [channel]'s stream, which shows what the opener knows of the channel until its profile loads. */
     fun openChannel(channel: ChannelPreview, fromHome: Boolean) {
         AppLog.i(PLAYER_NAV_LOG_TAG, "open ${channel.login}, from home: $fromHome")
+        shell.settingsOverPlayer = PlayerSettingsFade.None
         shell.openPlayerFromHome = fromHome
         shell.player = shell.player.liveOpened()
         homeViewModel.addRecent(channel.login)

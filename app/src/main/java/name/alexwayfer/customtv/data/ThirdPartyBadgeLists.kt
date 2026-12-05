@@ -19,7 +19,7 @@ import org.json.JSONObject
 internal class FfzBadgeList(private val badges: List<Pair<ThirdPartyBadge, LongArray>> = emptyList()) {
     fun forUser(userId: String): List<ThirdPartyBadge> {
         val id = userId.toLongOrNull() ?: return emptyList()
-        return badges.mapNotNull { (badge, users) -> badge.takeIf { users.binarySearch(id) >= 0 } }
+        return badges.mapNotNull { [badge, users] -> badge.takeIf { users.binarySearch(id) >= 0 } }
     }
 }
 

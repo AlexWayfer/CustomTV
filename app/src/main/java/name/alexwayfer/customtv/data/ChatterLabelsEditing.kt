@@ -85,7 +85,7 @@ internal fun chatterLabelAssignees(assignments: JSONArray): Map<String, List<Cha
             )
         }
     }
-    return users.mapValues { (_, byUser) ->
+    return users.mapValues { [_, byUser] ->
         byUser.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.login.ifBlank { it.displayName } })
     }
 }

@@ -34,7 +34,7 @@ class TwitchGqlTest {
         """.trimIndent()
 
         assertEquals(
-            listOf("Cannot query field \"foo\" on type \"User\".", "failed integrity check"),
+            listOf("""Cannot query field "foo" on type "User".""", "failed integrity check"),
             gqlErrorsToReport(body),
         )
     }

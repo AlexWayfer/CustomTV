@@ -59,8 +59,8 @@ class ChatModeratorsTest {
         ],"pageInfo":{"hasNextPage":true}}}}}"""
 
         assertEquals("next", parseChatModeratorsPage(body)!!.nextCursor)
-        assertNull(parseChatModeratorsPage(body.replace("\"cursor\":\"next\",", "")))
-        assertNull(parseChatModeratorsPage(body.replace("\"pageInfo\":{\"hasNextPage\":true}", "\"pageInfo\":{}")))
+        assertNull(parseChatModeratorsPage(body.replace(""""cursor":"next",""", "")))
+        assertNull(parseChatModeratorsPage(body.replace(""""pageInfo":{"hasNextPage":true}""", """"pageInfo":{}""")))
     }
 
     @Test

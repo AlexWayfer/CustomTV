@@ -96,8 +96,8 @@ internal fun eventSubSubscribeOutcome(
     condition == EventSubCondition.Moderator && httpCode == HTTP_FORBIDDEN -> EventSubSubscribeOutcome.NotModerator
     // A user subscription needs no permission beyond the login, so the socket stays for stream status.
     condition == EventSubCondition.User && httpCode == HTTP_FORBIDDEN -> EventSubSubscribeOutcome.Rejected
-    // A retry after the user became a moderator may repeat a subscription that is already active.
-    condition == EventSubCondition.Moderator && httpCode == HTTP_CONFLICT -> EventSubSubscribeOutcome.Subscribed
+    // A retry or an overlapping reconnect may repeat a subscription that is already active on this session.
+    httpCode == HTTP_CONFLICT -> EventSubSubscribeOutcome.Subscribed
     httpCode == HTTP_UNAUTHORIZED || httpCode == HTTP_FORBIDDEN -> EventSubSubscribeOutcome.LoginRejected
     httpCode in HTTP_CLIENT_ERROR -> eventSubRefusalOutcome(httpCode, requestedSession, currentSession, message)
     else -> EventSubSubscribeOutcome.Failed

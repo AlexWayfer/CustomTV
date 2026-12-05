@@ -68,7 +68,7 @@ class EventSubSocketTest {
     }
 
     private fun welcome(keepaliveSeconds: Long = 10) {
-        val (ws, listener) = current
+        val [ws, listener] = current
         listener.onMessage(
             ws,
             """{"metadata":{"message_type":"session_welcome"},""" +
@@ -149,7 +149,7 @@ class EventSubSocketTest {
     @Test
     fun aSocketAlreadyReplacedIsNotHeard() {
         socket.connect()
-        val (old, oldListener) = current
+        val [old, oldListener] = current
         socket.connect()
 
         oldListener.onMessage(old, """{"metadata":{"message_type":"notification"},"payload":{}}""")

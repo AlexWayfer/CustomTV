@@ -55,7 +55,7 @@ internal class ChatterHeaderCollapse(
         if (available.y > 0f) consume(available.y) else Offset.Zero
 
     private fun consume(deltaY: Float): Offset {
-        val (next, consumedY) = collapseHeaderBy(collapsedPx, deltaY, rangePx)
+        val [next, consumedY] = collapseHeaderBy(collapsedPx, deltaY, rangePx)
         collapsedPx = next
         return Offset(0f, consumedY)
     }

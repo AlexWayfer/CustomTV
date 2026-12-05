@@ -16,7 +16,7 @@ class ChatAnnouncementCommandTest {
             "/announceorange" to "orange",
             "/announcepurple" to "purple",
         )
-        colors.forEach { (command, color) ->
+        colors.forEach { [command, color] ->
             assertEquals(ChatAnnouncementCommand.Send("Hello!", color), chatAnnouncementCommand("$command Hello!"))
         }
     }

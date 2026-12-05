@@ -127,7 +127,7 @@ class PipLifecycleTest {
     }
 
     @Test
-    fun transitioningToPipTracksAnimationStartAndClearsWhenModeChangesOrCancels() {
+    fun transitioningToPipStaysUntilModeChangesResumesOrEnterIsRejected() {
         val pip = PipLifecycle()
         assertFalse(pip.enteringPictureInPicture.value)
 
@@ -135,13 +135,23 @@ class PipLifecycleTest {
         assertTrue(pip.enteringPictureInPicture.value)
         assertFalse(pip.inPictureInPicture.value)
 
+        // Android's config-at-end PiP transition clears isTransitioningToPip as the animation ends,
+        // ~300 ms before onPictureInPictureModeChanged(true) arrives.
         pip.onTransitioningToPip(false)
-        assertFalse(pip.enteringPictureInPicture.value)
+        assertTrue(pip.enteringPictureInPicture.value)
 
-        pip.onTransitioningToPip(true)
         pip.onModeChanged(true)
         assertFalse(pip.enteringPictureInPicture.value)
         assertTrue(pip.inPictureInPicture.value)
+
+        // A late UI-state callback while already in PiP does not re-enter the transitional state.
+        pip.onTransitioningToPip(true)
+        assertFalse(pip.enteringPictureInPicture.value)
+
+        pip.onModeChanged(false)
+        pip.onTransitioningToPip(true)
+        pip.onEnterPipRejected()
+        assertFalse(pip.enteringPictureInPicture.value)
 
         pip.onTransitioningToPip(true)
         pip.onResume(isInPictureInPictureMode = false)

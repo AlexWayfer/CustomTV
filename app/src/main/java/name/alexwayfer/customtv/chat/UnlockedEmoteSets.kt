@@ -39,7 +39,7 @@ internal fun unlockedEmoteGroups(emotes: List<UnlockedSourceEmote>): List<Unlock
     }
     return byTitle.entries
         .sortedWith(compareBy({ unlockedSetRank(it.key) }, { it.key.lowercase() }))
-        .map { (title, group) ->
+        .map { [title, group] ->
             val picked = group
                 .map { PickerEmote(it.name, it.url) }
                 .sortedWith(compareBy { it.name.lowercase() })

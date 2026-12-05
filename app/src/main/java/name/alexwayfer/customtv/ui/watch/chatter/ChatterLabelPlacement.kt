@@ -1,6 +1,7 @@
 package name.alexwayfer.customtv.ui.watch.chatter
 
-import name.alexwayfer.customtv.ui.watch.ChatMessageLook
+import name.alexwayfer.customtv.data.ChatterLabelIcon
+import name.alexwayfer.customtv.ui.watch.ChatTextSizes
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,31 +14,30 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
 
-/** The labels [look] has for [userId], as badges after the chat badges. */
+/** The chatter's [labels], as badges after the chat badges. */
 internal fun AnnotatedString.Builder.appendChatterLabelBadges(
-    userId: String?,
-    look: ChatMessageLook,
+    labels: List<ChatterLabelIcon>,
+    sizes: ChatTextSizes,
     inlineContent: MutableMap<String, InlineTextContent>,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
-    userId?.let(look.chatterLabels::get)?.forEachIndexed { index, label ->
+    labels.forEachIndexed { index, label ->
         val key = "chatter_label_$index"
         appendInlineContent(key, label.name)
         inlineContent[key] = badgeInlineContent(
             model = label.image,
             contentDescription = label.name,
-            sizes = look.sizes,
+            sizes = sizes,
             onClick = onClick,
             onLongClick = onLongClick,
         )
     }
 }
 
-/** The chatter's labels as images for a `Row` that shows the name next to its badges. */
+/** The chatter's [labels] as images for a `Row` that shows the name next to its badges. */
 @Composable
-internal fun ChatterLabelIcons(userId: String?, badgeSize: Dp) {
-    val labels = userId?.let(LocalChatterLabels.current::get).orEmpty()
+internal fun ChatterLabelIcons(labels: List<ChatterLabelIcon>, badgeSize: Dp) {
     labels.forEach { label ->
         AsyncImage(
             model = label.image,

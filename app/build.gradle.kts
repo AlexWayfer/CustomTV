@@ -26,7 +26,7 @@ android {
         targetSdk = 37
         // One counter for both editions: they share the application ID and install over each other, and
         // Android refuses a lower code. Every release of either edition raises it; each edition names its own version.
-        versionCode = 57
+        versionCode = 59
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val twitchClientId = Properties().apply {
@@ -42,14 +42,14 @@ android {
     productFlavors {
         create("free") {
             dimension = "tier"
-            versionName = "1.22.0"
+            versionName = "1.23.0"
             buildConfigField("boolean", "PREMIUM", "false")
         }
         if (premiumSources) {
             create("premium") {
                 dimension = "tier"
                 isDefault = true
-                versionName = "1.21.0"
+                versionName = "1.22.0"
                 buildConfigField("boolean", "PREMIUM", "true")
             }
         }
@@ -227,12 +227,12 @@ tasks.withType<Detekt>().configureEach {
     if (compileName in tasks.names) {
         val compile = tasks.named<KotlinJvmCompile>(compileName)
         val classes = compile.flatMap { it.destinationDirectory }
-        classpath.from(compile.map { it.libraries }, classes)
+        libraries.from(compile.map { it.libraries }, classes)
         friendPaths.from(compile.map { it.friendPaths }, classes)
     }
     val javaCompileName = name.replaceFirst("detekt", "compile") + "JavaWithJavac"
     if (javaCompileName in tasks.names) {
         val compileJava = tasks.named<JavaCompile>(javaCompileName)
-        classpath.from(compileJava.flatMap { it.destinationDirectory })
+        libraries.from(compileJava.flatMap { it.destinationDirectory })
     }
 }

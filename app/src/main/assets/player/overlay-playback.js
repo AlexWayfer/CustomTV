@@ -83,7 +83,7 @@ var customTvOverlayPlayback = window.__customTvOverlayPlayback || (window.__cust
         ranges.push('[' + v.buffered.start(i).toFixed(1) + ', ' + v.buffered.end(i).toFixed(1) + ']');
       }
     } catch (e) {}
-    // The bridge receives ad break, pending playlist, playback buffer and retry eligibility as flags.
+    // The bridge receives ad break, pending playlist, playback buffer, retry eligibility and slow network as flags.
     var flags = adBreak ? 1 : 0;
     if (retryDeadline) flags |= 16;
     var retry = null;
@@ -91,6 +91,7 @@ var customTvOverlayPlayback = window.__customTvOverlayPlayback || (window.__cust
       var bufferedAhead = customTvBufferedAhead(v);
       if (customTvWaitingForPlaylist(bufferedAhead)) flags |= 2;
       if (customTvHasPlaybackBuffer(v, state, bufferedAhead)) flags |= 4;
+      if (customTvSlowMediaNetwork()) flags |= 32;
       retry = (!handoff || !handoff.isParallel()) && customTvSegmentRetry();
       if (retry && customTvCanWaitForSegmentRetry(bufferedAhead)) {
         flags |= 8;

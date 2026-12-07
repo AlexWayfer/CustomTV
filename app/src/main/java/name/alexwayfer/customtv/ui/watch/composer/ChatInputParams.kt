@@ -66,6 +66,8 @@ internal data class ChatCompose(
     val replyFocusRequest: OneShotRequest<Unit>?,
     /** A nick that Mention in a message's menu puts into the draft. */
     val mentionRequest: OneShotRequest<String>?,
+    /** Copied message text that Copy -> And paste puts into the draft. */
+    val pasteRequest: OneShotRequest<String>?,
     /** Read only while a nick is typed or a command sent, so new chatters do not recompose the input. */
     val sessionChatters: () -> Map<String, String>,
     /** When each of [sessionChatters] last wrote, read with them to put the latest nicks first. */
@@ -104,6 +106,8 @@ internal data class ChatMenu(
     /** The live chat a recap retells; null until the channel's ID is known. */
     val recap: ChatRecapSource?,
     val streamHide: StreamHideToggle,
+    /** Opens the channel's gift subscription page; null when the channel has no subscriptions or in replayed chat. */
+    val onGiftSubscribe: (() -> Unit)? = null,
     /** The Badges by the name row; Back from its settings returns to the stream. */
     val badgeSettings: BadgeSettingsShortcut? = null,
 )

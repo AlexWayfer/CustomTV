@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import name.alexwayfer.customtv.BuildConfig
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.chat.ChannelEmoteSource
@@ -76,6 +77,7 @@ internal fun rememberEmotePickerSections(
 ): EmotePickerCatalog {
     var sections by remember(channelId, ownUserId) { mutableStateOf<List<EmotePickerSection>>(emptyList()) }
     var ready by remember(channelId, ownUserId) { mutableStateOf(false) }
+    val userEmotesGeneration by TwitchEmoteCatalogRepository.userGeneration.collectAsStateWithLifecycle()
     LaunchedEffect(
         enabled,
         channelId,
@@ -89,6 +91,7 @@ internal fun rememberEmotePickerSections(
         bttvEmotes,
         ffzEmotes,
         ownPersonal,
+        userEmotesGeneration,
     ) {
         if (!enabled) {
             sections = emptyList()

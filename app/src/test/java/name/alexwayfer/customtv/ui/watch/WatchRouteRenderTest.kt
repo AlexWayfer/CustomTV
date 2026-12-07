@@ -40,7 +40,13 @@ class WatchRouteRenderTest {
 
     @Test
     fun theStreamGetsTheNameAndAvatarItOpenedWith() {
-        val channel = ChannelPreview("anna", "Анна & co?", "https://example.com/a.png?w=70&h=70")
+        val channel = ChannelPreview(
+            login = "anna",
+            displayName = "Анна & co?",
+            avatarUrl = "https://example.com/a.png?w=70&h=70",
+            id = "42",
+            canSubscribe = true,
+        )
 
         assertEquals(channel, opened(channel))
     }

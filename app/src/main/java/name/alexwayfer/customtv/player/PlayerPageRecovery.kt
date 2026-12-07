@@ -5,7 +5,6 @@ import android.os.SystemClock
 import name.alexwayfer.customtv.diagnostics.AppLog
 
 private val PLAYER_RELOAD_DELAYS_MS = longArrayOf(1_000, 4_000, 12_000)
-private const val PAGE_RESPONSE_TIMEOUT_MS = 10_000L
 
 /**
  * What [PlayerPageRecovery] does to the page: reloads Twitch's player in it or the whole page, hides the video, and
@@ -141,7 +140,7 @@ internal class PlayerPageRecovery(
         handler.removeCallbacks(failedReload)
         pageLoad.start()
         handler.removeCallbacks(pageResponseWatchdog)
-        handler.postDelayed(pageResponseWatchdog, PAGE_RESPONSE_TIMEOUT_MS)
+        handler.postDelayed(pageResponseWatchdog, PlayerPageReloads.delayMs(startupReloadAttempts))
     }
 
     val sinceLoadMs: Long
@@ -172,13 +171,17 @@ internal class PlayerPageRecovery(
 
     /** The server answered the page; a resource that hangs from here on must not keep the player from starting. */
     fun pageResponded() {
-        if (pageLoad.respond()) pageLoaded(finished = false)
+        if (pageLoad.respond()) {
+            handler.removeCallbacks(pageResponseWatchdog)
+            pageLoaded(finished = false)
+        }
     }
 
     /** The page loaded, or with [finished] false only answered: the wait for the first playback starts again. */
     fun pageLoaded(finished: Boolean = true) {
         if (finished) {
             if (!pageLoad.finish()) return
+            handler.removeCallbacks(pageResponseWatchdog)
             AppLog.i(PLAYER_LOG_TAG, "Page loaded after $sinceLoadMs ms")
         }
         if (playbackConfirmed) return
@@ -205,6 +208,7 @@ internal class PlayerPageRecovery(
 
     fun pageFailed(reason: String) {
         if (isReleased() || !pageLoad.fail()) return
+        handler.removeCallbacks(pageResponseWatchdog)
         AppLog.w(PLAYER_LOG_TAG, "Page failed after $sinceLoadMs ms: $reason")
         if (StreamPlayback.userPaused) return
         startupReloadAttempts += 1

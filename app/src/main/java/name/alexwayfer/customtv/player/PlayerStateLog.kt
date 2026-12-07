@@ -37,7 +37,7 @@ internal class PlayerStateLog(
 ) {
     fun logThen(then: () -> Unit) {
         val wait = PlayerStateWait()
-        val finish = { answer: String? ->
+        fun finish(answer: String?) {
             wait.finish(answer)?.let { line ->
                 AppLog.i(PLAYER_LOG_TAG, line)
                 then()

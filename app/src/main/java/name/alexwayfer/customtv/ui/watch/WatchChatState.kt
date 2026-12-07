@@ -36,11 +36,17 @@ internal class WatchChatState {
     var replySession by mutableStateOf<ChatReplySession?>(null)
     var replyFocusRequest by mutableStateOf<OneShotRequest<Unit>?>(null)
     var mentionRequest by mutableStateOf<OneShotRequest<String>?>(null)
+    var pasteRequest by mutableStateOf<OneShotRequest<String>?>(null)
     var fieldCardOpen by mutableStateOf<OneShotRequest<ChatterCardRequest>?>(null)
 
     /** The chat recap's sheet is to open again, as Back from the settings it opened returns to the stream. */
     var recapOpen by mutableStateOf<OneShotRequest<Unit>?>(null)
     var composerOpen by mutableStateOf(false)
+
+    /** Straight to the field, which keeps its focus and keyboard while the message menu is open. */
+    fun pasteToDraft(text: String) {
+        pasteRequest = OneShotRequest(text)
+    }
 }
 
 /**

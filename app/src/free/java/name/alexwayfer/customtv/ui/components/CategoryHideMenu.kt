@@ -14,3 +14,6 @@ internal fun CategoryHideMenu(category: TwitchCategory?, expanded: Boolean, onDi
 
 @Composable
 internal fun HiddenCategoryUndoSnackbar(snackbarHostState: SnackbarHostState) = Unit
+
+@Composable
+internal fun HiddenChannelUndoSnackbar(snackbarHostState: SnackbarHostState) = Unit

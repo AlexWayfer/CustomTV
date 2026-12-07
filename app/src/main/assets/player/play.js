@@ -15,27 +15,21 @@
     }
     return false;
   }
-  function go(doc) {
-    if (!doc) return;
-    var w = doc.defaultView;
-    if (w && w.__customTvStopped) return;
-    if (w) {
-      w.__customTvUserPaused = false;
-      try {
-        if (w.navigator && w.navigator.mediaSession) {
-          w.navigator.mediaSession.playbackState = 'playing';
-        }
-      } catch (e) {}
-      if (w.__customTvAudioHandoff && w.__customTvAudioHandoff.command(true)) return;
+  function isLiveStream(doc, w) {
+    var search = (w && w.location && w.location.search) || (doc.location && doc.location.search) ||
+      (typeof location !== 'undefined' && location.search) || '';
+    return !/[?&](video|clip)=/.test(search);
+  }
+  function clearRestartTimer(v) {
+    if (v && v.__customTvQuickResumeTimer) {
+      clearTimeout(v.__customTvQuickResumeTimer);
+      v.__customTvQuickResumeTimer = null;
     }
-    var v = doc.querySelector('video');
+  }
+  function resume(doc, v, w) {
+    clearRestartTimer(v);
+    if (w) w.__customTvRestartingLive = false;
     var diagnostic = customTvDiagnosticCommand(doc, 'play', source);
-    if (v && !v.paused) {
-      diagnostic(v, 'already-playing');
-      // A pause that still fades out turns back; Twitch's player has not paused yet.
-      if (customTvFadingOut(v)) customTvFade(v, 1, function() { customTvFullVolume(doc); });
-      return;
-    }
     diagnostic(v, 'request');
     if (isAdBreak(doc)) {
       diagnostic(v, 'ad-skipped');
@@ -81,6 +75,50 @@
         diagnostic(v, 'native-failed');
       }
     }
+  }
+  function go(doc) {
+    if (!doc) return;
+    var w = doc.defaultView;
+    if (w && w.__customTvStopped) return;
+    if (w) {
+      w.__customTvUserPaused = false;
+      try {
+        if (w.navigator && w.navigator.mediaSession) {
+          w.navigator.mediaSession.playbackState = 'playing';
+        }
+      } catch (e) {}
+      if (w.__customTvAudioHandoff && w.__customTvAudioHandoff.command(true)) return;
+    }
+    var v = doc.querySelector('video');
+    if (v && !v.paused) {
+      if (customTvFadingOut(v) && isLiveStream(doc, w)) {
+        // On a live stream, a quick pause-play still has to pause Twitch's player so it buffers the live edge again.
+        if (w) w.__customTvRestartingLive = true;
+        var pauseBtn = doc.querySelector('[data-a-target="player-play-pause-button"]');
+        if (pauseBtn) {
+          try { pauseBtn.click(); } catch (e) {}
+        }
+        if (!v.paused) {
+          try { v.pause(); } catch (e) {}
+        }
+        customTvFade(v, 1, function() { customTvFullVolume(doc); });
+        clearRestartTimer(v);
+        v.__customTvQuickResumeTimer = setTimeout(function() {
+          v.__customTvQuickResumeTimer = null;
+          if (w && (w.__customTvStopped || w.__customTvUserPaused)) {
+            w.__customTvRestartingLive = false;
+            return;
+          }
+          resume(doc, v, w);
+        }, 200);
+        return;
+      }
+      if (source !== 'background') customTvDiagnosticCommand(doc, 'play', source)(v, 'already-playing');
+      // A pause that still fades out turns back; Twitch's player has not paused yet.
+      if (customTvFadingOut(v)) customTvFade(v, 1, function() { customTvFullVolume(doc); });
+      return;
+    }
+    resume(doc, v, w);
   }
   customTvDocs().forEach(go);
 })

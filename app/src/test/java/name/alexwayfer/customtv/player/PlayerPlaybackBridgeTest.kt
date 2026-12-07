@@ -62,11 +62,16 @@ class PlayerPlaybackBridgeTest {
         bridge.onLiveTick(12.0, 3.0, "Playing", "[0.0, 24.0]", status = "4")
         bridge.onLiveTick(12.0, 3.0, "Buffering", "[0.0, 12.0]", status = "8:worker:2")
         bridge.onLiveTick(12.0, 3.0, "Buffering", "[0.0, 12.0]", status = "16")
+        bridge.onLiveTick(12.0, 29.5, "Playing", "[0.0, 24.0]", status = "32")
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(listOf(true, false, false, false, false), liveTicks.map { it.adBreak })
-        assertEquals(listOf(false, true, false, false, false), liveTicks.map { it.waitingForPlaylistWithLowBuffer })
-        assertEquals(listOf(false, false, true, false, false), liveTicks.map { it.hasPlaybackBuffer })
+        assertEquals(listOf(true, false, false, false, false, false), liveTicks.map { it.adBreak })
+        assertEquals(
+            listOf(false, true, false, false, false, false),
+            liveTicks.map { it.waitingForPlaylistWithLowBuffer },
+        )
+        assertEquals(listOf(false, false, true, false, false, false), liveTicks.map { it.hasPlaybackBuffer })
+        assertEquals(listOf(false, false, false, false, false, true), liveTicks.map { it.slowMediaNetwork })
         assertEquals(LiveSegmentRetry("worker:2", canWait = true), liveTicks[3].segmentRetry)
         assertEquals(LiveSegmentRetry(null, canWait = false, deadline = true), liveTicks[4].segmentRetry)
     }

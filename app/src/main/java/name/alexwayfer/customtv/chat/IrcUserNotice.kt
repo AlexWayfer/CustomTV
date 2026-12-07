@@ -8,12 +8,14 @@ internal object IrcUserNotice {
         "sub",
         "resub",
         "subgift",
+        "anonsubgift",
         "submysterygift",
         "anonsubmysterygift",
         "giftpaidupgrade",
         "rewardgift",
         "anongiftpaidupgrade",
         "primepaidupgrade",
+        "extendsub",
         "standardpayforward",
         "communitypayforward",
         -> ChatEventKind.Subscription
@@ -100,7 +102,35 @@ internal object IrcUserNotice {
         "PURPLE" -> AnnouncementPurple
         else -> AnnouncementGray
     }
+
+    /**
+     * The user whose subscription to this channel a `USERNOTICE` announces: the author of their own notice, or the
+     * recipient of a gift. A notice shared from another channel's chat (`source-room-id`) announces a subscription
+     * there, not here.
+     */
+    fun subscribedUserId(tags: Map<String, String>): String? {
+        val sourceRoom = tags["source-room-id"]?.takeIf { it.isNotBlank() }
+        if (sourceRoom != null && sourceRoom != tags["room-id"]) return null
+        val rawMsgId = tags["msg-id"].orEmpty()
+        val msgId = if (rawMsgId == "sharedchatnotice") tags["source-msg-id"].orEmpty() else rawMsgId
+        val rawUserId = when (msgId) {
+            in OWN_SUB_MSG_IDS -> tags["user-id"]
+            in GIFT_SUB_MSG_IDS -> tags["msg-param-recipient-id"]
+            else -> null
+        }
+        return rawUserId?.trim()?.takeIf { it.isNotEmpty() }
+    }
 }
+
+private val OWN_SUB_MSG_IDS = setOf(
+    "sub",
+    "resub",
+    "giftpaidupgrade",
+    "anongiftpaidupgrade",
+    "primepaidupgrade",
+    "extendsub",
+)
+private val GIFT_SUB_MSG_IDS = setOf("subgift", "anonsubgift")
 
 private val AnnouncementBlue = Color(0xFF00D6D6)
 private val AnnouncementGreen = Color(0xFF00DB84)

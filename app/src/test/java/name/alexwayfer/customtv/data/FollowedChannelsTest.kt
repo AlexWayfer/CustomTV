@@ -187,25 +187,32 @@ class FollowedChannelsTest {
             viewerCount = 9,
             sharedViewerCount = 40,
             collaborationCount = 2,
+            canSubscribe = true,
         )
         val kept = refreshFollowedLive(
             channels = listOf(channel),
             liveById = mapOf("1" to FollowedLive(categoryName = "Art", viewerCount = 12)),
-            collaborationByLogin = emptyMap(),
-            collaborationFetchedLogins = emptySet(),
+            details = FollowedUserDetails(),
         )
         assertEquals(12, kept.single().viewerCount)
         assertEquals(40, kept.single().sharedViewerCount)
         assertEquals(2, kept.single().collaborationCount)
+        assertEquals(true, kept.single().canSubscribe)
 
         val applied = refreshFollowedLive(
             channels = listOf(channel),
             liveById = mapOf("1" to FollowedLive(categoryName = "Art", viewerCount = 12)),
-            collaborationByLogin = mapOf("amy" to FollowedCollaboration(sharedViewerCount = 80, collaboratorCount = 4)),
-            collaborationFetchedLogins = setOf("amy"),
+            details = FollowedUserDetails(
+                collaborationByLogin = mapOf(
+                    "amy" to FollowedCollaboration(sharedViewerCount = 80, collaboratorCount = 4),
+                ),
+                canSubscribeByLogin = mapOf("amy" to false),
+                collaborationFetchedLogins = setOf("amy"),
+            ),
         )
         assertEquals(80, applied.single().sharedViewerCount)
         assertEquals(4, applied.single().collaborationCount)
+        assertEquals(false, applied.single().canSubscribe)
     }
 
     @Test
@@ -258,6 +265,23 @@ class FollowedChannelsTest {
         assertNull(parseLastBroadcasts("""{"errors":[{"message":"no"}]}"""))
         assertTrue(lastBroadcastsQuery(listOf("mo", "bea")).contains("mo"))
         assertTrue(lastBroadcastsQuery(listOf("mo")).contains("collaborators"))
+        assertTrue(lastBroadcastsQuery(listOf("mo")).contains("subscriptionProducts"))
+    }
+
+    @Test
+    fun followedCanSubscribeJsonMarksNonEmptySubscriptionProducts() {
+        val parsed = parseFollowedCanSubscribe(
+            """
+            {"data":{"users":[
+              {"login":"Mo","subscriptionProducts":[{"id":"p1"}]},
+              {"login":"Nightbot","subscriptionProducts":[]},
+              {"login":"Unknown"}
+            ]}}
+            """.trimIndent(),
+        )
+
+        assertEquals(mapOf("mo" to true, "nightbot" to false), parsed)
+        assertNull(parseFollowedCanSubscribe("""{"errors":[{"message":"no"}]}"""))
     }
 
     @Test
@@ -355,11 +379,15 @@ class FollowedChannelsTest {
             ),
             avatarsById = emptyMap(),
             liveById = emptyMap(),
-            lastBroadcastByLogin = mapOf("zoe" to 5_000L),
+            details = FollowedUserDetails(
+                lastBroadcastAtMillis = mapOf("zoe" to 5_000L),
+                canSubscribeByLogin = mapOf("zoe" to true, "amy" to false),
+            ),
         )
 
         assertEquals(listOf("Zoe", "amy"), ordered.map { it.displayName })
         assertEquals(5_000L, ordered.first().lastBroadcastAtMillis)
+        assertEquals(listOf(true, false), ordered.map { it.canSubscribe })
     }
 
     @Test

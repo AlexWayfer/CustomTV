@@ -43,7 +43,20 @@ class ChatCopyPopupPlacementTest {
     fun noRoomOnEitherSideStaysBelowAndKeepsInsideTheWindow() {
         val placement = place(IntRect(0, 100, 900, 1900))
 
-        assertEquals(ChatCopyPopupPlacement(IntOffset(592, 1792), above = false), placement)
+        assertEquals(
+            ChatCopyPopupPlacement(IntOffset(592, 1792), above = false, anchorsBottom = true),
+            placement,
+        )
+    }
+
+    @Test
+    fun placedAboveNearWindowTopClampsToTopMarginAndAnchorsTop() {
+        val placement = place(IntRect(0, 100, 900, 180), placeAbove = true)
+
+        assertEquals(
+            ChatCopyPopupPlacement(IntOffset(592, 8), above = true, anchorsBottom = false),
+            placement,
+        )
     }
 
     @Test
@@ -58,6 +71,7 @@ class ChatCopyPopupPlacementTest {
         val placement = place(IntRect(0, 500, 900, 600), windowSize = IntSize.Zero)
 
         assertEquals(IntOffset(8, 8), placement.offset)
+        assertEquals(false, placement.anchorsBottom)
     }
 
     @Test
@@ -65,6 +79,7 @@ class ChatCopyPopupPlacementTest {
         val placement = place(IntRect(0, 50, 250, 100), windowSize = IntSize(250, 150))
 
         assertEquals(IntOffset(8, 8), placement.offset)
+        assertEquals(false, placement.anchorsBottom)
     }
 
     @Test

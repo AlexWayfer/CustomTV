@@ -12,10 +12,10 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 
 /**
- * How the viewer let go of a held row: replied to it, mentioned its chatter, copied it, or closed the menu or the swipe
- * without any of them.
+ * How the viewer let go of a held row: replied to it, mentioned its chatter, copied and pasted it, copied it, or closed
+ * the menu or the swipe without any of them.
  */
-internal enum class ChatRowHoldEnd { Reply, Mention, Copy, Dismiss }
+internal enum class ChatRowHoldEnd { Reply, Mention, Paste, Copy, Dismiss }
 
 /**
  * A row the viewer holds: swiped to reply, or selected with a long press for its menu. Holding stops a following chat,
@@ -143,7 +143,7 @@ internal fun chatRowHoldAnchor(canScrollBackward: Boolean, firstVisibleMessageId
  */
 internal fun chatFollowsAfterRowHold(stoppedFollowing: Boolean, end: ChatRowHoldEnd, rowsBelow: Boolean): Boolean =
     when (end) {
-        ChatRowHoldEnd.Reply, ChatRowHoldEnd.Mention -> false
+        ChatRowHoldEnd.Reply, ChatRowHoldEnd.Mention, ChatRowHoldEnd.Paste -> false
         ChatRowHoldEnd.Copy -> true
         ChatRowHoldEnd.Dismiss -> stoppedFollowing && !rowsBelow
     }

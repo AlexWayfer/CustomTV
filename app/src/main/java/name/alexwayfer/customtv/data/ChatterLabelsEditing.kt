@@ -74,8 +74,9 @@ internal fun chatterLabelAssignees(assignments: JSONArray): Map<String, List<Cha
         val labelId = assignment.optString("labelId")
         val userId = assignment.optString("userId")
         if (labelId.isBlank() || userId.isBlank()) continue
-        users.getOrPut(labelId) { mutableMapOf() }.getOrPut(userId) {
-            ChatterLabelAssignee(
+        val byUser = users.getOrPut(labelId) { mutableMapOf() }
+        if (userId !in byUser) {
+            byUser[userId] = ChatterLabelAssignee(
                 userId = userId,
                 // A null the extension wrote would read as the word.
                 login = assignment.text("login").orEmpty(),

@@ -42,6 +42,7 @@ internal object ChannelProfileParser {
             highlightRewardCost = highlight.cost,
             tags = streamTags(stream),
             chatRules = parseChatRules(user),
+            canSubscribe = parseCanSubscribe(user),
             channelPointsIconUrl = higherResPointsIcon(
                 points?.optJSONObject("image")?.text("url")
                     ?: points?.optJSONObject("defaultImage")?.text("url"),
@@ -103,6 +104,9 @@ internal object ChannelProfileParser {
             }
         }
     }
+
+    private fun parseCanSubscribe(user: JSONObject): Boolean? =
+        user.optJSONArray("subscriptionProducts")?.let { it.length() > 0 }
 
     private data class HighlightReward(val backgroundColor: String?, val cost: Int)
 }

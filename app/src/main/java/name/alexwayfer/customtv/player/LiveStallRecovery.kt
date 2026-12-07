@@ -48,7 +48,7 @@ internal class LiveStallRecovery(
             PLAYER_LOG_TAG,
             "Live stuck at ${tick.positionSeconds} s, ${tick.latencySeconds} s behind, ${tick.state}, " +
                 "buffered ${tick.buffered}, waiting for playlist with low buffer " +
-                "${tick.waitingForPlaylistWithLowBuffer}: $step",
+                "${tick.waitingForPlaylistWithLowBuffer}, slow media network ${tick.slowMediaNetwork}: $step",
         )
         when (action) {
             LiveStallAction.RestartPlayer -> restartPlayer()

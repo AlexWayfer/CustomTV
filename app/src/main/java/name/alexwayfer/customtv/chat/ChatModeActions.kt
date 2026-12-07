@@ -27,6 +27,9 @@ internal fun followersPlaqueAction(signedIn: Boolean, channelLogin: String): Twi
 internal fun subscribersPlaqueAction(signedIn: Boolean, channelLogin: String): TwitchPlaqueAction =
     twitchPlaqueAction(signedIn, twitchSubscribePage(channelLogin))
 
+internal fun giftSubscribeAction(signedIn: Boolean, channelLogin: String): TwitchPlaqueAction =
+    twitchPlaqueAction(signedIn, twitchGiftSubscribePage(channelLogin))
+
 internal fun twitchPlaqueAction(signedIn: Boolean, url: String): TwitchPlaqueAction =
     if (!signedIn) TwitchPlaqueAction.LogIn else TwitchPlaqueAction.Open(url)
 
@@ -36,6 +39,10 @@ internal fun twitchChannelPage(login: String): String {
 
 internal fun twitchSubscribePage(login: String): String {
     return "https://www.twitch.tv/subs/${twitchLoginPath(login)}"
+}
+
+internal fun twitchGiftSubscribePage(login: String): String {
+    return "${twitchSubscribePage(login)}?gift=true"
 }
 
 private fun twitchLoginPath(login: String): String = login.trim().removePrefix("#").lowercase()

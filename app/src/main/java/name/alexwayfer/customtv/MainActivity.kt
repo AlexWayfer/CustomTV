@@ -4,7 +4,6 @@ import android.app.PictureInPictureUiState
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -73,9 +72,6 @@ class MainActivity : ComponentActivity() {
         syncPip(pip, isInPictureInPictureMode, "create")
         observePipPlayback()
         enableEdgeToEdge()
-        // Keeps SurfaceFlinger from delegating PiP Task corner clipping to ViewRootImpl, whose mCornerRadii
-        // latches the pre-resize scaled radius during config-at-end PiP transitions on Android 17.
-        window.setFormat(PixelFormat.TRANSLUCENT)
         offerLaunchRequests(this, intent)
         setContent {
             val settings by AppSettingsStore.restored.collectAsStateWithLifecycle()

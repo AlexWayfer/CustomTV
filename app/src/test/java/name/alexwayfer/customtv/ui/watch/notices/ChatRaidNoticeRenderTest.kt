@@ -3,10 +3,13 @@ package name.alexwayfer.customtv.ui.watch.notices
 import android.app.Application
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import name.alexwayfer.customtv.chat.OutgoingRaid
 import name.alexwayfer.customtv.ui.ComposeHost
 import name.alexwayfer.customtv.ui.renderAtEdgeSizes
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,9 +39,22 @@ class ChatRaidNoticeRenderTest {
     @Test
     fun `the raid notice lays out at any size, narrower than its timer too`() {
         compose.renderAtEdgeSizes {
-            ChatRaidNotice(RAID, chatTextSize = 14, dotInset = 6.dp)
+            ChatRaidNotice(RAID, chatTextSize = 14, onLeave = {}, dotInset = 6.dp)
         }
 
         compose.onNode(hasContentDescription(RAID.targetDisplayName, substring = true)).assertExists()
+        compose.onNodeWithText("Leave").assertExists()
+    }
+
+    @Test
+    fun `tapping leave opts out of the raid`() {
+        var left = 0
+        compose.setContent {
+            ChatRaidNotice(RAID, chatTextSize = 14, onLeave = { left++ }, dotInset = 0.dp)
+        }
+
+        compose.onNodeWithText("Leave").performClick()
+
+        assertEquals(1, left)
     }
 }

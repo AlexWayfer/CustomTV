@@ -26,6 +26,8 @@ data class ChannelProfile(
     val tags: List<String> = emptyList(),
     /** Null until the channel's own profile request brings them; not saved with the profile. */
     val chatRules: List<String>? = null,
+    /** Null until a profile query answers whether the channel offers paid subscriptions. */
+    val canSubscribe: Boolean? = null,
     /** When Twitch supplied this stream status. Persisted identities have no verified status. */
     val streamReadAtMillis: Long? = null,
 ) {

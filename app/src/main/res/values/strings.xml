@@ -397,6 +397,7 @@
     <string name="chat_notice_show_shoutout">Show shoutout</string>
     <string name="raid_outgoing_lead">Raiding</string>
     <string name="raid_outgoing_with">with</string>
+    <string name="raid_outgoing_leave">Leave</string>
     <plurals name="chat_hype_train_events_to_start">
         <item quantity="one">%d more to start</item>
         <item quantity="other">%d more to start</item>
@@ -627,6 +628,10 @@
     <string name="chat_text_size">Text size</string>
     <string name="refresh_emotes_and_labels">Refresh emotes and labels</string>
     <string name="chat_copy">Copy</string>
+    <string name="chat_copy_title">Copying</string>
+    <string name="chat_copy_without_nick">Without nick</string>
+    <string name="chat_copy_with_nick">With nick</string>
+    <string name="chat_copy_and_paste">And paste</string>
     <string name="copied">Copied</string>
     <string name="chat_reply">Reply</string>
     <string name="chat_mention">Mention</string>
@@ -732,6 +737,10 @@
     <string name="channel_follow">Follow</string>
     <string name="channel_following">Following</string>
     <string name="channel_not_following">Not following</string>
+    <string name="channel_subscribe">Subscribe</string>
+    <string name="channel_subscribed">Subscribed</string>
+    <string name="channel_not_subscribed">Not subscribed</string>
+    <string name="gift_subscription">Gift a subscription</string>
     <string name="premium_feature_recommendations">Personal recommendations</string>
     <string name="premium_feature_whispers">Whispers</string>
     <string name="premium_feature_channel_points">Channel points</string>
@@ -838,6 +847,7 @@
     <string name="notification_prompt_dismiss">Not now</string>
     <string name="send_donation">Send a donation</string>
     <string name="settings_hidden_categories">Hidden categories</string>
+    <string name="settings_hidden_channels">Hidden channels</string>
     <plurals name="followed_hidden_streams">
         <item quantity="one">%d stream hidden by your settings</item>
         <item quantity="other">%d streams hidden by your settings</item>

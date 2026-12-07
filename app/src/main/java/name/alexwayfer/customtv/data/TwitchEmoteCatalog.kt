@@ -3,6 +3,9 @@ package name.alexwayfer.customtv.data
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import name.alexwayfer.customtv.auth.twitchAuthMessage
@@ -15,6 +18,7 @@ import name.alexwayfer.customtv.diagnostics.AppLog
 import name.alexwayfer.customtv.diagnostics.Diagnostics
 import name.alexwayfer.customtv.diagnostics.HELIX_EXPECTED_CODES
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -27,6 +31,7 @@ internal data class UserTwitchEmotePage(
     val cursor: String?,
     val typeCounts: Map<String, Int> = emptyMap(),
     val unlocked: List<UnlockedSourceEmote> = emptyList(),
+    val subscribedChannelIds: Set<String> = emptySet(),
 )
 
 internal fun parseUserEmotePage(body: String): UserTwitchEmotePage? {
@@ -35,10 +40,14 @@ internal fun parseUserEmotePage(body: String): UserTwitchEmotePage? {
     val smilies = mutableListOf<TwitchCatalogEmote>()
     val turbo = mutableListOf<TwitchCatalogEmote>()
     val unlocked = mutableListOf<UnlockedSourceEmote>()
+    val subscribedChannelIds = linkedSetOf<String>()
     val typeCounts = linkedMapOf<String, Int>()
     for (item in data.objects()) {
         val type = item.optString("emote_type").ifBlank { "unknown" }
         typeCounts[type] = typeCounts.getOrDefault(type, 0) + 1
+        if (type == "subscriptions") {
+            item.trimmedText("owner_id")?.takeIf { it != "0" }?.let(subscribedChannelIds::add)
+        }
         val emote = helixEmote(item, TwitchEmoteGroup.Global) ?: continue
         when {
             type == "turbo" -> turbo.add(emote)
@@ -48,7 +57,7 @@ internal fun parseUserEmotePage(body: String): UserTwitchEmotePage? {
         }
     }
     val cursor = root.optJSONObject("pagination")?.text("cursor")
-    return UserTwitchEmotePage(smilies, turbo, cursor, typeCounts, unlocked)
+    return UserTwitchEmotePage(smilies, turbo, cursor, typeCounts, unlocked, subscribedChannelIds)
 }
 
 internal fun parseHelixEmotes(body: String, global: Boolean): List<TwitchCatalogEmote>? {
@@ -89,23 +98,36 @@ private fun helixEmote(item: JSONObject, group: TwitchEmoteGroup): TwitchCatalog
 /** The user's emotes from the pages a run kept, a JSON array of the Helix answers in order. */
 internal fun parseStoredUserEmotes(body: String): UserTwitchEmotes? {
     val pages = JSONArray(body)
-    val smilies = mutableListOf<TwitchCatalogEmote>()
-    val turbo = mutableListOf<TwitchCatalogEmote>()
-    val unlocked = mutableListOf<UnlockedSourceEmote>()
+    val collector = UserEmoteCollector()
     for (index in 0 until pages.length()) {
         val page = parseUserEmotePage(pages.optString(index)) ?: return null
-        smilies += page.smilies
-        turbo += page.turbo
-        unlocked += page.unlocked
+        collector.add(page)
     }
-    return UserTwitchEmotes(smilies, turbo, unlocked)
+    return collector.build()
 }
 
 internal data class UserTwitchEmotes(
     val smilies: List<TwitchCatalogEmote>,
     val turbo: List<TwitchCatalogEmote>,
     val unlocked: List<UnlockedSourceEmote> = emptyList(),
+    val subscribedChannelIds: Set<String> = emptySet(),
 )
+
+private class UserEmoteCollector {
+    private val smilies = mutableListOf<TwitchCatalogEmote>()
+    private val turbo = mutableListOf<TwitchCatalogEmote>()
+    private val unlocked = mutableListOf<UnlockedSourceEmote>()
+    private val subscribedChannelIds = linkedSetOf<String>()
+
+    fun add(page: UserTwitchEmotePage) {
+        smilies += page.smilies
+        turbo += page.turbo
+        unlocked += page.unlocked
+        subscribedChannelIds += page.subscribedChannelIds
+    }
+
+    fun build(): UserTwitchEmotes = UserTwitchEmotes(smilies, turbo, unlocked, subscribedChannelIds)
+}
 
 /** How Helix answered one page of the user's emotes. */
 internal sealed interface UserEmotePageAnswer {
@@ -140,9 +162,7 @@ internal sealed interface UserEmotePages {
  * next one or one already read, or until [maxPages].
  */
 internal fun readUserEmotePages(maxPages: Int, fetch: (cursor: String?) -> UserEmotePageAnswer): UserEmotePages {
-    val smilies = mutableListOf<TwitchCatalogEmote>()
-    val turbo = mutableListOf<TwitchCatalogEmote>()
-    val unlocked = mutableListOf<UnlockedSourceEmote>()
+    val collector = UserEmoteCollector()
     val typeCounts = linkedMapOf<String, Int>()
     val bodies = mutableListOf<String>()
     val seenCursors = HashSet<String>()
@@ -152,19 +172,17 @@ internal fun readUserEmotePages(maxPages: Int, fetch: (cursor: String?) -> UserE
     while (result == null && pages < maxPages) {
         pages++
         result = when (val page = fetch(cursor)) {
-            UserEmotePageAnswer.Unavailable -> UserEmotePages.Unavailable(UserTwitchEmotes(smilies, turbo, unlocked))
+            UserEmotePageAnswer.Unavailable -> UserEmotePages.Unavailable(collector.build())
             UserEmotePageAnswer.Rejected -> UserEmotePages.Rejected(firstPage = pages == 1)
             is UserEmotePageAnswer.Ready -> {
                 bodies += page.body
-                smilies += page.parsed.smilies
-                turbo += page.parsed.turbo
-                unlocked += page.parsed.unlocked
+                collector.add(page.parsed)
                 page.parsed.typeCounts.forEach { [type, count] ->
                     typeCounts[type] = typeCounts.getOrDefault(type, 0) + count
                 }
                 val next = page.parsed.cursor
                 if (next.isNullOrBlank() || !seenCursors.add(next)) {
-                    UserEmotePages.Read(UserTwitchEmotes(smilies, turbo, unlocked), pages, bodies, typeCounts, true)
+                    UserEmotePages.Read(collector.build(), pages, bodies, typeCounts, complete = true)
                 } else {
                     cursor = next
                     null
@@ -172,8 +190,7 @@ internal fun readUserEmotePages(maxPages: Int, fetch: (cursor: String?) -> UserE
             }
         }
     }
-    return result
-        ?: UserEmotePages.Read(UserTwitchEmotes(smilies, turbo, unlocked), pages, bodies, typeCounts, complete = false)
+    return result ?: UserEmotePages.Read(collector.build(), pages, bodies, typeCounts, complete = false)
 }
 
 internal object TwitchEmoteCatalogRepository {
@@ -187,6 +204,14 @@ internal object TwitchEmoteCatalogRepository {
     @Volatile
     private var globals: List<TwitchCatalogEmote>? = null
     private val users = ConcurrentHashMap<String, UserTwitchEmotes>()
+    private val _userGeneration = MutableStateFlow(0)
+    val userGeneration: StateFlow<Int> = _userGeneration
+
+    /** Channels whose subscriber emotes the viewer currently holds, once the viewer's emotes have been read. */
+    fun subscribedChannelIds(userId: String?): Set<String> {
+        val id = userId?.trim()?.takeIf { it.isNotEmpty() } ?: return emptySet()
+        return users[id]?.subscribedChannelIds.orEmpty()
+    }
 
     suspend fun channelEmotes(
         clientId: String,
@@ -208,18 +233,15 @@ internal object TwitchEmoteCatalogRepository {
             .addQueryParameter("broadcaster_id", broadcasterId)
             .build()
             .toString()
-        val fetch: suspend () -> List<TwitchCatalogEmote>? = {
-            load(clientId, accessToken, HelixEmoteList(url, global = false, file)) { parsed ->
-                channels[broadcasterId] = parsed
-            }
-        }
+        val list = HelixEmoteList(url, global = false, file)
+        val store: (List<TwitchCatalogEmote>) -> Unit = { channels[broadcasterId] = it }
         val stored = withContext(Dispatchers.IO) { EmoteHttp.stored(file) { parseHelixEmotes(it, global = false) } }
         if (stored != null) {
             channels.putIfAbsent(broadcasterId, stored)
-            scope.launch { fetch() }
+            scope.launch { load(clientId, accessToken, list, store) }
             return channels.getValue(broadcasterId)
         }
-        return fetch() ?: channels[broadcasterId].orEmpty()
+        return load(clientId, accessToken, list, store) ?: channels[broadcasterId].orEmpty()
     }
 
     /** The user's own emotes. The set the last start kept answers at once, and the network refreshes it quietly. */
@@ -233,14 +255,16 @@ internal object TwitchEmoteCatalogRepository {
             EmoteHttp.stored(AssetFiles.user(userId), ::parseStoredUserEmotes)
         }
         if (stored != null) {
-            users.putIfAbsent(userId, stored)
-            scope.launch { fetchUserEmotes(clientId, accessToken, userId) }
+            if (users.putIfAbsent(userId, stored) == null) _userGeneration.update { it + 1 }
+            scope.launch { refreshUserEmotes(clientId, accessToken, userId) }
             return users.getValue(userId)
         }
-        return fetchUserEmotes(clientId, accessToken, userId)
+        return refreshUserEmotes(clientId, accessToken, userId)
     }
 
-    private suspend fun fetchUserEmotes(clientId: String, accessToken: String, userId: String): UserTwitchEmotes {
+    /** Reloads the user's own emotes from Twitch, such as after a new subscription unlocks a channel's set. */
+    suspend fun refreshUserEmotes(clientId: String, accessToken: String, userId: String): UserTwitchEmotes {
+        if (userId.isBlank()) return EMPTY_USER
         return withContext(Dispatchers.IO) {
             val result = readUserEmotePages(MAX_USER_PAGES) { cursor ->
                 val url = USER_URL.toHttpUrl().newBuilder()
@@ -248,12 +272,14 @@ internal object TwitchEmoteCatalogRepository {
                     .apply { if (!cursor.isNullOrBlank()) addQueryParameter("after", cursor) }
                     .build()
                     .toString()
-                fetchUserPage(clientId, accessToken, url)
+                fetchUserEmotePage(http, clientId, accessToken, url)
             }
             when (result) {
                 is UserEmotePages.Unavailable -> result.partial
                 is UserEmotePages.Rejected -> {
-                    if (result.firstPage) users[userId] = EMPTY_USER
+                    if (result.firstPage && users.put(userId, EMPTY_USER) != EMPTY_USER) {
+                        _userGeneration.update { it + 1 }
+                    }
                     users[userId] ?: EMPTY_USER
                 }
                 is UserEmotePages.Read -> {
@@ -269,27 +295,25 @@ internal object TwitchEmoteCatalogRepository {
     private fun rememberUserEmotes(userId: String, pages: Int, emotes: UserTwitchEmotes, typeCounts: Map<String, Int>) {
         val kinds = typeCounts.entries.joinToString(" ") { [type, count] -> "$type=$count" }
         AppLog.i(TAG, "user emotes pages=$pages smilies=${emotes.smilies.size} turbo=${emotes.turbo.size} $kinds")
-        users[userId] = emotes
+        val previous = users.put(userId, emotes)
+        if (previous != emotes) _userGeneration.update { it + 1 }
     }
 
     suspend fun globalEmotes(clientId: String, accessToken: String): List<TwitchCatalogEmote> =
         globals ?: loadGlobalEmotes(clientId, accessToken)
 
     private suspend fun loadGlobalEmotes(clientId: String, accessToken: String): List<TwitchCatalogEmote> {
-        val fetch: suspend () -> List<TwitchCatalogEmote>? = {
-            load(clientId, accessToken, HelixEmoteList(GLOBAL_URL, global = true, GLOBAL_FILE)) { parsed ->
-                globals = parsed
-            }
-        }
+        val list = HelixEmoteList(GLOBAL_URL, global = true, GLOBAL_FILE)
+        val store: (List<TwitchCatalogEmote>) -> Unit = { globals = it }
         val stored = withContext(Dispatchers.IO) {
             EmoteHttp.stored(GLOBAL_FILE) { parseHelixEmotes(it, global = true) }
         }
         if (stored != null) {
             synchronized(this) { if (globals == null) globals = stored }
-            scope.launch { fetch() }
+            scope.launch { load(clientId, accessToken, list, store) }
             return globals ?: stored
         }
-        return fetch() ?: globals.orEmpty()
+        return load(clientId, accessToken, list, store) ?: globals.orEmpty()
     }
 
     /** A Helix emote list: where it loads from, whether it is the global set, and the file that keeps it. */
@@ -333,52 +357,6 @@ internal object TwitchEmoteCatalogRepository {
         fetched
     }
 
-    private fun fetchUserPage(clientId: String, accessToken: String, url: String): UserEmotePageAnswer {
-        return try {
-            val request = helixRequest(url, accessToken, clientId)
-                .build()
-            http.newCall(request).execute().use { response ->
-                val body = response.body.string()
-                when (response.code) {
-                    in HTTP_SUCCESS -> {
-                        val parsed = parseUserEmotePage(body)
-                        if (parsed == null) UserEmotePageAnswer.Unavailable else UserEmotePageAnswer.Ready(parsed, body)
-                    }
-                    HTTP_UNAUTHORIZED, HTTP_FORBIDDEN -> {
-                        AppLog.w(TAG, "user emotes rejected HTTP ${response.code}")
-                        Diagnostics.reportHttp(
-                            TAG,
-                            "helix/chat/emotes/user",
-                            response.code,
-                            twitchAuthMessage(body),
-                            HELIX_EXPECTED_CODES,
-                        )
-                        UserEmotePageAnswer.Unavailable
-                    }
-                    in HTTP_CLIENT_ERROR -> {
-                        AppLog.w(TAG, "user emotes rejected HTTP ${response.code}")
-                        Diagnostics.reportHttp(
-                            TAG,
-                            "helix/chat/emotes/user",
-                            response.code,
-                            twitchAuthMessage(body),
-                            HELIX_EXPECTED_CODES,
-                        )
-                        UserEmotePageAnswer.Rejected
-                    }
-                    else -> {
-                        AppLog.w(TAG, "user emotes failed HTTP ${response.code}")
-                        UserEmotePageAnswer.Unavailable
-                    }
-                }
-            }
-        } catch (error: IOException) {
-            AppLog.w(TAG, "user emotes failed ${error.javaClass.simpleName}")
-            UserEmotePageAnswer.Unavailable
-        }
-    }
-
-    private const val TAG = "TwitchEmotes"
     private const val FILE = "twitch"
     private val GLOBAL_FILE = AssetFiles.global(FILE)
     private const val MAX_USER_PAGES = 40
@@ -386,4 +364,55 @@ internal object TwitchEmoteCatalogRepository {
     private const val CHANNEL_URL = "https://api.twitch.tv/helix/chat/emotes"
     private const val USER_URL = "https://api.twitch.tv/helix/chat/emotes/user"
     private const val GLOBAL_URL = "https://api.twitch.tv/helix/chat/emotes/global"
+}
+
+private const val TAG = "TwitchEmotes"
+
+private fun fetchUserEmotePage(
+    http: OkHttpClient,
+    clientId: String,
+    accessToken: String,
+    url: String,
+): UserEmotePageAnswer {
+    return try {
+        val request = helixRequest(url, accessToken, clientId).build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body.string()
+            when (response.code) {
+                in HTTP_SUCCESS -> {
+                    val parsed = parseUserEmotePage(body)
+                    if (parsed == null) UserEmotePageAnswer.Unavailable else UserEmotePageAnswer.Ready(parsed, body)
+                }
+                HTTP_UNAUTHORIZED, HTTP_FORBIDDEN -> {
+                    AppLog.w(TAG, "user emotes rejected HTTP ${response.code}")
+                    Diagnostics.reportHttp(
+                        TAG,
+                        "helix/chat/emotes/user",
+                        response.code,
+                        twitchAuthMessage(body),
+                        HELIX_EXPECTED_CODES,
+                    )
+                    UserEmotePageAnswer.Unavailable
+                }
+                in HTTP_CLIENT_ERROR -> {
+                    AppLog.w(TAG, "user emotes rejected HTTP ${response.code}")
+                    Diagnostics.reportHttp(
+                        TAG,
+                        "helix/chat/emotes/user",
+                        response.code,
+                        twitchAuthMessage(body),
+                        HELIX_EXPECTED_CODES,
+                    )
+                    UserEmotePageAnswer.Rejected
+                }
+                else -> {
+                    AppLog.w(TAG, "user emotes failed HTTP ${response.code}")
+                    UserEmotePageAnswer.Unavailable
+                }
+            }
+        }
+    } catch (error: IOException) {
+        AppLog.w(TAG, "user emotes failed ${error.javaClass.simpleName}")
+        UserEmotePageAnswer.Unavailable
+    }
 }

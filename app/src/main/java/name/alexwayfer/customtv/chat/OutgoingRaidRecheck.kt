@@ -32,20 +32,31 @@ internal sealed interface RaidLookup {
  * PubSub does not replay frames sent while its socket was down, so a raid that went or was canceled
  * then is only visible through GQL. Returns the raid to show after the lookup.
  */
-internal fun recheckOutgoingRaid(current: OutgoingRaid?, lookup: RaidLookup, nowMillis: Long): OutgoingRaid? {
-    if (current == null || current.leaving) return current
+internal fun recheckOutgoingRaid(
+    current: OutgoingRaid?,
+    lookup: RaidLookup,
+    nowMillis: Long,
+    dismissedIds: Set<String> = emptySet(),
+): OutgoingRaid? {
+    if (current == null || current.id in dismissedIds) return null
+    if (current.leaving) return current
     return when (lookup) {
         RaidLookup.Failed -> current
         // Gone after the countdown ended: it went while the socket was down. Gone before: canceled.
         RaidLookup.None ->
             if (nowMillis >= current.goAtMillis) current.copy(leaving = true, goAtMillis = nowMillis) else null
-        is RaidLookup.Active -> current.copy(
-            id = lookup.id,
-            targetLogin = lookup.targetLogin,
-            targetDisplayName = lookup.targetDisplayName,
-            targetAvatarUrl = lookup.targetAvatarUrl ?: current.targetAvatarUrl.takeIf { lookup.id == current.id },
-            viewerCount = lookup.viewerCount,
-        )
+        is RaidLookup.Active -> if (lookup.id in dismissedIds) {
+            current
+        } else {
+            current.copy(
+                id = lookup.id,
+                targetLogin = lookup.targetLogin,
+                targetDisplayName = lookup.targetDisplayName,
+                targetAvatarUrl =
+                    lookup.targetAvatarUrl ?: current.targetAvatarUrl.takeIf { lookup.id == current.id },
+                viewerCount = lookup.viewerCount,
+            )
+        }
     }
 }
 

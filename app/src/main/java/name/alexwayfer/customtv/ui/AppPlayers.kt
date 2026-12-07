@@ -26,7 +26,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import name.alexwayfer.customtv.BuildConfig
 import name.alexwayfer.customtv.chat.ChatViewModel
+import name.alexwayfer.customtv.data.TwitchEmoteCatalogRepository
 import name.alexwayfer.customtv.data.WatchingChannel
 import name.alexwayfer.customtv.diagnostics.AppLog
 import name.alexwayfer.customtv.player.rememberPlayerDrawsFrames
@@ -169,6 +171,15 @@ private fun AppScene.watchAccount(): WatchAccount {
         ownChatterFollow = ::ownChatterFollow,
         readOwnFollow = ::readOwnFollow,
         readOwnSubscription = ::readOwnSubscription,
+        refreshOwnEmotes = {
+            accountViewModel.session.userAccess()?.let { access ->
+                TwitchEmoteCatalogRepository.refreshUserEmotes(
+                    BuildConfig.TWITCH_CLIENT_ID,
+                    access.accessToken,
+                    access.userId,
+                )
+            }
+        },
         followedChannelIds = followedIds,
         onFollowsChanged = { homeViewModel.follows.reload(accountViewModel.session::userAccess) },
         onLogIn = {

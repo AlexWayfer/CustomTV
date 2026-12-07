@@ -55,19 +55,21 @@ class TwitchEmoteCatalogTest {
               {"id":"t","name":":)","emote_type":"turbo","format":["static"]},
               {"id":"s","name":":D","emote_type":"smilies","format":["static"]},
               {"id":"p","name":":P","emote_type":"prime","format":["static"]},
-              {"id":"sub","name":"Sub","emote_type":"subscriptions","format":["static"]},
-              {"id":"g","name":"Kappa","emote_type":"globals","format":["static"]},
+              {"id":"sub","name":"Sub","emote_type":"subscriptions","owner_id":"42","format":["static"]},
+              {"id":"sub0","name":"GlobalSub","emote_type":"subscriptions","owner_id":"0","format":["static"]},
+              {"id":"g","name":"Kappa","emote_type":"globals","owner_id":"0","format":["static"]},
               {"id":"w","name":":)","emote_type":"globals","format":["static"]},
-              {"id":"pride","name":"PrideCute","emote_type":"limitedtime","format":["static"]}
+              {"id":"pride","name":"PrideCute","emote_type":"limitedtime","owner_id":"77","format":["static"]}
             ],"pagination":{"cursor":"next"}}
             """.trimIndent(),
         )
 
         assertEquals(listOf(":D", ":P", ":)"), parsed?.smilies?.map { it.name })
         assertEquals(
-            mapOf("turbo" to 1, "smilies" to 1, "prime" to 1, "subscriptions" to 1, "globals" to 2, "limitedtime" to 1),
+            mapOf("turbo" to 1, "smilies" to 1, "prime" to 1, "subscriptions" to 2, "globals" to 2, "limitedtime" to 1),
             parsed?.typeCounts,
         )
+        assertEquals(setOf("42"), parsed?.subscribedChannelIds)
         assertEquals(listOf("PrideCute"), parsed?.unlocked?.map { it.name })
         assertEquals(listOf(":)"), parsed?.turbo?.map { it.name })
         assertEquals("next", parsed?.cursor)
@@ -81,16 +83,23 @@ class TwitchEmoteCatalogTest {
     @Test
     fun storedUserEmotesJoinTheKeptPagesInOrder() {
         val first = """
-            {"data":[{"id":"1","name":"Kappa","emote_type":"turbo","format":["static"]}],"pagination":{"cursor":"a"}}
+            {"data":[
+              {"id":"1","name":"Kappa","emote_type":"turbo","format":["static"]},
+              {"id":"s1","name":"SubA","emote_type":"subscriptions","owner_id":"10","format":["static"]}
+            ],"pagination":{"cursor":"a"}}
         """.trimIndent()
         val second = """
-            {"data":[{"id":"2","name":"Kreygasm","emote_type":"turbo","format":["animated"]}],"pagination":{}}
+            {"data":[
+              {"id":"2","name":"Kreygasm","emote_type":"turbo","format":["animated"]},
+              {"id":"s2","name":"SubB","emote_type":"subscriptions","owner_id":"20","format":["static"]}
+            ],"pagination":{}}
         """.trimIndent()
         val body = JSONArray().put(first).put(second).toString()
 
         val emotes = parseStoredUserEmotes(body)!!
 
         assertEquals(listOf("Kappa", "Kreygasm"), emotes.turbo.map { it.name })
+        assertEquals(setOf("10", "20"), emotes.subscribedChannelIds)
         assertEquals(
             "https://static-cdn.jtvnw.net/emoticons/v2/2/animated/dark/2.0",
             emotes.turbo[1].url,

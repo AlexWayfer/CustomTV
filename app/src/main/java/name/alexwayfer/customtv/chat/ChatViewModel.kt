@@ -103,7 +103,7 @@ class ChatViewModel(
     internal val reconnecting: StateFlow<Boolean> = notices.reconnecting
     private val deletions = ChatDeletions(_messages, _chatterHistory, trim)
 
-    private var collectJob: Job? = null
+    private val collectJob: Job
     private val reconnect = ChatReconnect(
         viewModelScope,
         currentChannel = { currentChannel },
@@ -224,7 +224,7 @@ class ChatViewModel(
             bttvEvents.disconnect()
             pubSub.disconnect()
             currentChannelId = null
-            raid.dismiss()
+            raid.clear()
             shoutouts.clear()
             liveEvents.clear()
         }
@@ -314,7 +314,7 @@ class ChatViewModel(
 
     override fun onCleared() {
         reconnect.cancel()
-        collectJob?.cancel()
+        collectJob.cancel()
         pins.close()
         sevenTvEvents.close()
         bttvEvents.close()

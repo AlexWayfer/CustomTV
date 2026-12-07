@@ -42,6 +42,7 @@ import name.alexwayfer.customtv.player.ProximityScreenOff
 import name.alexwayfer.customtv.player.TwitchPlaybackTarget
 import name.alexwayfer.customtv.ui.LiftSnackbar
 import name.alexwayfer.customtv.ui.LocalGestureHints
+import name.alexwayfer.customtv.ui.components.ProvideOpenSheetTracker
 import name.alexwayfer.customtv.ui.components.VIDEO_ASPECT_RATIO
 import name.alexwayfer.customtv.ui.theme.appColors
 import kotlin.math.roundToInt
@@ -129,13 +130,13 @@ internal fun MinimizablePlayer(
     }
     val swipeOffsetX = if (state.swipeDragging) state.swipeDragX else state.swipeX.value
     val visualState = playerVisualState(scene, with(density) { MiniPlayerWidth.toPx() }, swipeOffsetX)
-    BoxWithConstraints(modifier = modifier.playerFrame(scene, visualState, swipeOffsetX, Modifier.blockClicks())) {
-        PlayerSceneBody(
-            scene,
-            visualState,
-            appNavigationBarHeightPx,
-            PlayerSlots(overlays, fullscreenInfo, seekbarOverlay, content),
-        )
+    ProvideOpenSheetTracker {
+        BoxWithConstraints(modifier = modifier.playerFrame(scene, visualState, swipeOffsetX, Modifier.blockClicks())) {
+            PlayerSceneBody(
+                scene, visualState, appNavigationBarHeightPx,
+                PlayerSlots(overlays, fullscreenInfo, seekbarOverlay, content),
+            )
+        }
     }
 }
 

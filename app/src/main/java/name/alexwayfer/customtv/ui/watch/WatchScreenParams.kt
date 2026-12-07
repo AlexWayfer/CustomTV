@@ -43,6 +43,7 @@ data class WatchAccount(
     val ownChatterFollow: suspend (broadcasterId: String) -> ChatterFollow? = { null },
     val readOwnFollow: suspend (broadcasterId: String) -> FollowForChatMode = { FollowForChatMode.Unknown },
     val readOwnSubscription: suspend (broadcasterId: String) -> SubForChatMode = { SubForChatMode.Unknown },
+    val refreshOwnEmotes: suspend () -> Unit = {},
     val followedChannelIds: Set<String>? = null,
     val onFollowsChanged: () -> Unit = {},
 )

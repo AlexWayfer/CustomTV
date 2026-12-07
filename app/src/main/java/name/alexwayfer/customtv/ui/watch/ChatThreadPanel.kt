@@ -61,6 +61,7 @@ import name.alexwayfer.customtv.chat.ChatReplySession
 import name.alexwayfer.customtv.chat.ChatThreadEntry
 import name.alexwayfer.customtv.chat.asChatMessage
 import name.alexwayfer.customtv.chat.chatMessageCanBeMentioned
+import name.alexwayfer.customtv.chat.copyableText
 import name.alexwayfer.customtv.chat.copyableTextWithAuthor
 import name.alexwayfer.customtv.chat.formatChatTimestamp
 import name.alexwayfer.customtv.chat.replySessionMarksTarget
@@ -443,20 +444,36 @@ private fun BoxMessage(
             onEmoteLongClick = onSelect,
         )
         if (selected) {
-            val onMention = LocalOnChatMention.current?.takeIf { chatMessageCanBeMentioned(message) }
-            ChatMessageCopyPopup(
-                message = message,
-                onReply = onReply,
-                onMention = onMention?.let { mention ->
-                    {
-                        mention(message.userLogin, message.displayName)
-                        onDismissSelection()
-                    }
-                },
-                onCopy = onCopy,
-                onDismiss = onDismissSelection,
-            )
+            ThreadRowMenu(message, onReply, onDismissSelection)
         }
     }
     }
+}
+
+@Composable
+private fun ThreadRowMenu(
+    message: ChatMessage,
+    onReply: () -> Unit,
+    onDismissSelection: () -> Unit,
+) {
+    val onMention = LocalOnChatMention.current?.takeIf { chatMessageCanBeMentioned(message) }
+    val plainCopyText = remember(message) { message.copyableText() }
+    val copy = rememberChatMessageCopyActions(
+        message = message,
+        copyText = plainCopyText,
+        onCopied = onDismissSelection,
+        onPasted = onDismissSelection,
+    )
+    ChatMessageCopyPopup(
+        message = message,
+        onReply = onReply,
+        onMention = onMention?.let { mention ->
+            {
+                mention(message.userLogin, message.displayName)
+                onDismissSelection()
+            }
+        },
+        copy = copy,
+        onDismiss = onDismissSelection,
+    )
 }

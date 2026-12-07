@@ -122,6 +122,7 @@ class ChatTimeoutComposerTest {
         replyParentMessageId = null,
         replyFocusRequest = null,
         mentionRequest = null,
+        pasteRequest = null,
         sessionChatters = { emptyMap() },
         chatterLastSpokeAt = { emptyMap() },
         shareOffer = null,

@@ -17,6 +17,7 @@ class LiveStallWatchdogTest {
         latency: Double = 3.0,
         watch: LiveStallWatch = LiveStallWatch.Playing,
         waitingForPlaylistWithLowBuffer: Boolean = false,
+        slowMediaNetwork: Boolean = false,
     ): List<Pair<Long, LiveStallAction>> {
         val actions = mutableListOf<Pair<Long, LiveStallAction>>()
         repeat(seconds) {
@@ -25,6 +26,7 @@ class LiveStallWatchdogTest {
             val report = tick(
                 latency = latency,
                 waitingForPlaylistWithLowBuffer = waitingForPlaylistWithLowBuffer,
+                slowMediaNetwork = slowMediaNetwork,
             )
             val action = watchdog.tick(nowMs, watch, report)
             if (action != LiveStallAction.None) actions += nowMs to action
@@ -203,6 +205,51 @@ class LiveStallWatchdogTest {
     fun fallingMoreThanTwentySecondsBehindRestartsThePlayerAtOnce() {
         play(5)
         assertEquals(listOf(6_000L to LiveStallAction.RestartPlayer), play(1, latency = 21.0))
+    }
+
+    @Test
+    fun fallingBehindOnASlowMediaNetworkWaitsUntilTheNetworkRecovers() {
+        play(5)
+        assertEquals(
+            emptyList<Pair<Long, LiveStallAction>>(),
+            play(40, latency = 29.5, slowMediaNetwork = true),
+        )
+        assertEquals(
+            listOf(46_000L to LiveStallAction.RestartPlayer),
+            play(1, latency = 29.5, slowMediaNetwork = false),
+        )
+    }
+
+    @Test
+    fun aTrueStallOnASlowMediaNetworkStillRecoversAfterTenSeconds() {
+        play(5)
+        assertEquals(
+            listOf(15_000L to LiveStallAction.RestartPlayer),
+            play(10, step = 0.0, latency = 29.5, slowMediaNetwork = true),
+        )
+    }
+
+    @Test
+    fun anUnansweredPlaylistWithLowBufferStillRecoversWhenFarBehindOnASlowNetwork() {
+        play(5)
+        assertEquals(
+            listOf(6_000L to LiveStallAction.RestartPlayer),
+            play(1, latency = 29.5, waitingForPlaylistWithLowBuffer = true, slowMediaNetwork = true),
+        )
+    }
+
+    @Test
+    fun aSlowMediaNetworkHoldsPageReloadEscalationWhileStillBehindAfterARestart() {
+        play(5)
+        assertEquals(listOf(6_000L to LiveStallAction.RestartPlayer), play(1, latency = 30.0))
+        assertEquals(
+            emptyList<Pair<Long, LiveStallAction>>(),
+            play(35, latency = 30.0, slowMediaNetwork = true),
+        )
+        assertEquals(
+            listOf(42_000L to LiveStallAction.ReloadPage),
+            play(1, latency = 30.0, slowMediaNetwork = false),
+        )
     }
 
     @Test
@@ -436,6 +483,7 @@ class LiveStallWatchdogTest {
         latency: Double = 3.0,
         waitingForPlaylistWithLowBuffer: Boolean = false,
         hasPlaybackBuffer: Boolean = false,
+        slowMediaNetwork: Boolean = false,
     ) = LiveTick(
         positionSeconds = position,
         latencySeconds = latency,
@@ -444,5 +492,6 @@ class LiveStallWatchdogTest {
         buffered = "[90.0, 110.0]",
         waitingForPlaylistWithLowBuffer = waitingForPlaylistWithLowBuffer,
         hasPlaybackBuffer = hasPlaybackBuffer,
+        slowMediaNetwork = slowMediaNetwork,
     )
 }

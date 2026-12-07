@@ -1,6 +1,7 @@
 package name.alexwayfer.customtv.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ChannelProfileIdentityTest {
@@ -11,6 +12,7 @@ class ChannelProfileIdentityTest {
         id = "123",
         highlightColorHex = "#9146FF",
         channelPointsIconUrl = "https://points.test/icon.png",
+        canSubscribe = true,
     )
 
     @Test
@@ -34,5 +36,19 @@ class ChannelProfileIdentityTest {
     @Test
     fun aProfileWithoutAStreamIsItsOwnIdentity() {
         assertEquals(identity, identity.identity())
+    }
+
+    @Test
+    fun savedProfilesRoundTripSubscriptionAvailabilityAndAcceptOlderEntries() {
+        val unmonetized = identity.copy(login = "hobby", id = "456", canSubscribe = false)
+        val unknown = identity.copy(login = "legacy", id = "789", canSubscribe = null)
+
+        val restored = parseChannelProfiles(
+            serializeChannelProfiles(listOf(identity, unmonetized, unknown)),
+        )
+
+        assertEquals(listOf(identity, unmonetized, unknown), restored)
+        val olderJson = """[{"login":"old","displayName":"Old","id":"321"}]"""
+        assertNull(parseChannelProfiles(olderJson).single().canSubscribe)
     }
 }

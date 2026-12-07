@@ -1,7 +1,9 @@
 package name.alexwayfer.customtv.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProfileWithKeptDetailsTest {
@@ -27,6 +29,7 @@ class ProfileWithKeptDetailsTest {
             channelPointsIconUrl = "https://example/points.png",
             tags = listOf("English"),
             chatRules = listOf("Be nice"),
+            canSubscribe = true,
         )
 
         val kept = profileWithKeptDetails(fetched, previous)
@@ -37,16 +40,21 @@ class ProfileWithKeptDetailsTest {
         assertEquals("https://example/points.png", kept.channelPointsIconUrl)
         assertEquals(listOf("English"), kept.tags)
         assertEquals(listOf("Be nice"), kept.chatRules)
+        assertTrue(kept.canSubscribe!!)
         assertEquals(10, kept.viewerCount)
     }
 
     @Test
     fun freshColorsAndTagsWinOverThePreviousOnes() {
-        val previous = fetched.copy(primaryColorHex = "#445566", tags = listOf("Old"))
+        val previous = fetched.copy(primaryColorHex = "#445566", tags = listOf("Old"), canSubscribe = true)
 
-        val kept = profileWithKeptDetails(fetched.copy(primaryColorHex = "#778899", tags = listOf("New")), previous)
+        val kept = profileWithKeptDetails(
+            fetched.copy(primaryColorHex = "#778899", tags = listOf("New"), canSubscribe = false),
+            previous,
+        )
 
         assertEquals("#778899", kept.primaryColorHex)
         assertEquals(listOf("New"), kept.tags)
+        assertFalse(kept.canSubscribe!!)
     }
 }

@@ -34,11 +34,10 @@ import name.alexwayfer.customtv.data.ChannelFollowStatus
 import name.alexwayfer.customtv.data.ChannelProfile
 import kotlin.time.Duration.Companion.seconds
 
-/** Whether the viewer follows or subscribes as far as the chat's modes need it; read again on each resume. */
+/** Whether the viewer follows as far as the chat's modes need it; read again on each resume. */
 @Stable
 internal class ChatModeAccess {
     var follow by mutableStateOf<FollowForChatMode>(FollowForChatMode.Unknown)
-    var subscription by mutableStateOf<SubForChatMode>(SubForChatMode.Unknown)
 }
 
 /** The chat's modes, what they hold the viewer to, and whether slow mode holds the next message. */
@@ -59,6 +58,7 @@ internal fun rememberWatchChatMode(
     chatViewModel: ChatViewModel,
     account: WatchAccount,
     ownBadges: List<ChatBadge>?,
+    subscription: SubForChatMode,
 ): WatchChatMode {
     val roomModes by chatViewModel.roomModes.collectAsStateWithLifecycle()
     val ownsChannel = account.login.equals(channel, ignoreCase = true)
@@ -76,7 +76,6 @@ internal fun rememberWatchChatMode(
     // One list while its inputs stay, so a chat message that recomposes this screen does not recompose the input.
     val slowDeadlineMillis = slowModeSend.deadlineMillis
     val follow = access.follow
-    val subscription = access.subscription
     val plaques = remember(
         roomModes, viewerExempt, follow, subscription, ownsChannel, nowMillis, slowDeadlineMillis, channelName,
     ) {
@@ -122,25 +121,15 @@ private fun rememberChatModeAccess(
     }
     val access = remember(channel) { ChatModeAccess() }
     val readOwnFollowState = rememberUpdatedState(account.readOwnFollow)
-    val readOwnSubscriptionState = rememberUpdatedState(account.readOwnSubscription)
     val followersMinutes = roomModes.followersOnlyMinutes
-    val subscribersOnly = roomModes.subscribersOnly
     val signedIn = account.signedIn
-    // The owner always counts as following and subscribed, so neither is asked for their own channel.
+    // The owner always counts as following, so it is not asked for their own channel.
     LaunchedEffect(channel, followersMinutes, signedIn, ownsChannel, broadcasterId, followResume) {
         access.follow = when {
             followersMinutes == null || ownsChannel -> FollowForChatMode.Unknown
             !signedIn -> FollowForChatMode.NotFollowing
             broadcasterId.isNullOrBlank() -> FollowForChatMode.Unknown
             else -> readOwnFollowState.value(broadcasterId)
-        }
-    }
-    LaunchedEffect(channel, subscribersOnly, signedIn, ownsChannel, broadcasterId, followResume) {
-        access.subscription = when {
-            !subscribersOnly || ownsChannel -> SubForChatMode.Unknown
-            !signedIn -> SubForChatMode.NotSubscribed
-            broadcasterId.isNullOrBlank() -> SubForChatMode.Unknown
-            else -> readOwnSubscriptionState.value(broadcasterId)
         }
     }
     return access

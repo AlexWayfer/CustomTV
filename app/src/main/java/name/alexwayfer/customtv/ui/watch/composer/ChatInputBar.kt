@@ -241,6 +241,12 @@ private fun ChatFieldRequestEffects(input: ChatInput, composer: ChatComposerStat
         actions.editor.insertMention(name)
         askForFieldAfterWindowFocus(windowInfo, actions::askForField)
     }
+    val pasteRequest = input.compose.pasteRequest
+    LaunchedEffect(pasteRequest) {
+        val text = pasteRequest?.take() ?: return@LaunchedEffect
+        actions.editor.insertMessage(text)
+        askForFieldAfterWindowFocus(windowInfo, actions::askForField)
+    }
 }
 
 @Composable

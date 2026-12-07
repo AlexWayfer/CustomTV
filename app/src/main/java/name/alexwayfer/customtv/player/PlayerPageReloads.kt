@@ -10,11 +10,12 @@ internal val PLAYER_SHOWN_PLAYLIST_CODES = setOf(HTTP_FORBIDDEN, HTTP_NOT_FOUND)
 /**
  * When the player page loads again because the video does not come.
  *
- * The wait starts when the server answers the page and again when the page loads, so a resource
- * that hangs does not hold the page back until its connection times out. A press of the error
- * screen's reload starts the wait too, and the count over. Each delay that passes without video
- * reloads the page once, and the last delay repeats: right after a network switch the page may
- * hang for most of a minute on a network that already works, and only a later load gets through.
+ * The wait starts for the server's answer, again when the server answers the page, and again when
+ * the page loads, so a resource that hangs does not hold the page back until its connection times
+ * out. A press of the error screen's reload starts the wait too, and the count over. Each delay
+ * that passes without video reloads the page once, and the last delay repeats: right after a
+ * network switch the page may hang for most of a minute on a network that already works, and only
+ * a later load gets through.
  */
 internal object PlayerPageReloads {
     private val DELAYS_MS = longArrayOf(10_000, 20_000)

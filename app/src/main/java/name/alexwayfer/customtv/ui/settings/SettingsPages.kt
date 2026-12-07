@@ -52,6 +52,7 @@ internal enum class SettingsPage {
     ChatterLabels,
     Experimental,
     HiddenCategories,
+    HiddenChannels,
     Gestures,
     Licenses,
 }
@@ -127,6 +128,7 @@ internal fun SettingsPage.titleRes(): Int = when (this) {
     SettingsPage.ChatterLabels -> ChatterLabelsSettingsTitle
     SettingsPage.Experimental -> ExperimentalSettingsTitle
     SettingsPage.HiddenCategories -> HiddenCategoriesSettingsTitle
+    SettingsPage.HiddenChannels -> HiddenChannelsSettingsTitle
     SettingsPage.Gestures -> R.string.gestures
     SettingsPage.Licenses -> R.string.settings_licenses
 }

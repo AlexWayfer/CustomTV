@@ -127,4 +127,24 @@ class ChannelProfileParserTest {
         assertNull(parsed.profile.viewerCount)
         assertNull(parsed.profile.sharedViewerCount)
     }
+
+    @Test
+    fun subscriptionProductsDetermineWhetherChannelCanBeSubscribedTo() {
+        val subscribable = ChannelProfileParser.parse(
+            """{"data":{"user":{"login":"monetized","subscriptionProducts":[{"id":"p1"}]}}}""",
+            "monetized",
+        )!!
+        val unmonetizedPartnerBot = ChannelProfileParser.parse(
+            """{"data":{"user":{"login":"nightbot","roles":{"isPartner":true},"subscriptionProducts":[]}}}""",
+            "nightbot",
+        )!!
+        val unqueried = ChannelProfileParser.parse(
+            """{"data":{"user":{"login":"plain"}}}""",
+            "plain",
+        )!!
+
+        assertTrue(subscribable.profile.canSubscribe!!)
+        assertFalse(unmonetizedPartnerBot.profile.canSubscribe!!)
+        assertNull(unqueried.profile.canSubscribe)
+    }
 }

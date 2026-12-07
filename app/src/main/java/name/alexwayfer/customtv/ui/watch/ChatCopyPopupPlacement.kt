@@ -7,11 +7,16 @@ import androidx.compose.ui.unit.LayoutDirection
 
 private const val MARGIN = 8
 
-internal data class ChatCopyPopupPlacement(val offset: IntOffset, val above: Boolean)
+internal data class ChatCopyPopupPlacement(
+    val offset: IntOffset,
+    val above: Boolean,
+    val anchorsBottom: Boolean = above,
+)
 
 /**
  * Places the copy popup next to the held message, [MARGIN] away from it and from the window edges.
- * [placeAbove] keeps the side chosen on the first pass, so the popup does not jump while it resizes.
+ * [placeAbove] keeps the side chosen on the first pass, so the popup does not jump while it resizes;
+ * [ChatCopyPopupPlacement.anchorsBottom] tells whether shorter pages inside the envelope rest on its bottom edge.
  * A window smaller than the popup puts it at the margin instead of failing.
  */
 internal fun chatCopyPopupPlacement(
@@ -32,12 +37,15 @@ internal fun chatCopyPopupPlacement(
     val canPlaceAbove = above >= MARGIN
     val placedAbove = placeAbove ?: (!canPlaceBelow && canPlaceAbove)
     val y = if (placedAbove) above else below
+    val maxY = windowSize.height - popupSize.height - MARGIN
+    val anchorsBottom = maxY > MARGIN && if (placedAbove) above >= MARGIN else below > maxY
     return ChatCopyPopupPlacement(
         offset = IntOffset(
             x.coerceInWindow(windowSize.width, popupSize.width),
-            y.coerceInWindow(windowSize.height, popupSize.height),
+            y.coerceIn(MARGIN, maxOf(MARGIN, maxY)),
         ),
         above = placedAbove,
+        anchorsBottom = anchorsBottom,
     )
 }
 

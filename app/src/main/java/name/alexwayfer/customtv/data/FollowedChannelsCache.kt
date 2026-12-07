@@ -108,7 +108,8 @@ internal fun encodeFollowedChannelsCache(
                 .put("collaboratorAvatarUrls", JSONArray(channel.collaboratorAvatarUrls))
                 .putOpt("lastBroadcastAtMillis", channel.lastBroadcastAtMillis)
                 .putOpt("streamTitle", channel.streamTitle)
-                .putOpt("previewAtMillis", channel.previewAtMillis),
+                .putOpt("previewAtMillis", channel.previewAtMillis)
+                .putOpt("canSubscribe", channel.canSubscribe),
         )
     }
     val root = JSONObject().put("userId", userId).put("channels", items)
@@ -170,6 +171,7 @@ internal fun decodeFollowedChannelsCache(raw: String, userId: String): List<Foll
                 if (item.has("lastBroadcastAtMillis")) item.optLong("lastBroadcastAtMillis") else null,
             streamTitle = item.stringOrNull("streamTitle"),
             previewAtMillis = if (item.has("previewAtMillis")) item.optLong("previewAtMillis") else null,
+            canSubscribe = item.booleanOrNull("canSubscribe"),
         )
     }
 }

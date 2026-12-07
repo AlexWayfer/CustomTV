@@ -130,6 +130,8 @@ internal fun ColumnScope.ChatPane(
     onReply: ((ChatMessage) -> Unit)? = null,
     /** Puts a mention of a chatter into the draft; null for a chat without a field. */
     onMention: ((login: String, displayName: String) -> Unit)? = null,
+    /** Puts copied message text into the draft; null for a chat without a field. */
+    onPasteToDraft: ((String) -> Unit)? = null,
     fieldCardOpen: OneShotRequest<ChatterCardRequest>? = null,
     noticesHidden: Boolean = false,
     timelineJumpGeneration: Int = 0,
@@ -164,18 +166,14 @@ internal fun ColumnScope.ChatPane(
     }
     val mentions = ChatMentions(settings.highlightMentions, selfLogin, selfDisplayName, settings.keywordPhrases)
     val listSettings = chatListSettings(chatSettings, settings, channelProfile, appearance, mentions)
-    val hiddenPhrases = channelHiddenPhrases(
-        settings.hiddenPhrases,
-        settings.hidePhrasesWhenModerator,
-        moderates,
+    val readShownMessages = rememberReadShownMessages(
+        channel = channel,
+        messages = messages,
+        timelineJumpGeneration = timelineJumpGeneration,
+        settings = settings,
+        moderates = moderates,
+        selfLogin = selfLogin,
     )
-    val currentMessages by rememberUpdatedState(messages)
-    val markRepeated = rememberRepeatedChatMessages(channel, timelineJumpGeneration, settings, moderates)
-    // Filtered again only when the chat or the phrases change, and still read where shown.
-    val shownMessages = remember(hiddenPhrases, selfLogin, markRepeated) {
-        derivedStateOf { markRepeated(shownChatMessages(currentMessages(), hiddenPhrases, selfLogin)) }
-    }
-    val readShownMessages = remember(shownMessages) { { shownMessages.value } }
     val feed = ChatFeed(
         messages = readShownMessages,
         chatterHistory = chatterHistory,
@@ -195,6 +193,7 @@ internal fun ColumnScope.ChatPane(
         LocalOwnChannelFollow provides ownFollow,
         LocalOwnChatBadges provides ownBadges,
         LocalOnChatMention provides onMention,
+        LocalOnChatPaste provides onPasteToDraft,
     ) {
         ProvideChatRowLocals(channel, channelProfile, nickColors, settings) {
             ProvideChatCosmetics(appSettings, sevenTvCosmetics, chatterIds) {
@@ -205,6 +204,29 @@ internal fun ColumnScope.ChatPane(
             }
         }
     }
+}
+
+/** Filtered again only when the chat or the phrases change, and still read where shown. */
+@Composable
+private fun rememberReadShownMessages(
+    channel: String,
+    messages: () -> List<ChatMessage>,
+    timelineJumpGeneration: Int,
+    settings: AppSettings,
+    moderates: Boolean,
+    selfLogin: String,
+): () -> List<ChatMessage> {
+    val hiddenPhrases = channelHiddenPhrases(
+        settings.hiddenPhrases,
+        settings.hidePhrasesWhenModerator,
+        moderates,
+    )
+    val currentMessages by rememberUpdatedState(messages)
+    val markRepeated = rememberRepeatedChatMessages(channel, timelineJumpGeneration, settings, moderates)
+    val shownMessages = remember(hiddenPhrases, selfLogin, markRepeated) {
+        derivedStateOf { markRepeated(shownChatMessages(currentMessages(), hiddenPhrases, selfLogin)) }
+    }
+    return remember(shownMessages) { { shownMessages.value } }
 }
 
 /** The settings every row of this chat draws with, read from the chat's and the app's settings. */

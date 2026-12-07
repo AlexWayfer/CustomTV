@@ -14,6 +14,9 @@ var customTvStartMediaNetwork = function(page) {
     var recentPlaylistResponseMs = 3000;
     var earlyRetryMs = 4000;
     var playlistTimeoutMs = 10000;
+    var slowHeadersMs = 1500;
+    var slowSegmentMs = 2500;
+    var slowWindowMs = 15000;
     var lastRequestedSegmentRetry = null;
     var playlistRetryRequested = false;
     channel.onmessage = function(event) {
@@ -90,6 +93,22 @@ var customTvStartMediaNetwork = function(page) {
             playlistRetryRequested = true;
             channel.postMessage({ action: 'retry-media', id: latestPlaylist.id });
         },
+        slowNetwork: function() {
+            var now = Date.now();
+            for (var entry of recent) {
+                var request = entry[1];
+                var pending = /^(open|retrying|headers)$/.test(request.state);
+                var age = now - (pending ? now : request.started + request.elapsed);
+                if (age < 0 || age > slowWindowMs) continue;
+                var duration = pending ? Math.max(0, now - request.started) : request.elapsed;
+                var headerWait = request.headers < 0 ? duration : request.headers;
+                var limit = request.kind === 'segment' ? slowSegmentMs : slowHeadersMs;
+                if (request.retry || /^(retrying|failed|body-error)$/.test(request.state) ||
+                    headerWait >= slowHeadersMs ||
+                    (/^(headers|closed)$/.test(request.state) && duration >= limit)) return true;
+            }
+            return false;
+        },
     };
 };
 
@@ -125,6 +144,10 @@ var customTvCanWaitForSegmentRetry = function(bufferedAhead) {
 
 var customTvHasPlaybackBuffer = function(video, state, bufferedAhead) {
     return state === 'Playing' && !video.paused && !video.seeking && video.readyState >= 3 && bufferedAhead >= 1;
+};
+
+var customTvSlowMediaNetwork = function() {
+    return !!customTvMediaNetwork && customTvMediaNetwork.slowNetwork();
 };
 
 var customTvLogMediaNetwork = function() {

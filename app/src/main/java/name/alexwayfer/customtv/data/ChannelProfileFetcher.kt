@@ -114,11 +114,13 @@ internal object ChannelProfileFetcher {
         "communityPointsSettings{image{url} defaultImage{url} " +
         "automaticRewards{type cost defaultCost backgroundColor} " +
         "customRewards{id title prompt cost backgroundColor image{url} defaultImage{url}}}} " +
+        "subscriptionProducts{id} " +
         "chatSettings{rules}}}"
     private const val HOME_PROFILE_FIELDS =
         "id login displayName profileImageURL(width:150) primaryColorHex lastBroadcast{startedAt} " +
             "stream{title createdAt archiveVideo{id} viewersCount collaborationViewersCount game{$CATEGORY_FIELDS}} " +
             "broadcastSettings{title game{$CATEGORY_FIELDS}} " +
+            "subscriptionProducts{id} " +
             "channel{collaboration{collaborators{status user{login profileImageURL(width:150)}}}}"
 }
 
@@ -176,5 +178,6 @@ internal fun profileWithKeptDetails(fetched: ChannelProfile, previous: ChannelPr
         channelPointsIconUrl = previous.channelPointsIconUrl,
         tags = fetched.tags.ifEmpty { previous.tags },
         chatRules = fetched.chatRules ?: previous.chatRules,
+        canSubscribe = fetched.canSubscribe ?: previous.canSubscribe,
     )
 }

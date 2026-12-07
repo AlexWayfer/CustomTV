@@ -55,6 +55,7 @@ internal fun ChatInputMenuSheet(input: ChatInput, composer: ChatComposerState, f
         firstRow = { openSubpage ->
             ChannelPanelRows(channel.broadcasterId, channel.browserSheetHeightPx, openSubpage)
         },
+        onGiftSubscribe = menu.onGiftSubscribe,
         modesRow = { openSubpage ->
             ChatModesRow(channel.roomModes, channel.modeControl, modesPage, openSubpage)
         },

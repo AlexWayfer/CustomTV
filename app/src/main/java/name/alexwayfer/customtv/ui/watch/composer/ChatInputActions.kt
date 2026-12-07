@@ -21,6 +21,7 @@ import name.alexwayfer.customtv.chat.textWithCompletedNick
 import name.alexwayfer.customtv.chat.textWithEmoteSearchColon
 import name.alexwayfer.customtv.chat.textWithInsertedEmote
 import name.alexwayfer.customtv.chat.textWithInsertedMention
+import name.alexwayfer.customtv.chat.textWithInsertedMessage
 import name.alexwayfer.customtv.data.CHAT_MESSAGE_MAX_LENGTH
 import name.alexwayfer.customtv.data.ChatSendResult
 import name.alexwayfer.customtv.data.chatMessageToSend
@@ -90,6 +91,17 @@ internal class ChatDraftEditor(private val input: State<ChatInput>) {
             draft.selection.start,
             draft.selection.end,
             name,
+            CHAT_MESSAGE_MAX_LENGTH,
+        )?.let { replace(it.text, it.cursor) }
+    }
+
+    /** Puts copied message [text] at the cursor, shortened to the draft's limit when needed. */
+    fun insertMessage(text: String) {
+        textWithInsertedMessage(
+            draft.text.toString(),
+            draft.selection.start,
+            draft.selection.end,
+            text,
             CHAT_MESSAGE_MAX_LENGTH,
         )?.let { replace(it.text, it.cursor) }
     }

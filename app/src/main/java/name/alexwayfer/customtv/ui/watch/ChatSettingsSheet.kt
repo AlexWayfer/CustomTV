@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -103,6 +104,8 @@ internal fun ChatSettingsSheet(
      * none over a replayed chat.
      */
     firstRow: @Composable (openSubpage: (ChatMenuSubpage) -> Unit) -> Unit = {},
+    /** Opens the channel's gift subscription page; null when the channel has no subscriptions or in replayed chat. */
+    onGiftSubscribe: (() -> Unit)? = null,
     /** The chat modes' row under the chat rules, for the streamer and moderators; none over a replayed chat. */
     modesRow: @Composable (openSubpage: (ChatMenuSubpage) -> Unit) -> Unit = {},
     /** The current channel's Drops campaigns, given a way to close the menu before opening their sheet. */
@@ -142,6 +145,7 @@ internal fun ChatSettingsSheet(
             ) {
                 dropsRow(hideThen)
                 firstRow(openSubpage)
+                GiftSubscribeRow(onGiftSubscribe)
                 ChatBrowserRows(
                     channelLogin = channelLogin,
                     browserSheetHeightPx = browserSheetHeightPx,
@@ -168,6 +172,21 @@ internal fun ChatSettingsSheet(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.GiftSubscribeRow(onGiftSubscribe: (() -> Unit)?) {
+    AnimatedVisibility(
+        visible = onGiftSubscribe != null,
+        enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+        exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+    ) {
+        ChatSettingsRow(
+            label = stringResource(R.string.gift_subscription),
+            icon = painterResource(R.drawable.ic_card_giftcard),
+            modifier = Modifier.clickable(role = Role.Button) { onGiftSubscribe?.invoke() },
+        )
     }
 }
 

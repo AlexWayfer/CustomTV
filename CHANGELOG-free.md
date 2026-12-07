@@ -1,5 +1,37 @@
 # CustomTV (free version)
 
+## v1.23.0 (2026-12-07)
+
+*   Add a channel subscription button to the stream header
+*   Add a Gift a subscription action to the live chat menu
+*   Add hiding channels from Explore and managing hidden channels in Settings
+*   Add a button to leave an outgoing raid and stay on the current channel
+*   Group copy options in the message menu into a submenu
+*   Add an option to paste a copied message directly into the chat input
+*   Rework the stream header layout and smooth out its collapse animation
+*   Put the channel name above the stream title in live stream cards
+*   Pause the temporary mention pin timer while something is open over the chat
+*   Recover live playback when switching between Wi-Fi and mobile data under a VPN
+*   Rebuffer live streams to the live edge on a quick pause and play during smooth sound fade-out
+*   Avoid jumping to the live edge and stalling while media requests are slow
+*   Give the player page more time to respond on reload attempts over a slow connection
+
+### Russian
+
+*   Добавлена кнопка подписки на канал в шапку стрима
+*   Добавлено действие «Подарить подписку» в меню чата стрима
+*   Добавлено скрытие каналов из раздела «Обзор» и управление списком скрытых каналов в настройках
+*   Добавлена кнопка выхода из исходящего рейда, чтобы остаться на текущем канале
+*   Варианты копирования в меню сообщения объединены в подменю
+*   Добавлена возможность вставить скопированное сообщение сразу в поле ввода
+*   Обновлена вёрстка шапки стрима и анимация её сворачивания
+*   В карточках стримов имя канала теперь выводится над названием трансляции
+*   Таймер временного закрепления упоминания теперь ставится на паузу, пока поверх чата что-то открыто
+*   Исправлено восстановление стрима при переключении между Wi-Fi и мобильной сетью с включённым VPN
+*   Исправлен возврат к прямому эфиру при быстром переключении паузы и воспроизведения во время плавного затухания звука
+*   Плеер больше не сбрасывает воспроизведение к краю эфира, пока медиазапросы идут медленно
+*   Увеличен таймаут ожидания ответа страницы плеера при повторных перезагрузках на медленном соединении
+
 ## v1.22.0 (2026-12-05)
 
 *   Collapse lower-priority chatter badges into a clickable counter with configurable limit and priority

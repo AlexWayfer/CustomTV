@@ -66,13 +66,7 @@ internal class FollowedChannelsRepository(
             val live = if (liveRead is FollowedRead.OkLive) liveRead.live else emptyMap()
             onList(mergeFollowedChannels(channels, avatars, live))
             val details = datesJob.await()
-            val ready = mergeFollowedChannels(
-                channels,
-                avatars,
-                live,
-                details.lastBroadcastAtMillis,
-                details.collaborationByLogin,
-            )
+            val ready = mergeFollowedChannels(channels, avatars, live, details)
             onList(ready)
             FollowedChannelsResult.Ready(ready, liveKnown = liveRead is FollowedRead.OkLive)
         }
@@ -144,14 +138,7 @@ internal class FollowedChannelsRepository(
                         if (live.live.containsKey(channel.id)) channel.login else null
                     }
                     val details = followedUserDetails(liveLogins)
-                    FollowedChannelsResult.Ready(
-                        refreshFollowedLive(
-                            channels,
-                            live.live,
-                            details.collaborationByLogin,
-                            details.collaborationFetchedLogins,
-                        ),
-                    )
+                    FollowedChannelsResult.Ready(refreshFollowedLive(channels, live.live, details))
                 }
                 is FollowedRead.Ok -> FollowedChannelsResult.Unavailable
             }
@@ -204,18 +191,21 @@ internal class FollowedChannelsRepository(
     private fun followedUserDetails(logins: List<String>): FollowedUserDetails {
         val dates = mutableMapOf<String, Long>()
         val collaborations = mutableMapOf<String, FollowedCollaboration>()
+        val canSubscribe = mutableMapOf<String, Boolean>()
         val fetched = mutableSetOf<String>()
         for (batch in logins.distinct().chunked(FOLLOWED_PAGE_SIZE)) {
             val body = lastBroadcastsBody(http, batch) ?: continue
             val parsedDates = parseLastBroadcasts(body)
             val parsedCollaborations = parseFollowedCollaborations(body)
-            if (parsedDates != null && parsedCollaborations != null) {
+            val parsedCanSubscribe = parseFollowedCanSubscribe(body)
+            if (parsedDates != null && parsedCollaborations != null && parsedCanSubscribe != null) {
                 dates += parsedDates
                 collaborations += parsedCollaborations
+                canSubscribe += parsedCanSubscribe
                 fetched += batch.map { it.lowercase() }
             }
         }
-        return FollowedUserDetails(dates, collaborations, fetched)
+        return FollowedUserDetails(dates, collaborations, canSubscribe, fetched)
     }
 
     private fun readAvatars(accessToken: String, userIds: List<String>): Map<String, String> {

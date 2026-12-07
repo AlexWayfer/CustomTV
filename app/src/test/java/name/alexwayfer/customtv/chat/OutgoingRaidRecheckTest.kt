@@ -80,6 +80,17 @@ class OutgoingRaidRecheckTest {
     }
 
     @Test
+    fun aLeftRaidStaysDismissedOnRecheck() {
+        val lookup = RaidLookup.Active("raid-1", "target", "Target", null, viewerCount = 25)
+        val dismissed = setOf("raid-1")
+
+        assertNull(recheckOutgoingRaid(raid, lookup, nowMillis = 1_000L, dismissedIds = dismissed))
+
+        val nextRaid = raid.copy(id = "raid-2", targetLogin = "other", targetDisplayName = "Other")
+        assertSame(nextRaid, recheckOutgoingRaid(nextRaid, lookup, nowMillis = 1_000L, dismissedIds = dismissed))
+    }
+
+    @Test
     fun parsesAnActiveRaid() {
         val lookup = parseRaidLookup(
             """

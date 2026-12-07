@@ -96,6 +96,7 @@ object IrcMessageParser {
             raid = IrcUserNotice.raid(parsed.tags),
             communityGift = IrcUserNotice.communityGift(parsed.tags),
             primeSubscription = isPrimeSubscription(parsed, eventKind, sharedMsgId ?: msgId),
+            subscribedUserId = IrcUserNotice.subscribedUserId(parsed.tags),
             sourceRoomId = parsed.foreignSourceRoomId(),
         )
     }

@@ -33,6 +33,8 @@ data class ChatMessage(
     val firstInChannel: Boolean = false,
     val cheerBits: Int? = null,
     val primeSubscription: Boolean = false,
+    /** The user ID whose subscription to this channel the notice announces; null for other lines and shared rooms. */
+    val subscribedUserId: String? = null,
     val userId: String? = null,
     val moderationHold: ChatModerationHold? = null,
     val autoModNotice: AutoModNotice? = null,

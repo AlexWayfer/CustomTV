@@ -59,6 +59,7 @@ internal fun LiveStreamCard(
     tags: (@Composable () -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    trailingAction: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -85,34 +86,58 @@ internal fun LiveStreamCard(
                     modifier = Modifier.padding(end = 12.dp),
                 )
             }
-            Column(Modifier.weight(1f)) {
+            LiveStreamCardDetails(profile, channelShown, tags, Modifier.weight(1f))
+            trailingAction?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun LiveStreamCardDetails(
+    profile: ChannelProfile,
+    channelShown: Boolean,
+    tags: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        if (channelShown) {
+            ChannelListTitle(
+                displayName = profile.displayName,
+                login = profile.login,
+                collaboratorCount = profile.collaborationCount,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            )
+            profile.streamTitle?.takeIf { it.isNotBlank() }?.let { title ->
                 Text(
-                    text = profile.streamTitle?.takeIf { it.isNotBlank() } ?: profile.displayName,
+                    text = title,
+                    modifier = Modifier.padding(top = 2.dp),
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (channelShown) {
-                    ChannelListTitle(
-                        displayName = profile.displayName,
-                        login = profile.login,
-                        collaboratorCount = profile.collaborationCount,
-                    )
-                }
-                profile.categoryName?.let { category ->
-                    Text(
-                        text = category,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                tags?.invoke()
             }
+        } else {
+            Text(
+                text = profile.streamTitle?.takeIf { it.isNotBlank() } ?: profile.displayName,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
+        profile.categoryName?.let { category ->
+            Text(
+                text = category,
+                modifier = Modifier.padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        tags?.invoke()
     }
 }
 

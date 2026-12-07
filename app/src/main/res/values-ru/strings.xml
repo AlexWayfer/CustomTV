@@ -444,6 +444,7 @@
     <string name="chat_notice_show_shoutout">Показать отметку</string>
     <string name="raid_outgoing_lead">Рейд на</string>
     <string name="raid_outgoing_with">с</string>
+    <string name="raid_outgoing_leave">Выйти</string>
     <plurals name="chat_hype_train_events_to_start">
         <item quantity="one">Ещё %d до старта</item>
         <item quantity="few">Ещё %d до старта</item>
@@ -685,6 +686,10 @@
     <string name="chat_text_size">Размер текста</string>
     <string name="refresh_emotes_and_labels">Обновить эмоуты и метки</string>
     <string name="chat_copy">Копировать</string>
+    <string name="chat_copy_title">Копирование</string>
+    <string name="chat_copy_without_nick">Без ника</string>
+    <string name="chat_copy_with_nick">С ником</string>
+    <string name="chat_copy_and_paste">И вставить</string>
     <string name="copied">Скопировано</string>
     <string name="chat_reply">Ответить</string>
     <string name="chat_mention">Упомянуть</string>
@@ -793,6 +798,10 @@
     <string name="channel_follow">Отслеживать</string>
     <string name="channel_following">Отслеживаете</string>
     <string name="channel_not_following">Не отслеживаете</string>
+    <string name="channel_subscribe">Подписаться</string>
+    <string name="channel_subscribed">Подписаны</string>
+    <string name="channel_not_subscribed">Не подписаны</string>
+    <string name="gift_subscription">Подарить подписку</string>
     <string name="premium_feature_recommendations">Персональные рекомендации</string>
     <string name="premium_feature_whispers">Шёпот</string>
     <string name="premium_feature_channel_points">Баллы канала</string>
@@ -903,6 +912,7 @@
     <string name="notification_prompt_dismiss">Не сейчас</string>
     <string name="send_donation">Отправить донат</string>
     <string name="settings_hidden_categories">Скрытые категории</string>
+    <string name="settings_hidden_channels">Скрытые каналы</string>
     <plurals name="followed_hidden_streams">
         <item quantity="one">%d стрим скрыт по вашим настройкам</item>
         <item quantity="few">%d стрима скрыты по вашим настройкам</item>

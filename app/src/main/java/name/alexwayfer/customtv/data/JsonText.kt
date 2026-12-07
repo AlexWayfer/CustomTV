@@ -33,3 +33,5 @@ internal fun JSONObject.stringOrNull(name: String): String? = if (has(name) && !
 internal fun JSONObject.intOrNull(name: String): Int? = if (has(name) && !isNull(name)) optInt(name) else null
 
 internal fun JSONObject.longOrNull(name: String): Long? = if (has(name) && !isNull(name)) optLong(name) else null
+
+internal fun JSONObject.booleanOrNull(name: String): Boolean? = opt(name) as? Boolean

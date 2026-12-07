@@ -12,20 +12,40 @@ internal data class OutgoingRaid(
     val leaving: Boolean,
 )
 
-internal fun outgoingRaidCreatedId(current: OutgoingRaid?, event: RaidPubSubEvent): String? {
+internal fun outgoingRaidCreatedId(
+    current: OutgoingRaid?,
+    event: RaidPubSubEvent,
+    dismissedIds: Set<String> = emptySet(),
+): String? {
     return when (event) {
         is RaidPubSubEvent.Cancel -> null
-        is RaidPubSubEvent.Update -> event.raid.id.takeIf { it != current?.id }
-        is RaidPubSubEvent.Go -> event.raid.id.takeIf { current == null }
+        is RaidPubSubEvent.Update -> event.raid.id.takeIf { it != current?.id && it !in dismissedIds }
+        is RaidPubSubEvent.Go -> event.raid.id.takeIf { current == null && it !in dismissedIds }
     }
 }
 
-internal fun applyRaidEvent(current: OutgoingRaid?, event: RaidPubSubEvent): OutgoingRaid? {
+internal fun applyRaidEvent(
+    current: OutgoingRaid?,
+    event: RaidPubSubEvent,
+    dismissedIds: Set<String> = emptySet(),
+): OutgoingRaid? {
     return when (event) {
         is RaidPubSubEvent.Cancel -> if (current?.id == event.raidId) null else current
-        is RaidPubSubEvent.Update -> mergeRaid(current, event.raid, keepDeadline = true)
-        is RaidPubSubEvent.Go -> mergeRaid(current, event.raid, keepDeadline = false)
+        is RaidPubSubEvent.Update ->
+            if (event.raid.id in dismissedIds) null else mergeRaid(current, event.raid, keepDeadline = true)
+        is RaidPubSubEvent.Go ->
+            if (event.raid.id in dismissedIds) null else mergeRaid(current, event.raid, keepDeadline = false)
     }
+}
+
+/** A raid the viewer has neither joined nor left yet, while its countdown is still waiting to go. */
+internal fun outgoingRaidToJoin(
+    raid: OutgoingRaid?,
+    joinedIds: Set<String>,
+    dismissedIds: Set<String>,
+): String? {
+    if (raid == null || raid.leaving) return null
+    return raid.id.takeIf { it !in joinedIds && it !in dismissedIds }
 }
 
 internal fun raidSecondsRemaining(goAtMillis: Long, nowMillis: Long): Int {

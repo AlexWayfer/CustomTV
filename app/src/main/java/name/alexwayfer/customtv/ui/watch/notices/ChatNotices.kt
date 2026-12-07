@@ -49,6 +49,7 @@ internal fun ChatNotices(
     selfLogin: String?,
     appearance: ChatAppearance,
     onHidePin: () -> Unit,
+    onLeaveRaid: () -> Unit,
     onOpenTwitchChat: () -> Unit,
     onHideEvent: (String) -> Unit,
     onOpenChatterCard: (login: String) -> Unit,
@@ -85,13 +86,9 @@ internal fun ChatNotices(
         ) { page, dotInset ->
             ChatNoticePageContent(
                 page = page,
-                pin = shown.pin,
-                raid = shown.raid,
+                shown = shown,
                 shoutout = shown.shoutout?.let { ShownShoutout(it, shoutoutSourceName, shoutoutFollow) },
-                events = shown.events,
                 pointsIconUrl = pointsIconUrl,
-                communityGiftMessage = shown.communityGiftMessage,
-                drops = shown.drops,
                 channelId = channelId,
                 channelLogin = channelLogin,
                 selfLogin = selfLogin,
@@ -99,6 +96,7 @@ internal fun ChatNotices(
                 expanded = expandKeys[page] != null && expandKeys[page] == expandedKey,
                 onExpandedChange = { expand -> expandedKey = if (expand) expandKeys[page] else null },
                 onHidePin = onHidePin,
+                onLeaveRaid = onLeaveRaid,
                 onOpenTwitchChat = onOpenTwitchChat,
                 onHideEvent = onHideEvent,
                 onHideCommunityGift = { hiddenCommunityGiftId = communityGiftMessage?.id },
@@ -241,13 +239,9 @@ private fun rememberNoticeOrder(
 @Composable
 private fun ChatNoticePageContent(
     page: ChatNoticePage,
-    pin: PinnedChat?,
-    raid: OutgoingRaid?,
+    shown: ChatNoticeSnapshot,
     shoutout: ShownShoutout?,
-    events: ChannelEvents,
     pointsIconUrl: String?,
-    communityGiftMessage: ChatMessage?,
-    drops: ChatDropsNotices,
     channelId: String?,
     channelLogin: String,
     selfLogin: String?,
@@ -255,6 +249,7 @@ private fun ChatNoticePageContent(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onHidePin: () -> Unit,
+    onLeaveRaid: () -> Unit,
     onOpenTwitchChat: () -> Unit,
     onHideEvent: (String) -> Unit,
     onHideCommunityGift: () -> Unit,
@@ -262,6 +257,7 @@ private fun ChatNoticePageContent(
     onOpenChatterCard: (login: String) -> Unit,
     dotInset: Dp,
 ) {
+    val events = shown.events
     when (page) {
         ChatNoticePage.HypeTrain -> events.hypeTrain?.let { train ->
             ChatHypeTrainBanner(
@@ -300,24 +296,38 @@ private fun ChatNoticePageContent(
                 bottomInset = dotInset,
             )
         }
-        ChatNoticePage.Pinned -> pin?.let {
-            ChatPinnedBanner(
-                pin = it,
-                channelLogin = channelLogin,
-                appearance = appearance,
-                expanded = expanded,
-                onExpandedChange = onExpandedChange,
-                onHide = onHidePin,
-                bottomInset = dotInset,
-            )
+        ChatNoticePage.Pinned ->
+            shown.pin?.let { PinnedPage(it, channelLogin, appearance, expanded, onExpandedChange, onHidePin, dotInset) }
+        ChatNoticePage.Raid -> shown.raid?.let {
+            ChatRaidNotice(it, chatTextSize = appearance.textSize, onLeave = onLeaveRaid, dotInset = dotInset)
         }
-        ChatNoticePage.Raid -> raid?.let { ChatRaidNotice(it, chatTextSize = appearance.textSize, dotInset = dotInset) }
         ChatNoticePage.Shoutout ->
             shoutout?.let { ShoutoutPage(it, appearance, onOpenChatterCard, onHideShoutout, dotInset) }
-        ChatNoticePage.CommunityGift -> communityGiftMessage?.let {
+        ChatNoticePage.CommunityGift -> shown.communityGiftMessage?.let {
             ChatCommunityGiftBanner(it, appearance.textSize, onHide = onHideCommunityGift, bottomInset = dotInset)
         }
         ChatNoticePage.Drops, ChatNoticePage.DropsClaim, ChatNoticePage.DropsReceived ->
-            drops[page]?.content?.invoke(expanded, onExpandedChange, appearance.textSize, dotInset)
+            shown.drops[page]?.content?.invoke(expanded, onExpandedChange, appearance.textSize, dotInset)
     }
+}
+
+@Composable
+private fun PinnedPage(
+    pin: PinnedChat,
+    channelLogin: String,
+    appearance: ChatAppearance,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onHide: () -> Unit,
+    dotInset: Dp,
+) {
+    ChatPinnedBanner(
+        pin = pin,
+        channelLogin = channelLogin,
+        appearance = appearance,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        onHide = onHide,
+        bottomInset = dotInset,
+    )
 }

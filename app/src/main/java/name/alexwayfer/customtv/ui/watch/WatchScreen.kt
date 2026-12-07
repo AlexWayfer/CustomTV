@@ -1,5 +1,6 @@
 package name.alexwayfer.customtv.ui.watch
 
+import android.content.Context
 import android.content.res.Configuration
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
@@ -17,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import name.alexwayfer.customtv.MainActivity
@@ -68,41 +70,64 @@ internal fun WatchScreen(
     account: WatchAccount,
     placement: WatchPlacement = WatchPlacement(),
 ) {
+    val scene = rememberWatchScene(channel, preview, chatViewModel, navigation, account, placement)
+    val moderates = ownBadgesModerate(scene.ownBadges?.badges)
+    WatchRaidEffects(channel, chatViewModel, scene.data.outgoingRaid.value, account, navigation.onOpenChannel)
+    LiveMentionFeedback(scene, moderates)
+    LiveChatHiding(chatViewModel, account, scene.settings, moderates)
+    WatchDropsSession(scene) {
+        WatchChannelEffects(scene)
+        ReplySessionEffects(scene.chat, scene.data.messages)
+        CompositionLocalProvider(
+            LocalSheetKeyboard provides scene.sheetKeyboard,
+            LocalOpenSettings provides rememberOpenSettings(scene),
+        ) {
+            WatchPlayer(scene)
+        }
+    }
+}
+
+@Composable
+private fun rememberWatchScene(
+    channel: String,
+    preview: ChannelPreview,
+    chatViewModel: ChatViewModel,
+    navigation: WatchNavigation,
+    account: WatchAccount,
+    placement: WatchPlacement,
+): WatchScene {
     val chatSettingsViewModel: ChatSettingsViewModel = viewModel()
     val settingsViewModel: SettingsViewModel = viewModel()
     val storedChatSettings by chatSettingsViewModel.settings.collectAsStateWithLifecycle()
     val appSettings by settingsViewModel.settings.collectAsStateWithLifecycle()
-    val settings = appSettings.beforeRestore()
     val data = collectWatchChatData(chatViewModel)
-    WatchRaidEffects(channel, chatViewModel, data.outgoingRaid.value, account, navigation.onOpenChannel)
     val profile = rememberChannelProfile(channel, pollEvery = 30.seconds, forceRefresh = true, preview = preview)
+    val subscription = rememberChannelSubscription(channel, profile, chatViewModel, account)
     val ownBadges = rememberOwnChatBadges(
-        account.userId,
-        profile.id,
-        account.login,
-        { data.messages.value },
-        data.badgeUrls.value,
+        account.userId, profile.id, account.login, { data.messages.value }, data.badgeUrls.value,
+        subscription.unlockGeneration,
     )
-    val moderates = ownBadgesModerate(ownBadges?.badges)
-    val mode =rememberWatchChatMode(channel, profile, chatViewModel, account, ownBadges?.badges)
-    val chat = remember(channel) { WatchChatState() }
+    val mode = rememberWatchChatMode(
+        channel, profile, chatViewModel, account, ownBadges?.badges, subscription.forChatMode,
+    )
     val streamHiding = rememberStreamHiding(
         channel,
         overScreen = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE,
     )
-    val scene = WatchScene(
+    return WatchScene(
         channel = channel,
         chatViewModel = chatViewModel,
         navigation = navigation,
         account = account,
         placement = placement,
-        settings = settings,
+        settings = appSettings.beforeRestore(),
         storedChatSettings = storedChatSettings,
         data = data,
-        chat = chat,
+        chat = remember(channel) { WatchChatState() },
         profile = profile,
         mode = mode,
         follow = rememberWatchFollow(channel, profile, account, mode),
+        subscription = subscription,
         chrome = remember(streamHiding) { PlayerChromeVisibility(outOfSight = { streamHiding.hidden }) },
         playerState = rememberMinimizablePlayerState(placement.minimized),
         streamHiding = streamHiding,
@@ -114,18 +139,6 @@ internal fun WatchScreen(
         chatSettingsViewModel = chatSettingsViewModel,
         settingsViewModel = settingsViewModel,
     )
-    LiveMentionFeedback(scene, moderates)
-    LiveChatHiding(chatViewModel, account, settings, moderates)
-    WatchDropsSession(scene) {
-        WatchChannelEffects(scene)
-        ReplySessionEffects(chat, data.messages)
-        CompositionLocalProvider(
-            LocalSheetKeyboard provides scene.sheetKeyboard,
-            LocalOpenSettings provides rememberOpenSettings(scene),
-        ) {
-            WatchPlayer(scene)
-        }
-    }
 }
 
 /** What the stream screen's parts read as of this composition. */
@@ -142,6 +155,7 @@ internal data class WatchScene(
     val profile: ChannelProfile,
     val mode: WatchChatMode,
     val follow: WatchFollow,
+    val subscription: ChannelSubscription,
     val chrome: PlayerChromeVisibility,
     val playerState: MinimizablePlayerState,
     val streamHiding: StreamHiding,
@@ -195,6 +209,14 @@ internal data class WatchScene(
         )
     }
 
+    fun openSubscribe(context: Context, sheetHeightPx: Int) {
+        openChannelSubscribe(context, channel, account, sheetHeightPx, subscription.onBrowserHidden)
+    }
+
+    fun openGiftSubscribe(context: Context, sheetHeightPx: Int) {
+        openChannelGiftSubscribe(context, channel, account, sheetHeightPx, subscription.onBrowserHidden)
+    }
+
     fun playerActions(): PlayerActions = PlayerActions(
         onMinimize = navigation.onMinimize,
         onExpand = navigation.onExpand,
@@ -221,7 +243,9 @@ private fun WatchPlayer(scene: WatchScene) {
         keepScreenAwake = !scene.placement.hidden,
         appNavigationBarHeightPx = scene.placement.appNavigationBarHeightPx,
         streamHiding = scene.streamHiding,
-        fullscreenInfo = { WatchChannelHeader(scene, expanded = true, fullscreen = true) },
+        fullscreenInfo = {
+            WatchChannelHeader(scene, expanded = true, fullscreen = true, browserSheetHeightPx = { 0 })
+        },
         overlays = { compactSettled -> WatchOverlays(scene, compactSettled) },
     ) { layout ->
         if (!scene.placement.minimized) PlayerSheetReopenEffect(scene.navigation.sheetReopen, scene.chat, layout)
@@ -237,7 +261,13 @@ private fun WatchPlayer(scene: WatchScene) {
  * video it shows whole with the controls and without the tags, and a drag up hides the stream there too.
  */
 @Composable
-private fun WatchChannelHeader(scene: WatchScene, expanded: Boolean, fullscreen: Boolean) {
+private fun WatchChannelHeader(
+    scene: WatchScene,
+    expanded: Boolean,
+    fullscreen: Boolean,
+    browserSheetHeightPx: () -> Int,
+) {
+    val context = LocalContext.current
     val profile = scene.profile
     val hideDrag = rememberWatchStreamHideDrag(scene.streamHiding)
     ChannelHeader(
@@ -256,6 +286,8 @@ private fun WatchChannelHeader(scene: WatchScene, expanded: Boolean, fullscreen:
         onOpenCategory = scene.navigation.onOpenCategory?.let { scene::dismissToCategory },
         followStatus = scene.follow.channel.status,
         followAction = scene.follow.action,
+        subscriptionStatus = scene.subscription.status,
+        onSubscribeClick = { scene.openSubscribe(context, browserSheetHeightPx()) },
         onOpenSettings = { scene.dismissToSettings(SettingsScrollTarget.Notifications) },
         onHeldChange = { held -> scene.chrome.headerHeld = held },
         showTags = !fullscreen,
@@ -319,7 +351,12 @@ private fun ColumnScope.WatchChatColumn(scene: WatchScene, layout: MinimizablePl
             enter = if (headerSlides) expandVertically(expandFrom = Alignment.Bottom) else EnterTransition.None,
             exit = if (headerSlides) shrinkVertically(shrinkTowards = Alignment.Bottom) else ExitTransition.None,
         ) {
-            WatchChannelHeader(scene, expanded = scene.chrome.headerExpanded, fullscreen = false)
+            WatchChannelHeader(
+                scene = scene,
+                expanded = scene.chrome.headerExpanded,
+                fullscreen = false,
+                browserSheetHeightPx = layout::browserSheetHeightPx,
+            )
         }
         Column(
             modifier = Modifier

@@ -287,8 +287,13 @@ private fun ChatRowMenu(
     onMention: ((login: String, displayName: String) -> Unit)?,
     onDismissSelection: (ChatRowHoldEnd) -> Unit,
 ) {
-    val context = LocalContext.current
     if (copyText == null && onReply == null && onMention == null) return
+    val copy = rememberChatMessageCopyActions(
+        message = message,
+        copyText = copyText,
+        onCopied = { onDismissSelection(ChatRowHoldEnd.Copy) },
+        onPasted = { onDismissSelection(ChatRowHoldEnd.Paste) },
+    )
     ChatMessageCopyPopup(
         message = message,
         onReply = onReply?.let { reply ->
@@ -303,12 +308,7 @@ private fun ChatRowMenu(
                 onDismissSelection(ChatRowHoldEnd.Mention)
             }
         },
-        onCopy = copyText?.let { text ->
-            {
-                context.copyChatText(text)
-                onDismissSelection(ChatRowHoldEnd.Copy)
-            }
-        },
+        copy = copy,
         onDismiss = { onDismissSelection(ChatRowHoldEnd.Dismiss) },
     )
 }

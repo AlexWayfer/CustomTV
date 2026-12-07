@@ -44,14 +44,13 @@ internal fun rememberChannelProfile(
 ): ChannelProfile {
     val fallback = remember(login, preview) { (preview ?: ChannelPreview(login)).fallbackProfile() }
     val profile by produceState(
-        initialValue = ChannelAvatarRepository.cached(login) ?: fallback,
+        initialValue = ChannelAvatarRepository.cached(login)?.withFallback(fallback) ?: fallback,
         login,
         pollEvery,
         forceRefresh,
         fallback,
     ) {
-        val cached = ChannelAvatarRepository.cached(login)
-        value = cached ?: fallback
+        value = ChannelAvatarRepository.cached(login)?.withFallback(fallback) ?: fallback
         val updates = launch {
             ChannelAvatarRepository.profileUpdates.collect { updated ->
                 if (updated.login.equals(login, ignoreCase = true)) value = updated

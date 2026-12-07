@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import name.alexwayfer.customtv.BuildConfig
 import name.alexwayfer.customtv.PipPlaybackTarget
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.updatePip
@@ -20,12 +21,14 @@ import name.alexwayfer.customtv.data.ChannelAvatarRepository
 import name.alexwayfer.customtv.data.StreamAlertsLoginRequest
 import name.alexwayfer.customtv.data.StreamStartAlertsController
 import name.alexwayfer.customtv.data.StreamStartRequest
+import name.alexwayfer.customtv.data.TwitchEmoteCatalogRepository
 import name.alexwayfer.customtv.diagnostics.AppLog
 import name.alexwayfer.customtv.ui.account.AccountNotice
 import name.alexwayfer.customtv.ui.account.OwnCustomTvBadgeSync
 import name.alexwayfer.customtv.ui.account.playerExpandsAfterLoginCancelled
 import name.alexwayfer.customtv.ui.components.ChannelPreview
 import name.alexwayfer.customtv.ui.components.HiddenCategoryUndoSnackbar
+import name.alexwayfer.customtv.ui.components.HiddenChannelUndoSnackbar
 import name.alexwayfer.customtv.ui.components.preview
 import name.alexwayfer.customtv.ui.home.FollowedLoadFailedSnackbar
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
@@ -48,6 +51,10 @@ internal fun AppRequestEffects(scene: AppScene) {
     val userId = scene.account?.userId
     LaunchedEffect(userId) {
         StreamStartAlertsController.onSignedIn(userId != null)
+        val access = if (userId != null) scene.accountViewModel.session.userAccess() else null
+        if (access != null && access.userId == userId) {
+            TwitchEmoteCatalogRepository.userEmotes(BuildConfig.TWITCH_CLIENT_ID, access.accessToken, access.userId)
+        }
     }
     ExperimentalLoginAccount(userId)
     val openWhispersLatest by rememberUpdatedState(scene::openWhispers)
@@ -84,6 +91,7 @@ internal fun AppRequestEffects(scene: AppScene) {
         scene.homeViewModel.follows.reload(scene.accountViewModel.session::userAccess)
     }
     HiddenCategoryUndoSnackbar(scene.snackbarHostState)
+    HiddenChannelUndoSnackbar(scene.snackbarHostState)
 }
 
 /** The stream screen opening and closing: the channel left in picture-in-picture, the sleep timer, and focus. */

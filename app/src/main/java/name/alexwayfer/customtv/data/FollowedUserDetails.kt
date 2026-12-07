@@ -12,6 +12,7 @@ internal data class FollowedCollaboration(
 internal data class FollowedUserDetails(
     val lastBroadcastAtMillis: Map<String, Long> = emptyMap(),
     val collaborationByLogin: Map<String, FollowedCollaboration> = emptyMap(),
+    val canSubscribeByLogin: Map<String, Boolean> = emptyMap(),
     val collaborationFetchedLogins: Set<String> = emptySet(),
 )
 
@@ -20,7 +21,7 @@ internal fun lastBroadcastsQuery(logins: List<String>): String {
         .put(
             "query",
             $$"query($logins:[String!]!){users(logins:$logins){login lastBroadcast{startedAt} " +
-                "stream{viewersCount collaborationViewersCount} " +
+                "subscriptionProducts{id} stream{viewersCount collaborationViewersCount} " +
                 "channel{collaboration{collaborators{status user{login profileImageURL(width:150)}}}}}}",
         )
         .put("variables", JSONObject().put("logins", JSONArray(logins)))
@@ -69,6 +70,15 @@ private fun followedUsers(body: String): JSONArray? {
 internal fun parseLastBroadcasts(body: String): Map<String, Long>? {
     val users = followedUsers(body) ?: return null
     return users.objects().mapNotNull(::parseLastBroadcast).toMap()
+}
+
+internal fun parseFollowedCanSubscribe(body: String): Map<String, Boolean>? {
+    val users = followedUsers(body) ?: return null
+    return users.objects().mapNotNull { user ->
+        val login = user.text("login")?.lowercase()
+        val products = user.optJSONArray("subscriptionProducts")
+        if (login != null && products != null) login to (products.length() > 0) else null
+    }.toMap()
 }
 
 /**

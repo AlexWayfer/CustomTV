@@ -275,7 +275,7 @@ private fun OfflinePlayerLifecycleEffects(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(host, lifecycleOwner, inPictureInPicture, screenUnlocked) {
         val lifecycle = lifecycleOwner.lifecycle
-        val updateOfflineBackground = {
+        fun updateOfflineBackground() {
             host?.offlinePage?.updateBackground(
                 offlinePlayerInBackground(
                     started = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),

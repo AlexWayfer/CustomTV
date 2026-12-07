@@ -175,6 +175,40 @@ class RaidPubSubTest {
         )
     }
 
+    @Test
+    fun aLeftRaidIgnoresFurtherUpdatesAndGo() {
+        val dismissed = setOf("raid-1")
+        val update = RaidPubSubEvent.Update(raid(goAtMillis = 90_000L, leaving = false))
+        val go = RaidPubSubEvent.Go(raid(goAtMillis = 5_000L, leaving = true))
+
+        assertNull(applyRaidEvent(current = null, update, dismissed))
+        assertNull(applyRaidEvent(current = null, go, dismissed))
+        assertNull(outgoingRaidCreatedId(current = null, update, dismissed))
+        assertNull(outgoingRaidCreatedId(current = null, go, dismissed))
+
+        val nextRaid = raid(goAtMillis = 90_000L, leaving = false).copy(id = "raid-2")
+        val nextUpdate = RaidPubSubEvent.Update(nextRaid)
+        assertEquals(nextRaid, applyRaidEvent(current = null, nextUpdate, dismissed))
+        assertEquals("raid-2", outgoingRaidCreatedId(current = null, nextUpdate, dismissed))
+    }
+
+    @Test
+    fun joinsANewPreparingRaidOnceAndSkipsLeftOrLeavingOnes() {
+        val preparing = raid(goAtMillis = 90_000L, leaving = false)
+
+        assertEquals("raid-1", outgoingRaidToJoin(preparing, joinedIds = emptySet(), dismissedIds = emptySet()))
+        assertNull(outgoingRaidToJoin(null, joinedIds = emptySet(), dismissedIds = emptySet()))
+        assertNull(
+            outgoingRaidToJoin(
+                preparing.copy(leaving = true),
+                joinedIds = emptySet(),
+                dismissedIds = emptySet(),
+            ),
+        )
+        assertNull(outgoingRaidToJoin(preparing, joinedIds = setOf("raid-1"), dismissedIds = emptySet()))
+        assertNull(outgoingRaidToJoin(preparing, joinedIds = emptySet(), dismissedIds = setOf("raid-1")))
+    }
+
     private fun raid(goAtMillis: Long, leaving: Boolean) = OutgoingRaid(
         id = "raid-1",
         targetLogin = "target",

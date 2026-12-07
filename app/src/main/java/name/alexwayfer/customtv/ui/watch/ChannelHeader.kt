@@ -1,5 +1,6 @@
 package name.alexwayfer.customtv.ui.watch
 
+import name.alexwayfer.customtv.ui.watch.player.HEADER_FADE_OUT_MS
 import name.alexwayfer.customtv.ui.watch.player.HEADER_SIZE_MS
 import name.alexwayfer.customtv.ui.watch.player.HeaderEmphasizedAccelerate
 import name.alexwayfer.customtv.ui.watch.player.HeaderEmphasizedDecelerate
@@ -12,24 +13,29 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.expandIn
-import androidx.compose.animation.shrinkOut
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,28 +44,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChannelFollowStatus
 import name.alexwayfer.customtv.data.ChannelProfile
+import name.alexwayfer.customtv.data.ChannelSubscriptionStatus
 import name.alexwayfer.customtv.data.TwitchCategory
 import name.alexwayfer.customtv.data.showsFollowButton
+import name.alexwayfer.customtv.data.showsSubscribeButton
 import name.alexwayfer.customtv.ui.components.ChannelAvatar
 import name.alexwayfer.customtv.ui.components.StreamTagPill
 import name.alexwayfer.customtv.ui.components.collapsibleTextMaxLines
 import name.alexwayfer.customtv.ui.components.revealLines
 import name.alexwayfer.customtv.ui.theme.ChatLink
-import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.theme.TwitchText
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
+import name.alexwayfer.customtv.ui.theme.appColors
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 @Composable
@@ -83,116 +103,335 @@ internal fun StreamInfoPanel(
 ) {
     val displayName = profile.displayName
     val transition = updateTransition(expanded, label = "channelHeader")
-    // The parts fade at the pace they move, so they are seen sliding in and out rather than popping. The progress is
-    // read only in layout and drawing, so a frame of the motion does not recompose the panel.
-    val sizeProgress = transition.animateFloat(
-        transitionSpec = { tween(HEADER_SIZE_MS, easing = HeaderPanelEasing) },
-        label = "headerSize",
-    ) { visible -> if (visible) 1f else 0f }
+    // Closing fades the details out with the player chrome before the panel's slow settle leaves the title line
+    // lingering in the top margin; opening fades them in along the full slide. Read only in layout and drawing.
+    val sizeProgress = transition.animateFloat({ HeaderPanelSizeSpec }, label = "headerSize") { if (it) 1f else 0f }
+    val contentAlpha = transition.animateFloat(
+        transitionSpec = { if (targetState) HeaderPanelSizeSpec else HeaderCollapseFadeSpec },
+        label = "headerAlpha",
+    ) { if (it) 1f else 0f }
     val showExpandedContent = transition.currentState || transition.targetState
-    Row(
+    val fadeModifier = Modifier.graphicsLayer { alpha = contentAlpha.value }
+    StreamInfoLayout(
+        showExpandedContent = showExpandedContent,
+        progress = { sizeProgress.value },
+        avatar = {
+            ChannelAvatar(
+                channel = channel,
+                profile = profile,
+                size = HeaderAvatarSize,
+                modifier = fadeModifier.clip(CircleShape).clickable(role = Role.Button, onClick = onOpenProfile),
+            )
+        },
+        channelName = {
+            Text(
+                text = displayName,
+                modifier = fadeModifier.clickable(role = Role.Button, onClick = onOpenProfile),
+                color = TwitchText,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingAction = { Box(modifier = fadeModifier) { trailingAction() } },
+        titleBlock = { HeaderTitleBlock(title, subtitle, fadeModifier) },
+        categoryLabel = {
+            val openable = if (onOpenCategory != null) panelCategoryToOpen(category, expanded) else null
+            HeaderBottomLabel(
+                label = category?.name ?: displayName.takeIf { !showExpandedContent },
+                expanded = showExpandedContent,
+                progress = { sizeProgress.value },
+                onClick = openable?.let { target -> { onOpenCategory?.invoke(target) } },
+            )
+        },
+        meta = meta,
+        tagsBlock = {
+            if (tags.isNotEmpty()) {
+                StreamTags(tags, modifier = fadeModifier)
+            }
+        },
         modifier = modifier
             .fillMaxWidth()
             .background(appColors.surface)
             // What slides up out of the panel goes under its top edge, not under its padding.
             .clipToBounds()
             .clickable(onClick = onToggle)
-            .padding(contentPadding)
-            .padding(start = 12.dp, end = 12.dp, top = StreamInfoTopPadding, bottom = 12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        if (showExpandedContent) {
-            ChannelAvatar(
-                channel = channel,
-                profile = profile,
-                size = HeaderAvatarSize,
-                modifier = Modifier
-                    .headerAvatarReveal { sizeProgress.value }
-                    .clickable(role = Role.Button, onClick = onOpenProfile)
-                    .padding(end = HeaderAvatarEndPadding),
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            if (showExpandedContent) {
-                Column(modifier = Modifier.headerRevealUp { sizeProgress.value }) {
-                    // The trailing action takes room from the name and the title; the tags run under it.
-                    Row {
-                        HeaderNameAndTitle(displayName, title, onOpenProfile, Modifier.weight(1f))
-                        trailingAction()
-                    }
-                    subtitle?.let { line -> HeaderSubtitle(line) }
-                    if (tags.isNotEmpty()) StreamTags(tags)
-                }
-            }
-            // Baselines line up, so with a category over several lines the meta stays beside its first line.
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) {
-                HeaderBottomLabel(
-                    label = category?.name ?: displayName.takeIf { !showExpandedContent },
-                    expanded = showExpandedContent,
-                    progress = { sizeProgress.value },
-                    onClick = categoryClick(category, expanded, onOpenCategory),
-                )
-                Box(modifier = Modifier.alignByBaseline()) { meta() }
-            }
-        }
-    }
-}
-
-/** A line about what plays, such as who cut a clip, under the title of the open panel. */
-@Composable
-private fun HeaderSubtitle(line: String) {
-    Text(
-        text = line,
-        modifier = Modifier.padding(top = 2.dp),
-        color = TwitchTextSecondary,
-        fontSize = 12.sp,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+            .padding(contentPadding),
     )
 }
 
-/** A tap on the category line opens it in Explore; without a click of its own the tap goes to the panel. */
-private fun categoryClick(
-    category: TwitchCategory?,
-    expanded: Boolean,
-    onOpenCategory: ((TwitchCategory) -> Unit)?,
-): (() -> Unit)? {
-    val openable = panelCategoryToOpen(category, expanded) ?: return null
-    if (onOpenCategory == null) return null
-    return { onOpenCategory(openable) }
-}
-
+/**
+ * Centers [avatar] vertically beside [channelName] and [titleBlock], places [categoryLabel] and [tagsBlock]
+ * underneath with [meta] anchored in the bottom-right corner (on the last tag row when room permits), and shifts
+ * the upper content up at one speed while [meta] rides the rising bottom-right corner into the collapsed row.
+ */
 @Composable
-private fun HeaderNameAndTitle(
-    displayName: String,
-    title: String?,
-    onOpenProfile: () -> Unit,
+private fun StreamInfoLayout(
+    showExpandedContent: Boolean,
+    progress: () -> Float,
+    avatar: @Composable () -> Unit,
+    channelName: @Composable () -> Unit,
+    trailingAction: @Composable () -> Unit,
+    titleBlock: @Composable () -> Unit,
+    categoryLabel: @Composable () -> Unit,
+    meta: @Composable () -> Unit,
+    tagsBlock: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
-        Text(
-            text = displayName,
-            modifier = Modifier.clickable(role = Role.Button, onClick = onOpenProfile),
-            color = TwitchText,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        title?.let { streamTitle ->
-            Text(text = streamTitle, color = TwitchText, fontSize = 13.sp)
+    Layout(
+        content = {
+            Box { categoryLabel() }
+            Box { meta() }
+            if (showExpandedContent) {
+                Box { avatar() }
+                Box { channelName() }
+                Box { trailingAction() }
+                Box { titleBlock() }
+                Box { tagsBlock() }
+            }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        if (!showExpandedContent) {
+            with(StreamInfoMeasurer) { measureCollapsed(measurables, constraints) }
+        } else {
+            with(StreamInfoMeasurer) { measureExpanded(measurables, constraints, progress()) }
         }
     }
 }
 
+private class BaselineRow(left: Placeable, right: Placeable, line: HorizontalAlignmentLine) {
+    val leftOffset: Int
+    val rightOffset: Int
+    val height: Int
+
+    init {
+        val leftBase = left[line]
+        val rightBase = right[line]
+        val align = leftBase != AlignmentLine.Unspecified && rightBase != AlignmentLine.Unspecified
+        leftOffset = if (align) maxOf(0, rightBase - leftBase) else 0
+        rightOffset = if (align) maxOf(0, leftBase - rightBase) else 0
+        height = maxOf(left.height + leftOffset, right.height + rightOffset)
+    }
+}
+
+private class ExpandedHeaderPlacement(
+    val avatarY: Int,
+    val rightY: Int,
+    val categoryY: Int,
+    val tagsY: Int,
+    val metaY: Int,
+    val contentHeight: Int,
+)
+
+private object StreamInfoMeasurer {
+    fun MeasureScope.measureCollapsed(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val totalWidth = constraints.maxWidth
+        val topOffset = StreamInfoTopPadding.roundToPx() + CollapsedRowExtraTop.roundToPx()
+        val bottomPad = HeaderBottomPadding.roundToPx()
+        val sidePad = HeaderSidePadding.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val innerWidth = (totalWidth - sidePad * 2).coerceAtLeast(0)
+        val slots = measurables.iterator()
+        val categoryMeasurable = slots.next()
+        val metaPlaceable = slots.next().measure(loose.copy(maxWidth = innerWidth))
+        val categoryPlaceable = categoryMeasurable.measure(
+            loose.copy(maxWidth = (innerWidth - metaPlaceable.width).coerceAtLeast(0)),
+        )
+        val collapsed = BaselineRow(categoryPlaceable, metaPlaceable, FirstBaseline)
+        return layout(totalWidth, topOffset + collapsed.height + bottomPad) {
+            categoryPlaceable.placeRelative(sidePad, topOffset + collapsed.leftOffset)
+            metaPlaceable.placeRelative(totalWidth - sidePad - metaPlaceable.width, topOffset + collapsed.rightOffset)
+        }
+    }
+
+    fun MeasureScope.measureExpanded(
+        measurables: List<Measurable>,
+        constraints: Constraints,
+        fraction: Float,
+    ): MeasureResult {
+        val totalWidth = constraints.maxWidth
+        val topPad = StreamInfoTopPadding.roundToPx()
+        val sidePad = HeaderSidePadding.roundToPx()
+        val collapsedTop = CollapsedRowExtraTop.roundToPx()
+        val avatarStart = HeaderAvatarStartPadding.roundToPx()
+        val rightStart = avatarStart + HeaderAvatarSlotWidth.roundToPx()
+        val actionsEndPad = HeaderActionsEndPadding.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val slots = measurables.iterator()
+        val categoryMeasurable = slots.next()
+        val metaPlaceable = slots.next().measure(loose.copy(maxWidth = (totalWidth - sidePad * 2).coerceAtLeast(0)))
+        val avatarPlaceable = slots.next().measure(loose)
+        val nameMeasurable = slots.next()
+        val actionsMaxWidth = (totalWidth - rightStart - actionsEndPad).coerceAtLeast(0)
+        val actionsPlaceable = slots.next().measure(loose.copy(maxWidth = actionsMaxWidth))
+        val nameMaxWidth = (totalWidth - rightStart - sidePad - actionsPlaceable.width).coerceAtLeast(0)
+        val namePlaceable = nameMeasurable.measure(loose.copy(maxWidth = nameMaxWidth))
+        val rightWidth = (totalWidth - rightStart - sidePad).coerceAtLeast(0)
+        val fixedRight = Constraints(minWidth = rightWidth, maxWidth = rightWidth)
+        val titlePlaceable = slots.next().measure(fixedRight)
+        val tagsPlaceable = slots.next().measure(fixedRight)
+        val categoryStart = sidePad + ((rightStart - sidePad) * fraction).roundToInt()
+        val metaShare = if (tagsPlaceable.height == 0) 1f else 1f - fraction
+        val categoryMaxWidth =
+            (totalWidth - categoryStart - sidePad - (metaPlaceable.width * metaShare).roundToInt()).coerceAtLeast(0)
+        val categoryPlaceable = categoryMeasurable.measure(loose.copy(maxWidth = categoryMaxWidth))
+        val collapsed = BaselineRow(categoryPlaceable, metaPlaceable, FirstBaseline)
+        val collapsedHeight = collapsedTop + collapsed.height
+        val nameAndTitleHeight = namePlaceable.height + titlePlaceable.height
+        val expanded = expandedHeaderPlacement(
+            avatarPlaceable.height,
+            nameAndTitleHeight,
+            categoryPlaceable,
+            tagsPlaceable,
+            metaPlaceable,
+        )
+        val actionsY = expanded.rightY + (namePlaceable.height - actionsPlaceable.height) / 2
+        val contentHeight = collapsedHeight + ((expanded.contentHeight - collapsedHeight) * fraction).roundToInt()
+        val shiftUp = ((1f - fraction) * (expanded.categoryY - (collapsedTop + collapsed.leftOffset))).roundToInt()
+        val metaY = collapsedTop + collapsed.rightOffset +
+            ((expanded.metaY - (collapsedTop + collapsed.rightOffset)) * fraction).roundToInt()
+        return layout(totalWidth, topPad + contentHeight + HeaderBottomPadding.roundToPx()) {
+            avatarPlaceable.placeRelative(avatarStart, topPad + expanded.avatarY - shiftUp)
+            namePlaceable.placeRelative(rightStart, topPad + expanded.rightY - shiftUp)
+            titlePlaceable.placeRelative(rightStart, topPad + expanded.rightY + namePlaceable.height - shiftUp)
+            tagsPlaceable.placeRelative(rightStart, topPad + expanded.tagsY - shiftUp)
+            actionsPlaceable.placeRelative(
+                totalWidth - actionsEndPad - actionsPlaceable.width,
+                topPad + actionsY - shiftUp,
+            )
+            categoryPlaceable.placeRelative(categoryStart, topPad + expanded.categoryY - shiftUp)
+            metaPlaceable.placeRelative(totalWidth - sidePad - metaPlaceable.width, topPad + metaY)
+        }
+    }
+}
+
+private fun MeasureScope.expandedHeaderPlacement(
+    avatarHeight: Int,
+    nameAndTitleHeight: Int,
+    categoryPlaceable: Placeable,
+    tagsPlaceable: Placeable,
+    metaPlaceable: Placeable,
+): ExpandedHeaderPlacement {
+    val headerBlockHeight = maxOf(avatarHeight, nameAndTitleHeight)
+    val avatarY = (headerBlockHeight - avatarHeight) / 2
+    val rightY = (headerBlockHeight - nameAndTitleHeight) / 2
+    val belowTitleY = rightY + nameAndTitleHeight + HeaderCategoryTopGap.roundToPx()
+    if (tagsPlaceable.height == 0) {
+        val row = BaselineRow(categoryPlaceable, metaPlaceable, LastBaseline)
+        val bottomExtent = if (row.height > 0) belowTitleY + row.height else rightY + nameAndTitleHeight
+        return ExpandedHeaderPlacement(
+            avatarY = avatarY,
+            rightY = rightY,
+            categoryY = belowTitleY + row.leftOffset,
+            tagsY = bottomExtent,
+            metaY = belowTitleY + row.rightOffset,
+            contentHeight = maxOf(headerBlockHeight, bottomExtent),
+        )
+    }
+    val categoryY = belowTitleY
+    val tagsY = if (categoryPlaceable.height > 0) categoryY + categoryPlaceable.height else rightY + nameAndTitleHeight
+    val lastTagEnd = tagsPlaceable[LastTagRowEnd]
+    val fitsOnLastTagRow = lastTagEnd != AlignmentLine.Unspecified &&
+        lastTagEnd + HeaderMetaStartGap.roundToPx() + metaPlaceable.width <= tagsPlaceable.width
+    val metaY = when {
+        metaPlaceable.height == 0 -> tagsY
+        fitsOnLastTagRow -> {
+            val tagsBase = tagsPlaceable[LastBaseline]
+            val metaBase = metaPlaceable[LastBaseline]
+            if (tagsBase != AlignmentLine.Unspecified && metaBase != AlignmentLine.Unspecified) {
+                tagsY + tagsBase - metaBase
+            } else {
+                tagsY + tagsPlaceable.height - metaPlaceable.height
+            }
+        }
+        else -> tagsY + tagsPlaceable.height + TagPillVerticalGap.roundToPx()
+    }
+    val bottomExtent = maxOf(tagsY + tagsPlaceable.height, metaY + metaPlaceable.height)
+    return ExpandedHeaderPlacement(
+        avatarY = avatarY,
+        rightY = rightY,
+        categoryY = categoryY,
+        tagsY = tagsY,
+        metaY = metaY,
+        contentHeight = maxOf(headerBlockHeight, bottomExtent),
+    )
+}
+
+/** The stream's title and an optional secondary line, such as who cut a clip, under the channel row. */
 @Composable
-private fun StreamTags(tags: List<String>) {
-    FlowRow(
-        modifier = Modifier.padding(top = 6.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        tags.forEach { tag -> StreamTagPill(tag) }
+private fun HeaderTitleBlock(
+    title: String?,
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+) {
+    if (title == null && subtitle == null) return
+    Column(modifier = modifier.padding(top = HeaderTitleTopPadding)) {
+        title?.let { streamTitle ->
+            Text(
+                text = streamTitle,
+                color = TwitchText,
+                fontSize = 13.sp,
+            )
+        }
+        subtitle?.let { line ->
+            Text(
+                text = line,
+                modifier = if (title != null) Modifier.padding(top = 2.dp) else Modifier,
+                color = TwitchTextSecondary,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private val LastTagRowEnd = VerticalAlignmentLine(::max)
+
+@Composable
+private fun StreamTags(tags: List<String>, modifier: Modifier = Modifier) {
+    Layout(
+        content = { tags.forEach { tag -> StreamTagPill(tag) } },
+        modifier = modifier.padding(top = HeaderTagsTopPadding),
+    ) { measurables, constraints ->
+        val hGap = TagPillHorizontalGap.roundToPx()
+        val vGap = TagPillVerticalGap.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(loose) }
+        var x = 0
+        var y = 0
+        var rowHeight = 0
+        var lastRowEnd = 0
+        val xs = IntArray(placeables.size)
+        val ys = IntArray(placeables.size)
+        placeables.forEachIndexed { index, placeable ->
+            if (x > 0 && x + placeable.width > constraints.maxWidth) {
+                y += rowHeight + vGap
+                x = 0
+                rowHeight = 0
+            }
+            xs[index] = x
+            ys[index] = y
+            x += placeable.width + hGap
+            lastRowEnd = x - hGap
+            rowHeight = maxOf(rowHeight, placeable.height)
+        }
+        val totalHeight = if (placeables.isEmpty()) 0 else y + rowHeight
+        val lastBaseline = placeables.lastOrNull()?.let { last ->
+            val baseline = last[LastBaseline]
+            if (baseline != AlignmentLine.Unspecified) y + baseline else totalHeight
+        } ?: 0
+        layout(
+            width = constraints.maxWidth,
+            height = totalHeight,
+            alignmentLines = mapOf(LastTagRowEnd to lastRowEnd, LastBaseline to lastBaseline),
+        ) {
+            placeables.forEachIndexed { index, placeable ->
+                placeable.placeRelative(xs[index], ys[index])
+            }
+        }
     }
 }
 
@@ -201,7 +440,7 @@ private fun StreamTags(tags: List<String>) {
  * the category; without it a tap goes to the panel.
  */
 @Composable
-private fun RowScope.HeaderBottomLabel(
+private fun HeaderBottomLabel(
     label: String?,
     expanded: Boolean,
     progress: () -> Float,
@@ -218,9 +457,6 @@ private fun RowScope.HeaderBottomLabel(
     // fades in, and the row takes the new height at the panel's own pace.
     AnimatedContent(
         targetState = label,
-        modifier = Modifier
-            .weight(1f, fill = label != null)
-            .alignByBaseline(),
         transitionSpec = {
             (HeaderFadeIn togetherWith HeaderFadeOut).using(
                 SizeTransform { _, _ -> tween(HEADER_SIZE_MS, easing = HeaderEmphasizedDecelerate) },
@@ -269,6 +505,8 @@ internal fun ChannelHeader(
     onOpenSettings: () -> Unit,
     onHeldChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    subscriptionStatus: ChannelSubscriptionStatus = ChannelSubscriptionStatus.Unavailable,
+    onSubscribeClick: () -> Unit = {},
     showTags: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -295,76 +533,101 @@ internal fun ChannelHeader(
             )
         },
         trailingAction = {
-            // The heart shows once the follow is known, and the bell beside it only while the channel is followed.
-            Row {
-                AnimatedVisibility(
-                    visible = followStatus.showsFollowButton,
-                    enter = HeaderFadeIn + expandIn(
-                        tween(HEADER_SIZE_MS, easing = HeaderEmphasizedDecelerate),
-                        expandFrom = Alignment.TopEnd,
-                    ),
-                    exit = HeaderFadeOut + shrinkOut(
-                        tween(HEADER_SIZE_MS, easing = HeaderEmphasizedAccelerate),
-                        shrinkTowards = Alignment.TopEnd,
-                    ),
-                ) {
-                    FollowButton(followStatus == ChannelFollowStatus.Following, followAction)
-                }
-                AnimatedVisibility(
-                    visible = followStatus == ChannelFollowStatus.Following,
-                    enter = HeaderFadeIn + expandIn(
-                        tween(HEADER_SIZE_MS, easing = HeaderEmphasizedDecelerate),
-                        expandFrom = Alignment.TopEnd,
-                    ),
-                    exit = HeaderFadeOut + shrinkOut(
-                        tween(HEADER_SIZE_MS, easing = HeaderEmphasizedAccelerate),
-                        shrinkTowards = Alignment.TopEnd,
-                    ),
-                ) {
-                    ChannelAlertsButton(profile.id, onOpenSettings, onHeldChange)
-                }
-            }
+            ChannelHeaderActions(
+                channelId = profile.id,
+                followStatus = followStatus,
+                followAction = followAction,
+                subscriptionStatus = subscriptionStatus,
+                onSubscribeClick = onSubscribeClick,
+                onOpenSettings = onOpenSettings,
+                onHeldChange = onHeldChange,
+            )
         },
     )
 }
 
-/**
- * The avatar slides up out of its slot and back down as the slot closes and opens, keeping its width while it goes.
- */
-private fun Modifier.headerAvatarReveal(progress: () -> Float): Modifier =
-    layout { measurable, constraints ->
-        val fraction = progress()
-        val placeable = measurable.measure(constraints)
-        val height = (placeable.height * fraction).roundToInt().coerceAtLeast(0)
-        layout((placeable.width * fraction).roundToInt().coerceAtLeast(0), height) {
-            placeable.placeRelative(0, height - placeable.height)
+@Composable
+private fun ChannelHeaderActions(
+    channelId: String?,
+    followStatus: ChannelFollowStatus,
+    followAction: FollowAction,
+    subscriptionStatus: ChannelSubscriptionStatus,
+    onSubscribeClick: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onHeldChange: (Boolean) -> Unit,
+) {
+    // The star precedes the heart so a subscription read does not shift the follow buttons;
+    // the bell shows beside the heart only while the channel is followed.
+    Row {
+        HeaderActionReveal(visible = subscriptionStatus.showsSubscribeButton) {
+            SubscribeButton(
+                subscribed = subscriptionStatus == ChannelSubscriptionStatus.Subscribed,
+                onClick = onSubscribeClick,
+            )
+        }
+        HeaderActionReveal(visible = followStatus.showsFollowButton) {
+            FollowButton(followStatus == ChannelFollowStatus.Following, followAction)
+        }
+        HeaderActionReveal(visible = followStatus == ChannelFollowStatus.Following) {
+            ChannelAlertsButton(channelId, onOpenSettings, onHeldChange)
         }
     }
-    .graphicsLayer { alpha = progress() }
+}
 
-/**
- * Slides up out of its box as the box shrinks, and back down as it grows. The details keep their place and width
- * beside the full avatar, so they neither follow the avatar nor rewrap while it moves.
- */
-private fun Modifier.headerRevealUp(progress: () -> Float): Modifier =
-    layout { measurable, constraints ->
-        val fraction = progress()
-        val reservePx = (HeaderAvatarSlotWidth.toPx() * (1f - fraction)).roundToInt()
-        val placeable = measurable.measure(
-            constraints.copy(
-                minWidth = (constraints.minWidth - reservePx).coerceAtLeast(0),
-                maxWidth = (constraints.maxWidth - reservePx).coerceAtLeast(0),
+@Composable
+private fun HeaderActionReveal(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(HEADER_ACTION_REVEAL_MS, easing = FastOutSlowInEasing)) +
+            scaleIn(HeaderActionScaleSpring, initialScale = 0f) +
+            expandHorizontally(
+                tween(HEADER_SIZE_MS, easing = HeaderEmphasizedDecelerate),
+                expandFrom = Alignment.End,
+                clip = false,
             ),
-        )
-        val height = (placeable.height * fraction).roundToInt().coerceAtLeast(0)
-        layout((placeable.width + reservePx).coerceAtMost(constraints.maxWidth), height) {
-            placeable.placeRelative(reservePx, height - placeable.height)
-        }
+        exit = HeaderFadeOut +
+            scaleOut(
+                tween(HEADER_FADE_OUT_MS, easing = FastOutLinearInEasing),
+                targetScale = 0f,
+            ) +
+            shrinkHorizontally(
+                tween(HEADER_SIZE_MS, easing = HeaderEmphasizedAccelerate),
+                shrinkTowards = Alignment.End,
+                clip = false,
+            ),
+    ) {
+        content()
     }
-    .graphicsLayer { alpha = progress() }
+}
+
+private const val HEADER_ACTION_REVEAL_MS = 220
+
+private val HeaderActionScaleSpring = spring<Float>(
+    dampingRatio = Spring.DampingRatioLowBouncy,
+    stiffness = Spring.StiffnessMediumLow,
+)
+
+private val HeaderPanelSizeSpec = tween<Float>(HEADER_SIZE_MS, easing = HeaderPanelEasing)
+private val HeaderCollapseFadeSpec = tween<Float>(HEADER_FADE_OUT_MS, easing = FastOutLinearInEasing)
 
 /** How far the stream info's content sits below the panel's top. */
 internal val StreamInfoTopPadding = 10.dp
+private val CollapsedRowExtraTop = 2.dp
+private val HeaderBottomPadding = 12.dp
+private val HeaderSidePadding = 14.dp
+private val HeaderTitleTopPadding = 6.dp
+private val HeaderCategoryTopGap = 4.dp
+private val HeaderTagsTopPadding = 8.dp
+private val HeaderMetaStartGap = 8.dp
+private val TagPillHorizontalGap = 2.dp
+private val TagPillVerticalGap = 4.dp
+
+/**
+ * A round avatar recedes slightly from a straight text margin, and a trailing 40 dp icon button
+ * already holds 10 dp of empty room around its glyph.
+ */
+private val HeaderAvatarStartPadding = 13.dp
+private val HeaderActionsEndPadding = 4.dp
 private val HeaderAvatarSize = 40.dp
 private val HeaderAvatarEndPadding = 10.dp
 private val HeaderAvatarSlotWidth = HeaderAvatarSize + HeaderAvatarEndPadding

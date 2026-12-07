@@ -13,7 +13,10 @@ internal fun ProvideMessageMenuModeration(
 ) = content()
 
 @Composable
-internal fun ChatMessageModerationRows(message: ChatMessage, onChosen: () -> Unit) = Unit
+internal fun chatMessageModerationActions(
+    message: ChatMessage,
+    onChosen: () -> Unit,
+): List<ChatMessageMenuAction> = emptyList()
 
 /** A swipe toward the end of a message copies it in the free build. */
 @Suppress("FunctionOnlyReturningConstant")

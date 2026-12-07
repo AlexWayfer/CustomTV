@@ -103,6 +103,7 @@ internal fun SettingsScreen(
                     SettingsMainEntries(anchor, accountName, viewModel, showUpdateNotes, onOpen = { page = it })
                 }
                 SettingsPage.HiddenCategories -> HiddenCategoriesSettingsPage(onOpenCategory, pageModifier)
+                SettingsPage.HiddenChannels -> HiddenChannelsSettingsPage(onOpenProfile, pageModifier)
                 SettingsPage.Gestures -> GesturesSettingsPage(pageModifier)
                 SettingsPage.Licenses -> LicensesSettingsPage(pageModifier)
                 // A subpage shows once every stored value is read, so no control animates from a placeholder.
@@ -194,6 +195,7 @@ private fun SettingsMainEntries(
         onOpen = { onOpen(SettingsPage.Playback) },
     )
     HiddenCategoriesSettingsEntry(onOpen = { onOpen(SettingsPage.HiddenCategories) })
+    HiddenChannelsSettingsEntry(onOpen = { onOpen(SettingsPage.HiddenChannels) })
     ChatterPortraitSettingsEntry(onOpen = { onOpen(SettingsPage.ChatterPortraits) })
     ChatterLabelsSettingsEntry(onOpen = { onOpen(SettingsPage.ChatterLabels) })
     ExperimentalSettingsEntry(accountName, onOpen = { onOpen(SettingsPage.Experimental) })
@@ -230,6 +232,7 @@ private fun SettingsSubpage(
         SettingsPage.Experimental -> ExperimentalSettings(accountName, settings, viewModel)
         SettingsPage.Main, SettingsPage.Gestures, SettingsPage.Licenses, SettingsPage.ChatterLabels,
         SettingsPage.HiddenCategories -> Unit
+        SettingsPage.HiddenChannels -> Unit
     }
 }
 

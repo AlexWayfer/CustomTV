@@ -17,6 +17,11 @@
       if (w.__customTvAudioHandoff && w.__customTvAudioHandoff.command(false)) return;
     }
     var v = doc.querySelector('video');
+    if (v && v.__customTvQuickResumeTimer) {
+      clearTimeout(v.__customTvQuickResumeTimer);
+      v.__customTvQuickResumeTimer = null;
+    }
+    if (w) w.__customTvRestartingLive = false;
     customTvDiagnosticEvent(doc, v, 'pause-request');
     if (v && v.paused) {
       // A fade in that still waits for the stream to play is not wanted any more.

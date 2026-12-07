@@ -32,10 +32,11 @@ internal fun rememberOwnChatBadges(
     selfLogin: String?,
     messages: () -> List<ChatMessage>,
     badgeUrls: Map<String, String>,
+    reloadGeneration: Int,
 ): OwnChatBadges? {
     var loaded by remember(userId, channelId) { mutableStateOf<DisplayedChatBadges?>(null) }
     var loadedAtMillis by remember(userId, channelId) { mutableLongStateOf(Long.MAX_VALUE) }
-    LaunchedEffect(userId, channelId) {
+    LaunchedEffect(userId, channelId, reloadGeneration) {
         if (userId.isNullOrBlank() || channelId.isNullOrBlank()) return@LaunchedEffect
         loadedAtMillis = System.currentTimeMillis()
         loaded = DisplayedChatBadgesRepository.load(userId, channelId)

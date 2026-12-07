@@ -8,6 +8,7 @@ private const val LIVE_TICK_WAITING_FOR_PLAYLIST_WITH_LOW_BUFFER = 2
 private const val LIVE_TICK_HAS_PLAYBACK_BUFFER = 4
 private const val LIVE_TICK_CAN_WAIT_FOR_SEGMENT_RETRY = 8
 private const val LIVE_TICK_SEGMENT_RETRY_DEADLINE = 16
+private const val LIVE_TICK_SLOW_MEDIA_NETWORK = 32
 private const val MAX_MEDIA_REQUEST_ID_LENGTH = 32
 
 /**
@@ -122,6 +123,7 @@ internal class PlayerPlaybackBridge(
             buffered = buffered.orEmpty(),
             waitingForPlaylistWithLowBuffer = flags and LIVE_TICK_WAITING_FOR_PLAYLIST_WITH_LOW_BUFFER != 0,
             hasPlaybackBuffer = flags and LIVE_TICK_HAS_PLAYBACK_BUFFER != 0,
+            slowMediaNetwork = flags and LIVE_TICK_SLOW_MEDIA_NETWORK != 0,
             segmentRetry = LiveSegmentRetry(
                 id = retryId,
                 canWait = flags and LIVE_TICK_CAN_WAIT_FOR_SEGMENT_RETRY != 0,

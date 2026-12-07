@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import name.alexwayfer.customtv.data.FollowedChannel
 import name.alexwayfer.customtv.data.HiddenCategoriesStore
 import name.alexwayfer.customtv.ui.components.ChannelPreview
+import name.alexwayfer.customtv.ui.components.preview
 import name.alexwayfer.customtv.ui.watch.OneShotRequest
 import name.alexwayfer.customtv.ui.theme.TwitchTextSecondary
 import kotlinx.coroutines.flow.first
@@ -169,7 +170,7 @@ private fun LazyListScope.followedChannelRows(
             FollowedLiveItem(
                 channel = channel,
                 modifier = Modifier.animateItem(),
-                onWatch = { onOpen(ChannelPreview(channel.login, channel.displayName, channel.avatarUrl), true) },
+                onWatch = { onOpen(channel.preview(), true) },
             )
         }
     }
@@ -187,7 +188,7 @@ private fun LazyListScope.followedChannelRows(
                 FollowedLiveItem(
                     channel = channel,
                     modifier = Modifier.animateItem(),
-                    onWatch = { onOpen(ChannelPreview(channel.login, channel.displayName, channel.avatarUrl), true) },
+                    onWatch = { onOpen(channel.preview(), true) },
                 )
             }
         }
@@ -209,7 +210,7 @@ private fun LazyListScope.followedChannelRows(
             FollowedOfflineChannelRow(
                 channel = channel,
                 modifier = Modifier.animateItem(),
-                onWatch = { onOpen(ChannelPreview(channel.login, channel.displayName, channel.avatarUrl), false) },
+                onWatch = { onOpen(channel.preview(), false) },
             )
         }
     }

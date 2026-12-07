@@ -30,6 +30,12 @@ class ChatRowHoldTest {
     }
 
     @Test
+    fun `a copy and paste keeps the chat still until the message is sent`() {
+        assertFalse(chatFollowsAfterRowHold(stoppedFollowing = true, ChatRowHoldEnd.Paste, rowsBelow = false))
+        assertFalse(chatFollowsAfterRowHold(stoppedFollowing = true, ChatRowHoldEnd.Paste, rowsBelow = true))
+    }
+
+    @Test
     fun `a copy returns to the newest message`() {
         assertTrue(chatFollowsAfterRowHold(stoppedFollowing = true, ChatRowHoldEnd.Copy, rowsBelow = true))
     }

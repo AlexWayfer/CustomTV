@@ -27,6 +27,7 @@ internal data class LiveTick(
     val buffered: String,
     val waitingForPlaylistWithLowBuffer: Boolean = false,
     val hasPlaybackBuffer: Boolean = false,
+    val slowMediaNetwork: Boolean = false,
     val segmentRetry: LiveSegmentRetry? = null,
 )
 
@@ -85,7 +86,7 @@ internal class LiveStallWatchdog {
         return when {
             stalled -> recoverStall(nowMs, tick)
             tick.segmentRetry?.deadline == true -> LiveStallAction.None
-            behind -> if (settled(nowMs)) step(nowMs, positionSeconds) else LiveStallAction.None
+            behind -> if (canCatchUpBehind(nowMs, tick)) step(nowMs, positionSeconds) else LiveStallAction.None
             else -> {
                 if (settled(nowMs)) stepsTaken = 0
                 LiveStallAction.None
@@ -181,6 +182,10 @@ internal class LiveStallWatchdog {
 
     /** No step yet, or the last one is long enough ago to count as done. */
     private fun settled(nowMs: Long): Boolean = lastStepAtMs?.let { nowMs - it >= SETTLE_MS } ?: true
+
+    /** Seeking back to the live edge while media requests are already slow drops working connections and rebuffers. */
+    private fun canCatchUpBehind(nowMs: Long, tick: LiveTick): Boolean =
+        settled(nowMs) && (!tick.slowMediaNetwork || tick.waitingForPlaylistWithLowBuffer)
 
     private fun anchor(nowMs: Long, positionSeconds: Double) {
         anchorSeconds = positionSeconds

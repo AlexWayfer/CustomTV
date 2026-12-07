@@ -71,7 +71,7 @@ internal fun WatchRaidEffects(
         raid = outgoingRaid,
         currentChannel = channel,
         onOpen = { openChannel.value(it) },
-        onFinished = chatViewModel.raid::dismiss,
+        onFinished = chatViewModel.raid::finish,
     )
     val readRaidToken = rememberUpdatedState(account.raidToken)
     val signedIn = account.signedIn

@@ -15,16 +15,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import name.alexwayfer.customtv.chat.ChatNick
 import name.alexwayfer.customtv.chat.shoutoutSourceName
-import name.alexwayfer.customtv.chat.TwitchPlaqueAction
 import name.alexwayfer.customtv.chat.replyParentMessageId
 import name.alexwayfer.customtv.chat.replySessionCancelsToStarter
 import name.alexwayfer.customtv.chat.replySessionChooses
-import name.alexwayfer.customtv.chat.subscribersPlaqueAction
 import name.alexwayfer.customtv.chat.threadReplyHidesChrome
 import name.alexwayfer.customtv.data.ChatterLabelsRepository
 import name.alexwayfer.customtv.data.GestureHint
 import name.alexwayfer.customtv.data.sharedChatCollaborationLoading
-import name.alexwayfer.customtv.links.openOutsideApp
 import name.alexwayfer.customtv.ui.GestureHintReporter
 import name.alexwayfer.customtv.ui.LocalGestureHints
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
@@ -107,6 +104,7 @@ private fun ColumnScope.WatchChatPaneContent(scene: WatchScene, layout: Minimiza
         replyingToMessageId = chat.replySession?.targetId,
         onReply = scene::replyTo,
         onMention = scene::mention,
+        onPasteToDraft = chat::pasteToDraft,
         fieldCardOpen = chat.fieldCardOpen,
         noticesHidden = chat.composerOpen,
         overlayHeight = layout.overlayChat,
@@ -148,6 +146,7 @@ private fun WatchChatNotices(scene: WatchScene, layout: MinimizablePlayerLayout,
         selfLogin = scene.account.login,
         appearance = appearance,
         onHidePin = chatViewModel.pins::hideForSelf,
+        onLeaveRaid = chatViewModel.raid::leave,
         onOpenTwitchChat = {
             openTwitchChatInBrowser(
                 context = context,
@@ -211,7 +210,7 @@ internal fun WatchInputBar(scene: WatchScene, layout: MinimizablePlayerLayout) {
                     ),
                     user = scene.inputUser(),
                     compose = watchCompose(scene),
-                    menu = scene.chatMenu(LocalGestureHints.current),
+                    menu = scene.chatMenu(layout, context, LocalGestureHints.current),
                     bar = scene.inputBarLook(layout, context),
                 )
             }
@@ -265,6 +264,7 @@ private fun watchCompose(scene: WatchScene): ChatCompose {
         replyParentMessageId = replyParentMessageId(chat.replySession),
         replyFocusRequest = chat.replyFocusRequest,
         mentionRequest = chat.mentionRequest,
+        pasteRequest = chat.pasteRequest,
         sessionChatters = { data.sessionChatters.value },
         chatterLastSpokeAt = { scene.chatViewModel.chatterRecency.lastSpokeAt },
         // Hidden for the whole reply, keyboard up or not. Called on every pass, so the offer keeps its
@@ -288,7 +288,11 @@ private fun watchCompose(scene: WatchScene): ChatCompose {
     )
 }
 
-private fun WatchScene.chatMenu(gestureHints: GestureHintReporter?) = ChatMenu(
+private fun WatchScene.chatMenu(
+    layout: MinimizablePlayerLayout,
+    context: Context,
+    gestureHints: GestureHintReporter?,
+) = ChatMenu(
     settings = storedChatSettings,
     onReadableColorsChange = chatSettingsViewModel::setReadableColors,
     onTimestampsChange = chatSettingsViewModel::setTimestamps,
@@ -314,6 +318,11 @@ private fun WatchScene.chatMenu(gestureHints: GestureHintReporter?) = ChatMenu(
         gestureHints?.slowPathUsed(GestureHint.HideStream)
         streamHiding.set(hide)
     },
+    onGiftSubscribe = if (profile.canSubscribe == true) {
+        { openGiftSubscribe(context, layout.browserSheetHeightPx()) }
+    } else {
+        null
+    },
     badgeSettings = BadgeSettingsShortcut(settings.badgeLimit) {
         dismissToSettings(SettingsScrollTarget.ChatBadges, PlayerSheetReturn.Stream)
     },
@@ -324,12 +333,7 @@ private fun WatchScene.inputBarLook(layout: MinimizablePlayerLayout, context: Co
     overVideo = layout.chatOverVideo(),
     plaques = if (threadReplyHidesChrome(chat.replySession != null, chat.composerOpen)) emptyList() else mode.plaques,
     onFollow = follow.action::tap,
-    onSubscribe = {
-        when (val action = subscribersPlaqueAction(account.signedIn, channel)) {
-            TwitchPlaqueAction.LogIn -> account.onLogIn()
-            is TwitchPlaqueAction.Open -> openOutsideApp(context, action.url)
-        }
-    },
+    onSubscribe = { openSubscribe(context, layout.browserSheetHeightPx()) },
     channelPoints = { visible ->
         ChannelPointsChip(channel, profile.channelPointsIconUrl, data.channelEvents.value.prediction, visible)
     },

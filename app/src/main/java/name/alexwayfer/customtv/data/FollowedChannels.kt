@@ -25,6 +25,8 @@ internal data class FollowedChannel(
     val previewAtMillis: Long? = null,
     /** The live category's ID, which stays the same in any language its name is shown in. */
     val categoryId: String? = null,
+    /** Whether the channel offers paid subscriptions, once its user details have loaded. */
+    val canSubscribe: Boolean? = null,
 )
 
 /** A live stream as Helix lists it; [categoryId] names its category in the app's language through [CategoryNames]. */
@@ -53,13 +55,13 @@ internal fun mergeFollowedChannels(
     followed: List<FollowedChannel>,
     avatarsById: Map<String, String>,
     liveById: Map<String, FollowedLive>,
-    lastBroadcastByLogin: Map<String, Long> = emptyMap(),
-    collaborationByLogin: Map<String, FollowedCollaboration> = emptyMap(),
+    details: FollowedUserDetails = FollowedUserDetails(),
 ): List<FollowedChannel> {
     return orderedFollowedChannels(
         followed.map { channel ->
+            val login = channel.login.lowercase()
             val live = liveById[channel.id]
-            val collaboration = collaborationByLogin[channel.login.lowercase()]
+            val collaboration = details.collaborationByLogin[login]
             channel.copy(
                 avatarUrl = avatarsById[channel.id] ?: channel.avatarUrl,
                 isLive = live != null,
@@ -71,7 +73,8 @@ internal fun mergeFollowedChannels(
                 collaborationCount = if (live != null) collaboration?.collaboratorCount else null,
                 collaboratorAvatarUrls =
                     if (live != null) collaboration?.collaboratorAvatarUrls.orEmpty() else emptyList(),
-                lastBroadcastAtMillis = lastBroadcastByLogin[channel.login.lowercase()],
+                lastBroadcastAtMillis = details.lastBroadcastAtMillis[login],
+                canSubscribe = details.canSubscribeByLogin[login] ?: channel.canSubscribe,
             )
         },
     )
@@ -80,15 +83,14 @@ internal fun mergeFollowedChannels(
 internal fun refreshFollowedLive(
     channels: List<FollowedChannel>,
     liveById: Map<String, FollowedLive>,
-    collaborationByLogin: Map<String, FollowedCollaboration>? = null,
-    collaborationFetchedLogins: Set<String>? = null,
+    details: FollowedUserDetails? = null,
 ): List<FollowedChannel> {
     return orderedFollowedChannels(
         channels.map { channel ->
             val live = liveById[channel.id]
             val login = channel.login.lowercase()
-            val fetched = collaborationFetchedLogins?.contains(login) ?: (collaborationByLogin != null)
-            val collaboration = collaborationByLogin?.get(login)
+            val fetched = details?.collaborationFetchedLogins?.contains(login) ?: (details != null)
+            val collaboration = details?.collaborationByLogin?.get(login)
             channel.copy(
                 isLive = live != null,
                 categoryName = live?.categoryName,
@@ -110,6 +112,7 @@ internal fun refreshFollowedLive(
                     !fetched -> channel.collaboratorAvatarUrls
                     else -> collaboration?.collaboratorAvatarUrls.orEmpty()
                 },
+                canSubscribe = details?.canSubscribeByLogin?.get(login) ?: channel.canSubscribe,
             )
         },
     )

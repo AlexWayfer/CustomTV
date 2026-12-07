@@ -57,9 +57,46 @@ import name.alexwayfer.customtv.ui.theme.tabularTextStyle
 internal fun ChatRaidNotice(
     raid: OutgoingRaid,
     chatTextSize: Int,
+    onLeave: () -> Unit,
     dotInset: Dp,
 ) {
     val countdown = rememberRaidCountdown(raid)
+    val actionSize = chatSp(chatTextSize, 12, 14)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = ChatNoticeCardOuterPadding)
+            .clip(RoundedCornerShape(8.dp))
+            .background(appColors.surface)
+            .blockChatTouches(),
+    ) {
+        RaidNoticeSummary(raid, countdown, chatTextSize)
+        ChatNoticeButton(
+            text = stringResource(R.string.raid_outgoing_leave),
+            onClick = onLeave,
+            textSize = actionSize,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 12.dp, bottom = 8.dp),
+        )
+        LinearProgressIndicator(
+            progress = { countdown.fraction },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics { },
+            color = TwitchPurple,
+            trackColor = appColors.divider,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
+        if (dotInset > 0.dp) {
+            Spacer(Modifier.height(dotInset))
+        }
+    }
+}
+
+@Composable
+private fun RaidNoticeSummary(raid: OutgoingRaid, countdown: RaidCountdown, chatTextSize: Int) {
     val bodySize = chatSp(chatTextSize, 14, 16)
     val timerSize = chatDp(chatTextSize, 36, 40)
     val viewers = pluralStringResource(
@@ -70,50 +107,30 @@ internal fun ChatRaidNotice(
     )
     val seconds = countdown.seconds
     val description = pluralStringResource(R.plurals.raid_outgoing_countdown, seconds, viewers, seconds)
-    Column(
+    Layout(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = ChatNoticeCardOuterPadding)
-            .clip(RoundedCornerShape(8.dp))
-            .background(appColors.surface)
-            .blockChatTouches()
+            .padding(start = 10.dp, end = 12.dp, top = 8.dp, bottom = 6.dp)
             .clearAndSetSemantics { contentDescription = description },
-    ) {
-        Layout(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 10.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-            content = {
-                Column(Modifier.fillMaxWidth()) {
-                    RaidNoticeTitle(chatTextSize)
-                    RaidTarget(raid, chatTextSize)
-                }
-                RaidTimer(countdown, timerSize, bodySize)
-            },
-        ) { measurables, constraints ->
-            val timerPx = timerSize.roundToPx()
-            val gapPx = 8.dp.roundToPx()
-            val textWidth = (constraints.maxWidth - timerPx - gapPx).coerceAtLeast(0)
-            val text = measurables[0].measure(
-                constraints.copy(minWidth = 0, minHeight = 0, maxWidth = textWidth),
-            )
-            val timer = measurables[1].measure(Constraints.fixed(timerPx, timerPx))
-            val height = maxOf(text.height, timer.height)
-            layout(constraints.maxWidth, height) {
-                text.placeRelative(0, 0)
-                timer.placeRelative(constraints.maxWidth - timerPx, 0)
+        content = {
+            Column(Modifier.fillMaxWidth()) {
+                RaidNoticeTitle(chatTextSize)
+                RaidTarget(raid, chatTextSize)
             }
-        }
-        LinearProgressIndicator(
-            progress = { countdown.fraction },
-            modifier = Modifier.fillMaxWidth(),
-            color = TwitchPurple,
-            trackColor = appColors.divider,
-            gapSize = 0.dp,
-            drawStopIndicator = {},
+            RaidTimer(countdown, timerSize, bodySize)
+        },
+    ) { measurables, constraints ->
+        val timerPx = timerSize.roundToPx()
+        val gapPx = 8.dp.roundToPx()
+        val textWidth = (constraints.maxWidth - timerPx - gapPx).coerceAtLeast(0)
+        val text = measurables[0].measure(
+            constraints.copy(minWidth = 0, minHeight = 0, maxWidth = textWidth),
         )
-        if (dotInset > 0.dp) {
-            Spacer(Modifier.height(dotInset))
+        val timer = measurables[1].measure(Constraints.fixed(timerPx, timerPx))
+        val height = maxOf(text.height, timer.height)
+        layout(constraints.maxWidth, height) {
+            text.placeRelative(0, 0)
+            timer.placeRelative(constraints.maxWidth - timerPx, 0)
         }
     }
 }

@@ -7,7 +7,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.window.DialogWindowProvider
@@ -64,5 +68,43 @@ class SheetWindowDimRenderTest {
         showSheet { NoSheetWindowDim() }
 
         assertFalse(dims())
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun theHelperTracksOpenSheetsUntilAllClose() {
+        val tracker = OpenSheetTracker()
+        var firstOpen by mutableStateOf(true)
+        var secondOpen by mutableStateOf(false)
+        compose.setContent {
+            CompositionLocalProvider(LocalOpenSheetTracker provides tracker) {
+                if (firstOpen) {
+                    ModalBottomSheet(onDismissRequest = {}) {
+                        NoSheetWindowDim()
+                        Text("First")
+                    }
+                }
+                if (secondOpen) {
+                    ModalBottomSheet(onDismissRequest = {}) {
+                        NoSheetWindowDim()
+                        Text("Second")
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertTrue(tracker.anyOpen)
+
+        secondOpen = true
+        compose.waitForIdle()
+        assertTrue(tracker.anyOpen)
+
+        secondOpen = false
+        compose.waitForIdle()
+        assertTrue(tracker.anyOpen)
+
+        firstOpen = false
+        compose.waitForIdle()
+        assertFalse(tracker.anyOpen)
     }
 }

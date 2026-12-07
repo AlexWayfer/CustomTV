@@ -113,4 +113,39 @@ class PlayerPageRecoveryTest {
         assertTrue(recovery.confirmPlayback())
         assertFalse(recovery.confirmPlayback())
     }
+
+    @Test
+    fun aReloadAfterAnUnansweredPageGivesTheSlowServerTwentySecondsToRespond() {
+        recovery.start(resetStartupReloads = true)
+        looper.idleFor(Duration.ofSeconds(10))
+        assertEquals(1, pageReloads)
+
+        recovery.start(resetStartupReloads = false)
+        looper.idleFor(Duration.ofSeconds(15))
+        assertEquals(1, pageReloads)
+
+        recovery.pageResponded()
+        assertTrue(recovery.confirmPlayback())
+        looper.idleFor(Duration.ofSeconds(20))
+        assertEquals(1, pageReloads)
+    }
+
+    @Test
+    fun aReloadStillUnansweredAfterTwentySecondsReloadsAgainWhileANewTargetResetsToTen() {
+        recovery.start(resetStartupReloads = true)
+        looper.idleFor(Duration.ofSeconds(10))
+        assertEquals(1, pageReloads)
+
+        recovery.start(resetStartupReloads = false)
+        looper.idleFor(Duration.ofSeconds(19))
+        assertEquals(1, pageReloads)
+        looper.idleFor(Duration.ofSeconds(1))
+        assertEquals(2, pageReloads)
+
+        recovery.start(resetStartupReloads = true)
+        looper.idleFor(Duration.ofSeconds(9))
+        assertEquals(2, pageReloads)
+        looper.idleFor(Duration.ofSeconds(1))
+        assertEquals(3, pageReloads)
+    }
 }

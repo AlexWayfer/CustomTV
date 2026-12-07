@@ -19,12 +19,14 @@ class FollowedChannelsCacheTest {
         collaboratorAvatarUrls = listOf("https://example.com/b.png"),
         streamTitle = "Hi",
         previewAtMillis = 1_700_000_100_000L,
+        canSubscribe = true,
     )
     private val offline = FollowedChannel(
         id = "2",
         login = "beta",
         displayName = "Beta",
         lastBroadcastAtMillis = 1_700_000_000_000L,
+        canSubscribe = false,
     )
 
     @Test

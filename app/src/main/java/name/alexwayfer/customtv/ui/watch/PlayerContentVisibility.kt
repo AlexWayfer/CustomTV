@@ -5,6 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -53,8 +55,8 @@ internal fun DismissWhenPlayerContentHidden(onDismiss: () -> Unit) {
 }
 
 /**
- * Measures hidden content at its last full size and does not place it, so it is neither drawn,
- * touched, nor announced, and keeps its measurements for when it shows again.
+ * Measures hidden content at its last full size inside a clipped zero-size box without drawing,
+ * touches, or semantics, while still placing it so lazy layouts dispose scrolled-off compositions.
  */
 internal fun Modifier.hiddenAtFullSize(hidden: Boolean, fullSize: Constraints): Modifier =
     if (!hidden) {
@@ -62,7 +64,17 @@ internal fun Modifier.hiddenAtFullSize(hidden: Boolean, fullSize: Constraints): 
     } else {
         clearAndSetSemantics { }
             .layout { measurable, constraints ->
-                measurable.measure(fullSize)
-                layout(constraints.minWidth, constraints.minHeight) { }
+                val placeable = measurable.measure(Constraints.fixed(0, 0))
+                layout(constraints.minWidth, constraints.minHeight) {
+                    placeable.place(0, 0)
+                }
+            }
+            .clipToBounds()
+            .drawWithContent { }
+            .layout { measurable, _ ->
+                val placeable = measurable.measure(fullSize)
+                layout(0, 0) {
+                    placeable.place(0, 0)
+                }
             }
     }

@@ -23,7 +23,7 @@ internal class HeapSnapshotStore(folder: File) {
     val needsPreparation: Boolean get() = lock.withLock { raw.exists() || complete.exists() || temporary.exists() }
 
     fun captureOnCrash(error: Throwable, at: Long, dump: (File) -> Unit) {
-        if (error is OutOfMemoryError) capture("oom", at, dump)
+        if (error.hasOutOfMemoryError()) capture("oom", at, dump)
     }
 
     /** Never wait behind a running capture from an uncaught-exception handler. */
@@ -133,3 +133,21 @@ internal class HeapSnapshotStore(folder: File) {
 }
 
 internal data class HeapReportSnapshot(val file: File?, val capturedAt: Long?, val detail: String)
+
+private fun Throwable.hasOutOfMemoryError(): Boolean {
+    var slow: Throwable? = this
+    var fast: Throwable? = this
+    var advanceSlow = false
+    var found = false
+    while (fast != null && !found) {
+        if (fast is OutOfMemoryError) {
+            found = true
+        } else {
+            val next = fast.cause
+            fast = if (next === slow) null else next
+            if (advanceSlow) slow = slow?.cause
+            advanceSlow = !advanceSlow
+        }
+    }
+    return found
+}

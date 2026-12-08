@@ -1,5 +1,17 @@
 # CustomTV (free version)
 
+## v1.23.1 (2026-12-08)
+
+*   Long-pressing a message in the chatter card now opens its menu
+*   Stale channel lists on Home are less dimmed
+*   Fix memory growth when watching with the chat hidden or in Picture-in-Picture
+
+### Russian
+
+*   Долгое нажатие на сообщение в карточке чаттера открывает его меню
+*   Устаревшие списки каналов на главном экране меньше затемняются
+*   Исправлена утечка памяти при скрытом чате или в режиме «Картинка в картинке»
+
 ## v1.23.0 (2026-12-07)
 
 *   Add a channel subscription button to the stream header

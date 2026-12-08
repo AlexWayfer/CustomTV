@@ -4,6 +4,7 @@ import name.alexwayfer.customtv.ui.watch.composer.historyAppearance
 import name.alexwayfer.customtv.ui.watch.highlights.TemporaryHighlightPins
 
 import android.app.Application
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -12,7 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,7 +54,7 @@ class ChatListRetentionRenderTest {
     @Test
     fun `a running chat releases messages from old visible windows`() {
         messages.value = batch(0)
-        showChat()
+        showChat(hidden = false)
         repeat(128) { index ->
             compose.runOnIdle {
                 updateMetadata(index + 1)
@@ -65,7 +68,23 @@ class ChatListRetentionRenderTest {
         assertEquals(0, oldMetadata.dropLast(6).count { it.get() != null })
     }
 
-    private fun showChat() {
+    @Test
+    fun `a hidden chat releases messages from old visible windows`() {
+        messages.value = batch(0)
+        showChat(hidden = true)
+        repeat(32) { index ->
+            compose.runOnIdle {
+                updateMetadata(index + 1)
+                messages.value = batch(index + 1)
+            }
+            compose.waitForIdle()
+        }
+        repeat(3) { System.gc() }
+        assertEquals(0, oldMessages.take(200).count { it.get() != null })
+        assertEquals(0, oldMetadata.dropLast(6).count { it.get() != null })
+    }
+
+    private fun showChat(hidden: Boolean) {
         val feed = ChatFeed(
             messages = { messages.value },
             chatterHistory = MutableStateFlow(ChatterHistory()),
@@ -80,16 +99,26 @@ class ChatListRetentionRenderTest {
         )
         val settings = settings()
         compose.setContent {
+            val density = LocalDensity.current
+            val fullSize = Constraints.fixed(
+                with(density) { 360.dp.roundToPx() },
+                with(density) { 240.dp.roundToPx() },
+            )
             val colors = remember { derivedStateOf { nickColors.value } }
-            CompositionLocalProvider(LocalChatNickColors provides colors) {
+            CompositionLocalProvider(
+                LocalChatNickColors provides colors,
+                LocalPlayerContentHidden provides hidden,
+            ) {
                 ProvideChatCosmetics(AppSettings(), { cosmetics.value }, { emptyMap() }, loadSources = false) {
-                    ChatList(
-                        feed = feed,
-                        settings = settings,
-                        layout = ChatListLayout(topInset = 0.dp),
-                        listBottom = {},
-                        modifier = Modifier.size(360.dp, 240.dp),
-                    )
+                    Box(Modifier.hiddenAtFullSize(hidden = hidden, fullSize = fullSize)) {
+                        ChatList(
+                            feed = feed,
+                            settings = settings,
+                            layout = ChatListLayout(topInset = 0.dp),
+                            listBottom = {},
+                            modifier = Modifier.size(360.dp, 240.dp),
+                        )
+                    }
                 }
             }
         }

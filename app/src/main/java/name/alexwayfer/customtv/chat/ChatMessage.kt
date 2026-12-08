@@ -119,6 +119,8 @@ data class ChatReply(
     val threadParentUserLogin: String = "",
     /** The replied message holds a phrase the user hides, so its quote says only that it is hidden. */
     val parentHidden: Boolean = false,
+    val parentUserId: String? = null,
+    val threadParentUserId: String? = null,
 )
 
 fun ChatMessage.copyableText(): String? {

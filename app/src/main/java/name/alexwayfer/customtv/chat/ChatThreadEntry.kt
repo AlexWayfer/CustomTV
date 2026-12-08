@@ -10,6 +10,7 @@ internal data class ChatThreadEntry(
     val timestampMillis: Long,
     val isAction: Boolean = false,
     val color: Color = Color.Unspecified,
+    val userId: String? = null,
     val message: ChatMessage? = null,
 )
 
@@ -17,6 +18,7 @@ internal fun ChatThreadEntry.asChatMessage(): ChatMessage {
     message?.let { return it }
     return ChatMessage(
         id = id,
+        userId = userId,
         userLogin = login,
         displayName = displayName,
         color = color,
@@ -49,10 +51,12 @@ private fun mergedThreadEntry(existing: ChatThreadEntry, next: ChatThreadEntry):
     existing.message == null && next.message != null -> next.copy(
         body = next.body.ifBlank { existing.body },
         color = next.color.takeUnless { it == Color.Unspecified } ?: existing.color,
+        userId = next.userId ?: existing.userId,
         timestampMillis = next.timestampMillis.takeIf { it > 0L } ?: existing.timestampMillis,
     )
     existing.body.isBlank() && next.body.isNotBlank() -> next.copy(
         color = existing.color.takeUnless { it == Color.Unspecified } ?: next.color,
+        userId = next.userId ?: existing.userId,
         message = next.message ?: existing.message,
         timestampMillis = next.timestampMillis.takeIf { it > 0L } ?: existing.timestampMillis,
     )
@@ -91,6 +95,7 @@ private fun threadEntry(message: ChatMessage): ChatThreadEntry {
         timestampMillis = message.timestampMillis,
         isAction = message.isAction,
         color = message.color,
+        userId = message.userId,
         message = message,
     )
 }
@@ -103,6 +108,8 @@ private fun syntheticStarter(starterId: String, reply: ChatReply): ChatThreadEnt
         else -> return null
     }
     val displayName = if (parentIsStarter) reply.parentDisplayName.ifBlank { login } else login
+    val userId = (if (parentIsStarter) reply.parentUserId else reply.threadParentUserId)
+        ?.takeIf { it.isNotBlank() }
     return ChatThreadEntry(
         id = starterId,
         login = login,
@@ -110,5 +117,6 @@ private fun syntheticStarter(starterId: String, reply: ChatReply): ChatThreadEnt
         body = if (parentIsStarter) reply.parentBody else "",
         timestampMillis = 0L,
         isAction = parentIsStarter && reply.parentIsAction,
+        userId = userId,
     )
 }

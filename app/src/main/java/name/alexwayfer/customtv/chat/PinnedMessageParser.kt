@@ -55,6 +55,7 @@ internal object PinnedMessageParser {
             parentUserLogin = parentLogin.ifEmpty { parentDisplay.lowercase() },
             parentDisplayName = parentDisplay.ifEmpty { parentLogin },
             parentBody = parentBody,
+            parentUserId = parentSender?.pinText("id"),
         )
     }
 

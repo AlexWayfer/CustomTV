@@ -48,7 +48,7 @@ private val StripedEventKinds = setOf(
 internal fun ChatRow(
     message: ChatMessage,
     settings: ChatListSettings,
-    place: ChatRowPlace,
+    place: ChatRowPlace?,
     selected: Boolean,
     actions: ChatRowActions,
 ) {
@@ -60,7 +60,9 @@ internal fun ChatRow(
     val displayMessage = rememberDisplayMessage(message, appearance)
     // Read on each frame by the scroll that keeps the row in sight, not by the composition.
     val replyFolding = remember { mutableStateOf(false) }
-    KeepSelectedMessageVisible(selected, message.id, place) { replyFolding.value }
+    if (place != null) {
+        KeepSelectedMessageVisible(selected, message.id, place) { replyFolding.value }
+    }
     val onReply = actions.onReply?.takeIf { chatMessageCanBeReplied(message) }
     val onMention = LocalOnChatMention.current?.takeIf { chatMessageCanBeMentioned(message) }
     val look = ChatRowLook(

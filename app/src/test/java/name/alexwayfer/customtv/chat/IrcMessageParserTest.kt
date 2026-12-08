@@ -100,7 +100,8 @@ class IrcMessageParserTest {
         val raw = "@badge-info=;badges=;color=#FF4500;display-name=Replier;emotes=;id=reply-1;" +
             "reply-parent-display-name=CoolUser;reply-parent-msg-body=Hello\\sKappa\\sthere;" +
             "reply-parent-msg-id=abc-123;reply-parent-user-id=1;reply-parent-user-login=cooluser;" +
-            "reply-thread-parent-msg-id=thread-root;reply-thread-parent-user-login=rootuser;" +
+            "reply-thread-parent-msg-id=thread-root;reply-thread-parent-user-id=2;" +
+            "reply-thread-parent-user-login=rootuser;" +
             "tmi-sent-ts=1700000000000 " +
             ":replier!replier@replier.tmi.twitch.tv PRIVMSG #channel :@CoolUser nice"
         val message = IrcMessageParser.parsePrivMsg(raw)
@@ -112,6 +113,8 @@ class IrcMessageParserTest {
         assertEquals("CoolUser", reply.parentDisplayName)
         assertEquals("thread-root", reply.threadParentMsgId)
         assertEquals("rootuser", reply.threadParentUserLogin)
+        assertEquals("1", reply.parentUserId)
+        assertEquals("2", reply.threadParentUserId)
         assertEquals("Hello Kappa there", reply.parentBody)
         assertFalse(reply.parentIsAction)
         assertEquals("nice", message.rawText)

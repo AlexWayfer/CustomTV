@@ -31,6 +31,41 @@ class HeapSnapshotStoreTest {
     }
 
     @Test
+    fun `a wrapped OOM in the cause chain starts a capture`() {
+        val store = HeapSnapshotStore(temporary.newFolder())
+        var captures = 0
+        val wrapped = RuntimeException("JNI bridge failure", IllegalStateException(OutOfMemoryError("heap full")))
+
+        store.captureOnCrash(wrapped, 25) { file ->
+            captures++
+            file.writeText("jni-oom")
+        }
+
+        assertEquals(1, captures)
+        assertEquals(25L, store.capturedAt)
+    }
+
+    @Test
+    fun `a cyclic non-OOM cause chain returns without capturing`() {
+        class CyclicException(message: String) : RuntimeException(message) {
+            var next: Throwable? = null
+            override val cause: Throwable? get() = next
+        }
+
+        val store = HeapSnapshotStore(temporary.newFolder())
+        var captures = 0
+        val first = CyclicException("first")
+        val second = CyclicException("second")
+        first.next = second
+        second.next = first
+
+        store.captureOnCrash(first, 30) { captures++ }
+
+        assertEquals(0, captures)
+        assertNull(store.capturedAt)
+    }
+
+    @Test
     fun `another process holding the file lock prevents cleanup and sharing`() {
         val folder = temporary.newFolder()
         val store = HeapSnapshotStore(folder)

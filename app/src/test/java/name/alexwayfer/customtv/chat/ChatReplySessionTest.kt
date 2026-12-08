@@ -34,6 +34,8 @@ class ChatReplySessionTest {
                 parentBody = "start",
                 threadParentMsgId = starterId,
                 threadParentUserLogin = "host",
+                parentUserId = "42",
+                threadParentUserId = "42",
             ),
         )
         val session = replySessionFor(child, listOf(child))
@@ -41,7 +43,28 @@ class ChatReplySessionTest {
         assertEquals(childId, session?.targetId)
         assertEquals(listOf(starterId, childId), session?.entries?.map { it.id })
         assertEquals("start", session?.entries?.first()?.body)
+        assertEquals("42", session?.entries?.first()?.asChatMessage()?.userId)
         assertTrue(replySessionShowsReplyingTo(session!!))
+    }
+
+    @Test
+    fun aReplyToAChildTakesThreadStarterUserIdWhenStarterMessageIsMissing() {
+        val child = message(
+            childId,
+            "guest",
+            ChatReply(
+                parentMsgId = otherId,
+                parentUserLogin = "other",
+                parentDisplayName = "Other",
+                parentBody = "reply",
+                parentUserId = "99",
+                threadParentMsgId = starterId,
+                threadParentUserLogin = "host",
+                threadParentUserId = "42",
+            ),
+        )
+        val session = replySessionFor(child, listOf(child))
+        assertEquals("42", session?.entries?.first()?.asChatMessage()?.userId)
     }
 
     @Test

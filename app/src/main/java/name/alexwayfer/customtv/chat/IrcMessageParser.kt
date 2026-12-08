@@ -182,6 +182,8 @@ object IrcMessageParser {
             parentIsAction = action.isAction,
             threadParentMsgId = tags["reply-thread-parent-msg-id"].orEmpty(),
             threadParentUserLogin = tags["reply-thread-parent-user-login"].orEmpty(),
+            parentUserId = tags["reply-parent-user-id"]?.takeIf { it.isNotBlank() },
+            threadParentUserId = tags["reply-thread-parent-user-id"]?.takeIf { it.isNotBlank() },
         )
     }
 

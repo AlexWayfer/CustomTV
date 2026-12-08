@@ -10,8 +10,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -142,10 +144,7 @@ class ChatViewModel(
                         } else {
                             enriched
                         }
-                        var previousMessages = emptyList<ChatMessage>()
-                        var updatedMessages = emptyList<ChatMessage>()
-                        _messages.update { current ->
-                            previousMessages = current
+                        val [previousMessages, updatedMessages] = _messages.updateWithPrevious { current ->
                             val result = RewardMessageDeduper.apply(
                                 current,
                                 colors.paintReward(chatterMessage),
@@ -154,7 +153,7 @@ class ChatViewModel(
                             )
                             pendingRewardEvents = result.pending
                             result.colorSource?.let { colors.remember(it) }
-                            trim.keep(result.messages).also { updatedMessages = it }
+                            trim.keep(result.messages)
                         }
                         _chatterHistory.update { history ->
                             rememberChatterHistory(history, previousMessages, updatedMessages, mentionSelf)
@@ -164,15 +163,18 @@ class ChatViewModel(
             }
         }
         viewModelScope.launch {
-            var previous: ChatConnectionState? = null
-            client.state.collect { state ->
-                // In the background only a finished connection changes the chat; the notices wait for the screen.
-                if (inForeground || state == ChatConnectionState.Connected) notices.onState(previous, state)
-                previous = state
-                if (state == ChatConnectionState.Reconnecting && inForeground) {
-                    reconnect.schedule()
+            client.state
+                .runningFold<ChatConnectionState, Pair<ChatConnectionState?, ChatConnectionState>?>(
+                    null,
+                ) { prev, state -> prev?.second to state }
+                .filterNotNull()
+                .collect { [previous, state] ->
+                    // In the background only a finished connection changes the chat; the notices wait for the screen.
+                    if (inForeground || state == ChatConnectionState.Connected) notices.onState(previous, state)
+                    if (state == ChatConnectionState.Reconnecting && inForeground) {
+                        reconnect.schedule()
+                    }
                 }
-            }
         }
         viewModelScope.launch {
             pubSub.pins.collect { pins.onUpdate(it) }
@@ -320,6 +322,14 @@ class ChatViewModel(
         bttvEvents.close()
         pubSub.close()
         client.disconnect()
+    }
+}
+
+private inline fun <T> MutableStateFlow<T>.updateWithPrevious(transform: (T) -> T): Pair<T, T> {
+    while (true) {
+        val previous = value
+        val updated = transform(previous)
+        if (compareAndSet(previous, updated)) return previous to updated
     }
 }
 

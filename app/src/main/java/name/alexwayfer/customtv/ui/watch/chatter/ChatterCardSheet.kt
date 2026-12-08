@@ -2,6 +2,7 @@ package name.alexwayfer.customtv.ui.watch.chatter
 
 import name.alexwayfer.customtv.ui.watch.DismissWhenPlayerContentHidden
 import name.alexwayfer.customtv.ui.watch.LocalOnChatMention
+import name.alexwayfer.customtv.ui.watch.LocalOnChatPaste
 import name.alexwayfer.customtv.ui.watch.LocalSheetKeyboard
 import name.alexwayfer.customtv.ui.watch.OneShotRequest
 import name.alexwayfer.customtv.ui.watch.OpenWhenPlayerContentShown
@@ -143,37 +144,45 @@ internal fun ChatterCardHost(
     }) {
         content()
         backStack.lastOrNull()?.let { entry ->
-            ChatterCardSheet(
-                card = entry.card,
-                selfLogin = selfLogin,
-                chatterHistory = chatterHistory,
-                renderMessage = renderMessage,
-                onDismiss = {
+            val onChatMention = mention?.let { mentionChatter ->
+                { login: String, displayName: String ->
                     backStack = emptyList()
-                    sheetKeyboard.onDismiss()
-                },
-                // Not through onDismiss: the field takes the keyboard right away, so it is not hidden first.
-                onReply = onReply?.let { reply ->
-                    { message: ChatMessage ->
+                    mentionChatter(login, displayName)
+                }
+            }
+            val onChatPaste = LocalOnChatPaste.current?.let { pasteText ->
+                { text: String ->
+                    backStack = emptyList()
+                    pasteText(text)
+                }
+            }
+            CompositionLocalProvider(
+                LocalOnChatMention provides onChatMention,
+                LocalOnChatPaste provides onChatPaste,
+            ) {
+                ChatterCardSheet(
+                    card = entry.card,
+                    selfLogin = selfLogin,
+                    chatterHistory = chatterHistory,
+                    renderMessage = renderMessage,
+                    onDismiss = {
                         backStack = emptyList()
-                        reply(message)
-                    }
-                },
-                onMention = mention?.let { mentionChatter ->
-                    { login: String, displayName: String ->
-                        backStack = emptyList()
-                        mentionChatter(login, displayName)
-                    }
-                },
-                nav = entry.nav,
-                stackDepth = backStack.size,
-                onOpenCard = { nextCard -> backStack = backStack + ChatterCardStackEntry(nextCard) },
-                onPopCard = if (backStack.size > 1) {
-                    { backStack = backStack.dropLast(1) }
-                } else {
-                    null
-                },
-            )
+                        sheetKeyboard.onDismiss()
+                    },
+                    // Not through onDismiss: the field takes the keyboard right away, so it is not hidden first.
+                    onReply = onReply?.let { reply ->
+                        { message: ChatMessage ->
+                            backStack = emptyList()
+                            reply(message)
+                        }
+                    },
+                    onMention = onChatMention,
+                    nav = entry.nav,
+                    stackDepth = backStack.size,
+                    onOpenCard = { nextCard -> backStack = backStack + ChatterCardStackEntry(nextCard) },
+                    onPopCard = { backStack = backStack.dropLast(1) }.takeIf { backStack.size > 1 },
+                )
+            }
         }
     }
 }
@@ -303,7 +312,11 @@ private fun ChatterCardSheetBody(
             onDismiss = onDismiss,
             onMention = dismiss.mention,
         )
-        CompositionLocalProvider(LocalOpenChatterCard provides openChatterCard) {
+        CompositionLocalProvider(
+            LocalOpenChatterCard provides openChatterCard,
+            LocalOnChatMention provides dismiss.messageMention,
+            LocalOnChatPaste provides dismiss.paste,
+        ) {
             // The recent messages and the logs pages come in from the end and go back the way they came.
             pageTransition.AnimatedContent(
                 transitionSpec = { lateralTransform(forward = targetState != ChatterCardPage.Profile) },
@@ -328,6 +341,8 @@ private fun ChatterCardSheetBody(
 private class ChatterCardDismiss(
     val reply: ((ChatMessage) -> Unit)?,
     val mention: (() -> Unit)?,
+    val messageMention: ((String, String) -> Unit)?,
+    val paste: ((String) -> Unit)?,
 )
 
 /** Slides the sheet away, then runs the chosen exit once it is hidden. */
@@ -342,6 +357,8 @@ private fun rememberChatterCardDismiss(
     val scope = rememberCoroutineScope()
     val currentReply by rememberUpdatedState(onReply)
     val currentMention by rememberUpdatedState(onMention)
+    val currentChatMention by rememberUpdatedState(LocalOnChatMention.current)
+    val currentPaste by rememberUpdatedState(LocalOnChatPaste.current)
     val hideThen = remember(scope, sheetState) {
         var hiding = false
         { afterHidden: () -> Unit ->
@@ -366,6 +383,12 @@ private fun rememberChatterCardDismiss(
                 val name = chatter.name
                 hideThen { currentMention?.invoke(login, name) }
             }
+        },
+        messageMention = currentChatMention?.let {
+            { login, displayName -> hideThen { currentChatMention?.invoke(login, displayName) } }
+        },
+        paste = currentPaste?.let {
+            { text -> hideThen { currentPaste?.invoke(text) } }
         },
     )
 }

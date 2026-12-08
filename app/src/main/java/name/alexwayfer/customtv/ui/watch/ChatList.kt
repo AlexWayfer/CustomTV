@@ -4,7 +4,6 @@ import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardHost
 import name.alexwayfer.customtv.ui.watch.player.OverlayChatRowMorph
 import name.alexwayfer.customtv.ui.watch.player.overlayChatRowMorph
 
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +15,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -30,15 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import name.alexwayfer.customtv.chat.ChatMessage
-import name.alexwayfer.customtv.chat.copyableTextWithAuthor
-import name.alexwayfer.customtv.chat.formatChatTimestamp
 import name.alexwayfer.customtv.chat.messageMatchesKeyword
 import name.alexwayfer.customtv.chat.messageMentionsUser
 import name.alexwayfer.customtv.data.KeywordPhrase
@@ -108,7 +104,7 @@ internal fun ColumnScope.ChatChatterCardHost(
 ) {
     val rowLook = ChatListRowLook(
         settings = settings,
-        place = ChatRowPlace(remember { LazyListState() }, bottomOverlayPx = 0),
+        place = null,
         overlayRowMorph = null,
         onReplySwipingChange = {},
         onReplySwipeEnd = {},
@@ -138,7 +134,7 @@ internal data class ChatListLayout(
 /** How the list draws each row, the same for every row of the list. */
 internal data class ChatListRowLook(
     val settings: ChatListSettings,
-    val place: ChatRowPlace,
+    val place: ChatRowPlace?,
     val overlayRowMorph: OverlayChatRowMorph?,
     val onReplySwipingChange: (Boolean) -> Unit,
     val onReplySwipeEnd: (ChatSwipeRelease) -> Unit,
@@ -178,7 +174,7 @@ private fun ChatListMessages(
     onReply: ((ChatMessage) -> Unit)?,
     contentPadding: PaddingValues,
 ) {
-    val listState = rowLook.place.listState
+    val listState = rowLook.place?.listState ?: return
     val nestedScrollConnection = remember(listState) { scroll.nestedScrollConnection(listState) }
     LazyColumn(
         modifier = Modifier
@@ -237,25 +233,20 @@ private fun BoxScope.MoreMessagesBelow(
 }
 
 /**
- * A message in the chatter card. A long press copies it at once, and it does not swipe to copy: a page of the card
- * can take a sideways swipe.
+ * A message in the chatter card. A long press opens its context menu, and it does not swipe to copy: a page of
+ * the card can take a sideways swipe.
  */
 @Composable
 private fun ChatterCardMessage(rowLook: ChatListRowLook, message: ChatMessage, onReply: ((ChatMessage) -> Unit)?) {
-    val context = LocalContext.current
+    var selected by remember(message.id) { mutableStateOf(false) }
     rowLook.Message(
         message,
-        selected = false,
-        onSelect = { copyChatMessage(context, message) },
-        onDismissSelection = {},
+        selected = selected,
+        onSelect = { selected = true },
+        onDismissSelection = { selected = false },
         onReply = onReply,
         copySwipe = false,
     )
-}
-
-private fun copyChatMessage(context: Context, message: ChatMessage) {
-    val text = message.copyableTextWithAuthor(formatChatTimestamp(context, message.timestampMillis))
-    if (text != null) context.copyChatText(text)
 }
 
 /** Whether a row shows as a mention: it names the signed-in user, or matches one of their keywords. */

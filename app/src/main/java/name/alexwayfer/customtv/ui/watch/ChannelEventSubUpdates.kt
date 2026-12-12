@@ -16,6 +16,7 @@ import name.alexwayfer.customtv.data.ChannelEventSubClient
 @Composable
 internal fun ChannelEventSubUpdates(
     broadcasterId: String?,
+    broadcasterLogin: String,
     signedIn: Boolean,
     signedInUserId: String?,
     accessToken: suspend () -> String?,
@@ -51,6 +52,7 @@ internal fun ChannelEventSubUpdates(
     ChannelModerationUpdates(
         client = client,
         broadcasterId = broadcasterId,
+        broadcasterLogin = broadcasterLogin,
         moderatorId = signedInUserId,
         accessToken = accessToken,
         chatViewModel = chatViewModel,

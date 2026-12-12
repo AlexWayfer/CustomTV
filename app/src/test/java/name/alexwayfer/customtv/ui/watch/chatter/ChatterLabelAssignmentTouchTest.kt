@@ -3,6 +3,7 @@ package name.alexwayfer.customtv.ui.watch.chatter
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -20,6 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.data.ChatterAssignmentChannel
 import name.alexwayfer.customtv.data.ChatterCheckChannel
 import name.alexwayfer.customtv.data.ChatterCheckMessage
 import name.alexwayfer.customtv.data.ChatterCheckProgress
@@ -254,7 +256,7 @@ class ChatterLabelAssignmentTouchTest {
                 labels = listOf(ChatterLabelIcon("a", "Friend", byteArrayOf())),
                 assigned = emptyList(),
                 onBack = null,
-                saver = { _, _, _, _ -> finish.await() },
+                saver = { _, _, _, _, _ -> finish.await() },
             )
         }
         val saveSpinner = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate) and hasParent(hasText("Save"))
@@ -278,6 +280,94 @@ class ChatterLabelAssignmentTouchTest {
         compose.onNodeWithText("Offline").assertExists()
         compose.onNodeWithText("Save").assertIsEnabled()
         compose.onNodeWithText("Friend").assertIsEnabled()
+    }
+
+    @Test
+    fun `saving success shows Saved! for 1500 ms and returns to disabled Save`() {
+        val finish = CompletableDeferred<UiText?>()
+        val label = ChatterLabelIcon("a", "Friend", byteArrayOf())
+        compose.setContent {
+            var assigned by remember { mutableStateOf(emptyList<ChatterLabelIcon>()) }
+            ChatterCardLabelsContent(
+                chatter = LabeledChatter("123", "chatter", "Chatter"),
+                labels = listOf(label),
+                assigned = assigned,
+                onBack = null,
+                saver = { _, _, toSave, _, _ ->
+                    val failure = finish.await()
+                    if (failure == null) {
+                        assigned = if (label.id in toSave) listOf(label) else emptyList()
+                    }
+                    failure
+                },
+            )
+        }
+
+        compose.onNodeWithText("Friend").performClick()
+        compose.onNodeWithText("Save").performClick()
+        finish.complete(null)
+        compose.mainClock.advanceTimeBy(600)
+
+        compose.onNodeWithText("Saved!").assertIsNotEnabled()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(1500)
+
+        compose.onNodeWithText("Saved!").assertDoesNotExist()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `editing a label while Saved! is shown clears Saved! immediately`() {
+        val label = ChatterLabelIcon("a", "Friend", byteArrayOf())
+        compose.setContent {
+            var assigned by remember { mutableStateOf(emptyList<ChatterLabelIcon>()) }
+            ChatterCardLabelsContent(
+                chatter = LabeledChatter("123", "chatter", "Chatter"),
+                labels = listOf(label),
+                assigned = assigned,
+                onBack = null,
+                saver = { _, _, toSave, _, _ ->
+                    assigned = if (label.id in toSave) listOf(label) else emptyList()
+                    null
+                },
+            )
+        }
+
+        compose.onNodeWithText("Friend").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.mainClock.advanceTimeBy(600)
+
+        compose.onNodeWithText("Saved!").assertIsNotEnabled()
+
+        compose.onNodeWithText("Friend").performClick()
+
+        compose.onNodeWithText("Saved!").assertDoesNotExist()
+        compose.onNodeWithText("Save").assertIsEnabled()
+    }
+
+    @Test
+    fun `saving passes the current channel to the saver`() {
+        var savedChannel: ChatterAssignmentChannel? = null
+        compose.setContent {
+            ChatterCardLabelsContent(
+                chatter = LabeledChatter("123", "chatter", "Chatter"),
+                labels = listOf(ChatterLabelIcon("a", "Friend", byteArrayOf())),
+                assigned = emptyList(),
+                onBack = null,
+                channel = ChatterCheckChannel(login = "Forsen", id = "42"),
+                saver = { _, _, _, _, channel ->
+                    savedChannel = channel
+                    null
+                },
+            )
+        }
+
+        compose.onNodeWithText("Friend").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.mainClock.advanceTimeBy(600)
+
+        assertEquals(ChatterAssignmentChannel(id = "42", login = "forsen"), savedChannel)
     }
 
     private companion object {

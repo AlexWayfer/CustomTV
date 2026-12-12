@@ -13,6 +13,7 @@ import name.alexwayfer.customtv.data.ChatBadgeSettingsStore
 import name.alexwayfer.customtv.data.ChatPageSettingsStore
 import name.alexwayfer.customtv.data.HiddenMessageSettingsStore
 import name.alexwayfer.customtv.data.MentionPageSettingsStore
+import name.alexwayfer.customtv.data.PlaybackSettingsStore
 import name.alexwayfer.customtv.data.PortraitLanguage
 import name.alexwayfer.customtv.data.PortraitModelKind
 import name.alexwayfer.customtv.data.RepeatedMessageSettingsStore
@@ -20,6 +21,7 @@ import name.alexwayfer.customtv.data.RepeatedMessageSettingsStore
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val store = AppSettingsStore(application)
     internal val appearance = AppearanceSettingsActions(viewModelScope, AppearanceSettingsStore(application))
+    internal val playback = PlaybackSettingsActions(viewModelScope, PlaybackSettingsStore(application))
     internal val activityStatistics = ActivityStatisticsSettingsActions(
         viewModelScope, ActivityStatisticsPreferences(application),
     )
@@ -41,14 +43,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     internal fun chatterLabelsEditor(opening: String): ChatterLabelsEditorState {
         labelsEditor?.let { [key, editor] -> if (key == opening) return editor }
         return ChatterLabelsEditorState().also { labelsEditor = opening to it }
-    }
-
-    fun setSmoothSound(enabled: Boolean) {
-        viewModelScope.launch { store.setSmoothSound(enabled) }
-    }
-
-    fun setBlankScreenOnProximity(enabled: Boolean) {
-        viewModelScope.launch { store.setBlankScreenOnProximity(enabled) }
     }
 
     fun setAutoClaimBonus(enabled: Boolean) {

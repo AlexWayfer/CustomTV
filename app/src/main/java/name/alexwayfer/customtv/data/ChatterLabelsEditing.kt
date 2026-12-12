@@ -54,6 +54,7 @@ internal data class ChatterLabelAssignee(
     val displayName: String,
     val assignedAtMillis: Long?,
     val comment: String = "",
+    val channel: ChatterAssignmentChannel? = null,
 ) {
     /** The name with the login after it when the two differ, as the extension lists its assignments. */
     val shownName: String
@@ -83,6 +84,7 @@ internal fun chatterLabelAssignees(assignments: JSONArray): Map<String, List<Cha
                 displayName = assignment.text("username").orEmpty(),
                 assignedAtMillis = parseAssignedAt(assignment.optString("assignedAt")),
                 comment = chatterAssignmentComment(assignment),
+                channel = parseChatterAssignmentChannel(assignment.optJSONObject("channel")),
             )
         }
     }

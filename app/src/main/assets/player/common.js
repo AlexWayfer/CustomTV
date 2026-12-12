@@ -19,10 +19,19 @@ var customTvDisclosureSelector = '.disclosure-tool, [class*="disclosure-tool"], 
 var customTvApplyDisclosureRoom = function(doc) {
   if (!doc || !doc.documentElement || !doc.documentElement.style) return;
   var room = window.__customTvDisclosureRoom;
-  var right = room ? room.right : 52;
-  var span = room ? room.span : 104;
-  doc.documentElement.style.setProperty('--customtv-disclosure-right', right + 'px');
-  doc.documentElement.style.setProperty('--customtv-disclosure-span', span + 'px');
+  var top = room ? room.top : 8;
+  var alignStart = !!(room && room.alignStart);
+  var start = room ? room.start : 52;
+  var end = room ? room.end : 52;
+  var span = start + end;
+  var style = doc.documentElement.style;
+  style.setProperty('--customtv-disclosure-top', top + 'px');
+  style.setProperty('--customtv-disclosure-left', alignStart ? (start + 'px') : 'auto');
+  style.setProperty('--customtv-disclosure-right', alignStart ? 'auto' : (end + 'px'));
+  style.setProperty('--customtv-disclosure-justify', alignStart ? 'start' : 'end');
+  style.setProperty('--customtv-disclosure-card-left', alignStart ? '0px' : 'auto');
+  style.setProperty('--customtv-disclosure-card-right', alignStart ? 'auto' : '0px');
+  style.setProperty('--customtv-disclosure-span', span + 'px');
 };
 
 // A failed main stylesheet can leave a non-null but empty link.sheet. Check the actual layout, then let the

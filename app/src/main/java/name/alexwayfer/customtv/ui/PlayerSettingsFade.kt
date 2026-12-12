@@ -38,7 +38,11 @@ internal fun rememberPlayerSettingsFadeAlpha(scene: AppScene): Float {
         if (!watching || inPip) {
             shell.settingsOverPlayer = PlayerSettingsFade.None
             fade.snapTo(1f)
-        } else if (step == PlayerSettingsFade.Opening && section != AppSection.Settings) {
+        } else if (
+            step == PlayerSettingsFade.Opening &&
+            section != AppSection.Settings &&
+            section != AppSection.Whispers
+        ) {
             shell.player = shell.player.coveringPlayerMinimized(watching = true)
             shell.settingsOverPlayer = PlayerSettingsFade.None
             fade.snapTo(1f)
@@ -53,7 +57,11 @@ internal fun rememberPlayerSettingsFadeAlpha(scene: AppScene): Float {
                 PlayerSettingsFade.Closing -> {
                     fade.animateTo(1f, tween(SECTION_FADE_MS))
                     shell.settingsOverPlayer = PlayerSettingsFade.None
-                    shell.section = sectionBehindOpenPlayer(shell.section, playerCovering = true)
+                    shell.section = if (shell.section == AppSection.Whispers) {
+                        shell.sectionBeforeWhispers
+                    } else {
+                        sectionBehindOpenPlayer(shell.section, playerCovering = true)
+                    }
                 }
             }
         }

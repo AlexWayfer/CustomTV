@@ -45,6 +45,7 @@ import name.alexwayfer.customtv.ui.watch.notices.ChatNotices
 import name.alexwayfer.customtv.ui.watch.notices.rememberShoutoutFollow
 import name.alexwayfer.customtv.ui.watch.player.MinimizablePlayerLayout
 import name.alexwayfer.customtv.ui.watch.player.chatInputBarFolded
+import name.alexwayfer.customtv.ui.watch.player.streamHideToggleCountsForHint
 import name.alexwayfer.customtv.ui.watch.polls.PollCreateSheetHost
 import name.alexwayfer.customtv.ui.watch.polls.rememberPollCommand
 import name.alexwayfer.customtv.ui.watch.predictions.rememberPredictionCommand
@@ -58,6 +59,7 @@ internal fun ColumnScope.WatchChatPane(scene: WatchScene, layout: MinimizablePla
         shown = !scene.placement.minimized && !scene.placement.inPictureInPicture,
     )
     ChannelPanelsPreloadEffect(channelId = scene.profile.id)
+    ChatModeratorsPreloadEffect(channelId = scene.profile.id, channelLogin = scene.channel)
     PollCreateSheetHost(scene.profile.id, scene.profile.channelPointsIconUrl)
     ProvideSharedChatSources(
         channelId = scene.profile.id,
@@ -315,7 +317,9 @@ private fun WatchScene.chatMenu(
         )
     },
     streamHide = StreamHideToggle(streamHiding.hidden) { hide ->
-        gestureHints?.slowPathUsed(GestureHint.HideStream)
+        if (streamHideToggleCountsForHint(streamHiding.overScreen)) {
+            gestureHints?.slowPathUsed(GestureHint.HideStream)
+        }
         streamHiding.set(hide)
     },
     onGiftSubscribe = if (profile.canSubscribe == true) {

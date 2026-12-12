@@ -18,7 +18,6 @@ import name.alexwayfer.customtv.diagnostics.AppLog
 import name.alexwayfer.customtv.diagnostics.Diagnostics
 import name.alexwayfer.customtv.diagnostics.HELIX_EXPECTED_CODES
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.OkHttpClient
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -272,7 +271,7 @@ internal object TwitchEmoteCatalogRepository {
                     .apply { if (!cursor.isNullOrBlank()) addQueryParameter("after", cursor) }
                     .build()
                     .toString()
-                fetchUserEmotePage(http, clientId, accessToken, url)
+                fetchUserEmotePage(clientId, accessToken, url)
             }
             when (result) {
                 is UserEmotePages.Unavailable -> result.partial
@@ -297,6 +296,54 @@ internal object TwitchEmoteCatalogRepository {
         AppLog.i(TAG, "user emotes pages=$pages smilies=${emotes.smilies.size} turbo=${emotes.turbo.size} $kinds")
         val previous = users.put(userId, emotes)
         if (previous != emotes) _userGeneration.update { it + 1 }
+    }
+
+    private fun fetchUserEmotePage(
+        clientId: String,
+        accessToken: String,
+        url: String,
+    ): UserEmotePageAnswer {
+        return try {
+            val request = helixRequest(url, accessToken, clientId).build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body.string()
+                when (response.code) {
+                    in HTTP_SUCCESS -> {
+                        val parsed = parseUserEmotePage(body)
+                        if (parsed == null) UserEmotePageAnswer.Unavailable else UserEmotePageAnswer.Ready(parsed, body)
+                    }
+                    HTTP_UNAUTHORIZED, HTTP_FORBIDDEN -> {
+                        AppLog.w(TAG, "user emotes rejected HTTP ${response.code}")
+                        Diagnostics.reportHttp(
+                            TAG,
+                            "helix/chat/emotes/user",
+                            response.code,
+                            twitchAuthMessage(body),
+                            HELIX_EXPECTED_CODES,
+                        )
+                        UserEmotePageAnswer.Unavailable
+                    }
+                    in HTTP_CLIENT_ERROR -> {
+                        AppLog.w(TAG, "user emotes rejected HTTP ${response.code}")
+                        Diagnostics.reportHttp(
+                            TAG,
+                            "helix/chat/emotes/user",
+                            response.code,
+                            twitchAuthMessage(body),
+                            HELIX_EXPECTED_CODES,
+                        )
+                        UserEmotePageAnswer.Rejected
+                    }
+                    else -> {
+                        AppLog.w(TAG, "user emotes failed HTTP ${response.code}")
+                        UserEmotePageAnswer.Unavailable
+                    }
+                }
+            }
+        } catch (error: IOException) {
+            AppLog.w(TAG, "user emotes failed ${error.javaClass.simpleName}")
+            UserEmotePageAnswer.Unavailable
+        }
     }
 
     suspend fun globalEmotes(clientId: String, accessToken: String): List<TwitchCatalogEmote> =
@@ -367,52 +414,3 @@ internal object TwitchEmoteCatalogRepository {
 }
 
 private const val TAG = "TwitchEmotes"
-
-private fun fetchUserEmotePage(
-    http: OkHttpClient,
-    clientId: String,
-    accessToken: String,
-    url: String,
-): UserEmotePageAnswer {
-    return try {
-        val request = helixRequest(url, accessToken, clientId).build()
-        http.newCall(request).execute().use { response ->
-            val body = response.body.string()
-            when (response.code) {
-                in HTTP_SUCCESS -> {
-                    val parsed = parseUserEmotePage(body)
-                    if (parsed == null) UserEmotePageAnswer.Unavailable else UserEmotePageAnswer.Ready(parsed, body)
-                }
-                HTTP_UNAUTHORIZED, HTTP_FORBIDDEN -> {
-                    AppLog.w(TAG, "user emotes rejected HTTP ${response.code}")
-                    Diagnostics.reportHttp(
-                        TAG,
-                        "helix/chat/emotes/user",
-                        response.code,
-                        twitchAuthMessage(body),
-                        HELIX_EXPECTED_CODES,
-                    )
-                    UserEmotePageAnswer.Unavailable
-                }
-                in HTTP_CLIENT_ERROR -> {
-                    AppLog.w(TAG, "user emotes rejected HTTP ${response.code}")
-                    Diagnostics.reportHttp(
-                        TAG,
-                        "helix/chat/emotes/user",
-                        response.code,
-                        twitchAuthMessage(body),
-                        HELIX_EXPECTED_CODES,
-                    )
-                    UserEmotePageAnswer.Rejected
-                }
-                else -> {
-                    AppLog.w(TAG, "user emotes failed HTTP ${response.code}")
-                    UserEmotePageAnswer.Unavailable
-                }
-            }
-        }
-    } catch (error: IOException) {
-        AppLog.w(TAG, "user emotes failed ${error.javaClass.simpleName}")
-        UserEmotePageAnswer.Unavailable
-    }
-}

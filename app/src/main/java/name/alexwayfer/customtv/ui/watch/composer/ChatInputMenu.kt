@@ -2,12 +2,13 @@ package name.alexwayfer.customtv.ui.watch.composer
 
 import name.alexwayfer.customtv.ui.watch.ChannelPanelRows
 import name.alexwayfer.customtv.ui.watch.ChatModesRow
+import name.alexwayfer.customtv.ui.watch.ChatModeratorsSheet
 import name.alexwayfer.customtv.ui.watch.ChatRecapRow
 import name.alexwayfer.customtv.ui.watch.ChatSettingsSheet
-import name.alexwayfer.customtv.ui.watch.rememberChatModesSubpage
 
 import androidx.compose.runtime.Composable
 import name.alexwayfer.customtv.chat.chatMentionName
+import name.alexwayfer.customtv.data.ChatSettings
 import name.alexwayfer.customtv.ui.settings.animatedControlValue
 import name.alexwayfer.customtv.ui.watch.drops.WatchDropsMenuRow
 
@@ -17,7 +18,6 @@ internal fun ChatInputMenuSheet(input: ChatInput, composer: ChatComposerState, f
     val menu = input.menu
     val sheetSettings = animatedControlValue(menu.settings)
     val channel = input.channel
-    val modesPage = rememberChatModesSubpage(channel.roomModes, channel.modeControl)
     if (!field.menuOpen || sheetSettings == null) return
     ChatSettingsSheet(
         channelLogin = input.channel.login,
@@ -40,24 +40,24 @@ internal fun ChatInputMenuSheet(input: ChatInput, composer: ChatComposerState, f
             }
         },
         onViewChatRules = menuRulesOpener(input, composer, field),
-        onMentionModerator = {
+        onOpenModerators = {
             field.menuOpen = false
-            composer.mentionAfterMenu = chatMentionName(it.login, it.displayName)
+            composer.moderatorsOpen = true
         },
         onDismiss = {
             field.menuOpen = false
             input.sheetKeyboard.onDismiss()
         },
-        atModerators = field.menuStart == ChatMenuStart.Moderators,
         streamHide = menu.streamHide,
         identityUserId = input.user.userId,
-        initialSubpage = modesPage?.takeIf { field.menuStart == ChatMenuStart.Modes },
         firstRow = { openSubpage ->
             ChannelPanelRows(channel.broadcasterId, channel.browserSheetHeightPx, openSubpage)
         },
         onGiftSubscribe = menu.onGiftSubscribe,
-        modesRow = { openSubpage ->
-            ChatModesRow(channel.roomModes, channel.modeControl, modesPage, openSubpage)
+        modesRow = { hideThen ->
+            ChatModesRow(channel.roomModes, channel.modeControl) {
+                openAfterChatMenuCloses(field, hideThen) { composer.modesOpen = true }
+            }
         },
         dropsRow = { hideThen ->
             WatchDropsMenuRow { open -> openAfterChatMenuCloses(field, hideThen, open) }
@@ -89,4 +89,22 @@ private fun openAfterChatMenuCloses(
         field.menuOpen = false
         open()
     }
+}
+
+@Composable
+internal fun ChatInputModeratorsSheet(input: ChatInput, composer: ChatComposerState) {
+    ChatModeratorsSheet(
+        channelLogin = input.channel.login,
+        channelId = input.channel.broadcasterId,
+        // The stored default until the settings are read.
+        readableColors = input.menu.settings?.readableColors ?: ChatSettings().readableColors,
+        onMention = { moderator ->
+            composer.moderatorsOpen = false
+            composer.mentionAfterMenu = chatMentionName(moderator.login, moderator.displayName)
+        },
+        onDismiss = {
+            composer.moderatorsOpen = false
+            input.sheetKeyboard.onDismiss()
+        },
+    )
 }

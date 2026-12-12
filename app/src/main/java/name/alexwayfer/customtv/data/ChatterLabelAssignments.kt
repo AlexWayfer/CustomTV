@@ -2,44 +2,55 @@ package name.alexwayfer.customtv.data
 
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * The extension's `assignments.json` after the [chatter]'s labels were set to [checkedLabelIds] on the card.
  * Only the chatter's assignments of [shownLabelIds] change: an unchecked one is removed, a newly checked one is
- * appended with [now] as its time, and one that stays checked keeps its time. Every other entry stays as it was.
+ * appended with `now` as its time and `channel` when known, and one that stays checked keeps its time and original
+ * channel (while updating its login or filling in its ID on that same channel). Every other entry stays as it was.
  */
 internal fun updateChatterAssignments(
     assignments: JSONArray,
     chatter: LabeledChatter,
     shownLabelIds: Set<String>,
     checkedLabelIds: Set<String>,
-    now: Instant,
+    context: ChatterAssignmentContext,
 ): JSONArray {
+    val (now, channel) = context
     val result = JSONArray()
     val kept = mutableSetOf<String>()
     for (index in 0 until assignments.length()) {
         val entry = assignments.opt(index)
         val assignment = entry as? JSONObject
+        var updatedEntry: Any? = entry
         if (assignment != null && assignment.optString("userId") == chatter.userId) {
             val labelId = assignment.optString("labelId")
             // A duplicate of a kept assignment goes too.
             if (labelId in shownLabelIds && (labelId !in checkedLabelIds || !kept.add(labelId))) continue
+            if (labelId in shownLabelIds && channel != null) {
+                val existingChannel = parseChatterAssignmentChannel(assignment.optJSONObject("channel"))
+                val mergedChannel = mergeAssignmentChannel(existingChannel, channel)
+                if (mergedChannel != null && mergedChannel != existingChannel) {
+                    updatedEntry = JSONObject(assignment.toString()).put("channel", mergedChannel.toJson())
+                }
+            }
         }
-        result.put(entry)
+        result.put(updatedEntry)
     }
     val assignedAt = now.truncatedTo(ChronoUnit.MILLIS).toString()
     for (labelId in checkedLabelIds.intersect(shownLabelIds) - kept) {
-        result.put(
-            JSONObject()
-                .put("userId", chatter.userId)
-                .put("username", chatter.displayName)
-                .put("login", chatter.login)
-                .put("labelId", labelId)
-                .put("assignedAt", assignedAt)
-                .put("comment", ""),
-        )
+        val added = JSONObject()
+            .put("userId", chatter.userId)
+            .put("username", chatter.displayName)
+            .put("login", chatter.login)
+            .put("labelId", labelId)
+            .put("assignedAt", assignedAt)
+            .put("comment", "")
+        channel?.let { added.put("channel", it.toJson()) }
+        result.put(added)
     }
     return result
 }
@@ -82,3 +93,54 @@ private val LEADING_SPACES = Regex("(?m)^ +")
 
 /** The chatter an assignment names: by ID, with the login and the name the extension shows. */
 internal data class LabeledChatter(val userId: String, val login: String, val displayName: String)
+
+/** Time and channel recorded when an assignment is created or updated. */
+internal data class ChatterAssignmentContext(
+    val now: Instant,
+    val channel: ChatterAssignmentChannel? = null,
+)
+
+/** The Twitch channel where a label was assigned, matching the extension's optional `channel` object. */
+data class ChatterAssignmentChannel(val id: String? = null, val login: String? = null) {
+    val shownName: String?
+        get() = login?.takeIf { it.isNotBlank() } ?: id?.takeIf { it.isNotBlank() }
+}
+
+internal fun parseChatterAssignmentChannel(json: JSONObject?): ChatterAssignmentChannel? {
+    if (json == null) return null
+    val id = json.text("id")?.trim()?.takeIf { it.isNotEmpty() }
+    val login = json.text("login")?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+    return if (id != null || login != null) ChatterAssignmentChannel(id, login) else null
+}
+
+internal fun ChatterCheckChannel.toAssignmentChannel(): ChatterAssignmentChannel? {
+    val normalizedId = id?.trim()?.takeIf { it.isNotEmpty() }
+    val normalizedLogin = login.trim().lowercase(Locale.ROOT).takeIf { it.isNotEmpty() }
+    return if (normalizedId != null || normalizedLogin != null) {
+        ChatterAssignmentChannel(normalizedId, normalizedLogin)
+    } else {
+        null
+    }
+}
+
+private fun mergeAssignmentChannel(
+    existing: ChatterAssignmentChannel?,
+    current: ChatterAssignmentChannel,
+): ChatterAssignmentChannel? {
+    if (existing == null) return null
+    val sameChannel = when {
+        existing.id != null && current.id != null -> existing.id == current.id
+        existing.login != null && current.login != null -> existing.login == current.login
+        else -> false
+    }
+    return if (sameChannel) {
+        ChatterAssignmentChannel(existing.id ?: current.id, current.login ?: existing.login)
+    } else {
+        existing
+    }
+}
+
+private fun ChatterAssignmentChannel.toJson(): JSONObject = JSONObject().apply {
+    id?.let { put("id", it) }
+    login?.let { put("login", it) }
+}

@@ -55,10 +55,15 @@ internal fun playerTapAction(
 }
 
 /**
- * A tap on a recording's bare video only shows or hides the controls: the page, which would also play or pause it,
- * does not get it. A tap on a button or a note still reaches the page, and a stream's tap always does.
+ * A tap on a recording's bare video, or on a full screen stream's bare video while [fullscreenChatDoubleTap] watches
+ * for a double tap, stays with the app: a recording's page would play or pause on it, and full screen switches the chat
+ * mode on a quick second tap. A tap on a button, a note, or an open menu still reaches the page.
  */
-internal fun playerTapStaysOffPage(recording: Boolean, touchOnVideo: Boolean): Boolean = recording && touchOnVideo
+internal fun playerTapStaysOffPage(
+    recording: Boolean,
+    touchOnVideo: Boolean,
+    fullscreenChatDoubleTap: Boolean = false,
+): Boolean = touchOnVideo && (recording || fullscreenChatDoubleTap)
 
 internal enum class PlayerTouchEnd {
     /** A tap the page gets too, such as on a button; the chrome follows the controls the page toggles with it. */

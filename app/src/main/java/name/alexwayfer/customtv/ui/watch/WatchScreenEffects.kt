@@ -1,6 +1,7 @@
 package name.alexwayfer.customtv.ui.watch
 
 import name.alexwayfer.customtv.ui.watch.chatter.OwnChannelFollow
+import name.alexwayfer.customtv.ui.watch.highlights.TrackHiddenHighlightPins
 import name.alexwayfer.customtv.ui.watch.notices.OutgoingRaidCountdown
 import name.alexwayfer.customtv.ui.watch.player.RevealHeaderOnStreamInfoChange
 import name.alexwayfer.customtv.ui.watch.player.StreamInfoSnapshot
@@ -42,6 +43,7 @@ internal fun LiveMentionFeedback(scene: WatchScene, moderates: Boolean) {
         moderates = moderates,
         highlightPins = scene.highlightPins,
     )
+    TrackHiddenHighlightPins(scene, moderates)
 }
 
 /** The live chat keeps the messages the hidden phrases leave out beside the shown ones, by the phrases in force now. */
@@ -101,6 +103,7 @@ internal fun WatchChannelEffects(scene: WatchScene) {
     val chatViewModel = scene.chatViewModel
     ChannelEventSubUpdates(
         broadcasterId = profile.id,
+        broadcasterLogin = scene.channel,
         signedIn = account.signedIn,
         signedInUserId = account.userId,
         accessToken = account.raidToken,

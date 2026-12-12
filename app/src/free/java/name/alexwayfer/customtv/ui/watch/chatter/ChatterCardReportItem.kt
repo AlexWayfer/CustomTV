@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.chat.ChatMessage
 
 /**
  * Reports this chatter on twitch.tv. The free build has no report sheet of its own, so Report opens Twitch's report
@@ -28,6 +29,7 @@ internal fun ChatterCardReportItem(
     displayName: String,
     userId: String,
     modifier: Modifier = Modifier,
+    message: ChatMessage? = null,
 ) {
     val context = LocalContext.current
     ListItem(

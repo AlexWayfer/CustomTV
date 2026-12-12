@@ -74,6 +74,12 @@ internal class PipLifecycle {
         return resumedAfterClose
     }
 
+    /** Leaves picture-in-picture for background audio without treating the subsequent stop as a user dismissal. */
+    fun onBackgroundAudio() {
+        session = false
+        closed = false
+    }
+
     fun onLeavingForExternalLink() {
         leavingForExternalLink = true
     }

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.data.ChatterCheckChannel
 import name.alexwayfer.customtv.data.ChatterLabelIcon
 import name.alexwayfer.customtv.data.ChatterLabelsRepository
 import name.alexwayfer.customtv.ui.watch.chatter.ChatterLabelsSheet
@@ -86,6 +87,7 @@ internal fun ProfileChatterLabels(userId: String?, login: String, displayName: S
             login = login,
             displayName = displayName,
             onDismiss = { editing = false },
+            channel = ChatterCheckChannel(login = login, id = userId),
         )
     }
 }

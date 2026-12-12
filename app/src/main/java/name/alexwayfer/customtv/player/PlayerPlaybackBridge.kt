@@ -17,6 +17,7 @@ private const val MAX_MEDIA_REQUEST_ID_LENGTH = 32
  */
 internal data class PlayerPlaybackEvents(
     val onPlaybackState: (Boolean) -> Unit,
+    val onBuffering: (Boolean) -> Unit = {},
     val onInterrupted: () -> Unit,
     val onPositionSeconds: (Double) -> Unit,
     val onSeekSeconds: (Double) -> Unit,
@@ -34,19 +35,24 @@ internal data class PlayerPlaybackEvents(
  * the reports of a page that a new load replaces, until the new page starts.
  */
 internal class PlayerPlaybackBridge(
-    private val handler: Handler,
+    handler: Handler,
     private val events: PlayerPlaybackEvents,
-    private val isReleased: () -> Boolean,
-    private val isCurrentPage: () -> Boolean,
+    isReleased: () -> Boolean,
+    isCurrentPage: () -> Boolean,
     private val playlistRetryAllowed: () -> Boolean,
 ) {
-    private fun post(event: () -> Unit) {
+    private val post: (() -> Unit) -> Unit = { event ->
         handler.post { if (!isReleased() && isCurrentPage()) event() }
     }
 
     @JavascriptInterface
     fun onState(playing: Boolean) {
         post { events.onPlaybackState(playing) }
+    }
+
+    @JavascriptInterface
+    fun onBuffering(buffering: Boolean) {
+        post { events.onBuffering(buffering) }
     }
 
     /** The video stopped while Twitch's player still means to play it. */

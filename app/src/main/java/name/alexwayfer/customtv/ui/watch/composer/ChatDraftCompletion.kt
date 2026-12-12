@@ -98,11 +98,16 @@ internal fun rememberDraftEmotes(input: ChatInput, sections: List<EmotePickerSec
     return ChatDraftEmotes(completable, usage, output)
 }
 
-/** The commands, nicks, or emotes that complete the word at the cursor while the field is available. */
+/** The commands, nicks, or emotes that complete the word at the cursor while the field is focused. */
 @Composable
-internal fun rememberChatCompletion(input: ChatInput, pickerOpen: Boolean, emotes: ChatDraftEmotes): ChatCompletion? {
+internal fun rememberChatCompletion(
+    input: ChatInput,
+    pickerOpen: Boolean,
+    focused: Boolean,
+    emotes: ChatDraftEmotes,
+): ChatCompletion? {
     val draft = input.compose.draft
-    val canSend = input.canEdit
+    val canSend = input.canEdit && focused
     val draftText = draft.text.toString()
     val commandMatches = chatCommandQueryAtCursor(draftText, draft.selection.end)
         ?.takeIf { canSend }

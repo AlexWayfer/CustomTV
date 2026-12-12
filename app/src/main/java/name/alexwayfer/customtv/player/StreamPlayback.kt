@@ -20,6 +20,8 @@ object StreamPlayback {
     @Volatile
     private var awaitingPlayback: Boolean = false
     @Volatile
+    private var buffering: Boolean = false
+    @Volatile
     var isPlaybackConfirmed: Boolean = false
         private set
     @Volatile
@@ -66,14 +68,14 @@ object StreamPlayback {
         get() = StreamInterruption.interrupted.value && audioManager?.activePlaybackConfigurations?.isNotEmpty() == true
 
     val isBuffering: Boolean
-        get() = isBound && !userPaused && awaitingPlayback
+        get() = isBound && !userPaused && (awaitingPlayback || buffering)
 
     val positionMs: Long
-        get() = position.currentMs(advancing = isPlaybackConfirmed && !userPaused && !awaitingPlayback)
+        get() = position.currentMs(advancing = isPlaybackConfirmed && !userPaused && !awaitingPlayback && !buffering)
 
-    /** A playing report changes what the app shows: it was paused, waiting, or not confirmed yet. */
+    /** A playing report changes what the app shows: it was paused, waiting, buffering, or not confirmed yet. */
     private val playingChangesState: Boolean
-        get() = userPaused || awaitingPlayback || !isPlaybackConfirmed || offline
+        get() = userPaused || awaitingPlayback || buffering || !isPlaybackConfirmed || offline
 
     /** Playback started, and neither the viewer nor the offline channel asked it to stop. */
     private val expectsPlayback: Boolean
@@ -95,6 +97,7 @@ object StreamPlayback {
         userPaused = false
         isExplicitlyPaused = false
         awaitingPlayback = false
+        buffering = false
         isPlaybackConfirmed = false
         playbackDisabled = false
         offline = false
@@ -110,6 +113,7 @@ object StreamPlayback {
         userPaused = false
         isExplicitlyPaused = false
         awaitingPlayback = true
+        buffering = false
         isPlaybackConfirmed = false
         playbackDisabled = false
         offline = false
@@ -126,7 +130,10 @@ object StreamPlayback {
             inferredPause.cancel()
             StreamInterruption.clear()
             offline = value
-            if (value) awaitingPlayback = false
+            if (value) {
+                awaitingPlayback = false
+                buffering = false
+            }
             syncState()
         }
 
@@ -162,6 +169,7 @@ object StreamPlayback {
         userPaused = false
         isExplicitlyPaused = false
         awaitingPlayback = true
+        buffering = false
         playRequestedAt = SystemClock.elapsedRealtime()
         commands?.play?.invoke()
         syncState()
@@ -174,6 +182,7 @@ object StreamPlayback {
         userPaused = true
         isExplicitlyPaused = true
         awaitingPlayback = false
+        buffering = false
         commands?.pause?.invoke(pauseConfirmation::ran)
         syncState()
     }
@@ -185,6 +194,7 @@ object StreamPlayback {
         userPaused = true
         isExplicitlyPaused = true
         awaitingPlayback = false
+        buffering = false
         commands?.pause?.invoke {}
         commands?.close?.invoke()
         syncState()
@@ -206,6 +216,7 @@ object StreamPlayback {
                 userPaused = false
                 isExplicitlyPaused = false
                 awaitingPlayback = false
+                buffering = false
                 isPlaybackConfirmed = true
                 offline = false
                 if (changed) syncState()
@@ -228,13 +239,21 @@ object StreamPlayback {
         }
     }
 
+    internal var playerBuffering: Boolean
+        get() = buffering
+        set(value) {
+            if (playbackDisabled || !expectsPlayback || buffering == value) return
+            buffering = value
+            syncState()
+        }
+
     var inferredPauseSuppressed: Boolean
         get() = inferredPause.suppressed
         set(value) = inferredPause.suppress(value)
 
     /** Tells the media session and the screen what changed. */
     private fun syncState() {
-        mutablePlayback.value = playerPlayback(userPaused, awaitingPlayback, isPlaybackConfirmed, offline)
+        mutablePlayback.value = playerPlayback(userPaused, awaitingPlayback, isPlaybackConfirmed, offline, buffering)
         mutablePlaybackConfirmed.value = isPlaybackConfirmed
         PlayerPlaybackService.sync()
     }

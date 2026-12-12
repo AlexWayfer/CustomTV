@@ -37,7 +37,6 @@ import name.alexwayfer.customtv.data.AppSettingsStore
 import name.alexwayfer.customtv.ui.components.TextButton
 import name.alexwayfer.customtv.ui.theme.TwitchPurpleText
 import name.alexwayfer.customtv.ui.theme.tabularFigures
-import name.alexwayfer.customtv.ui.watch.player.FullscreenTopButtonsTop
 import name.alexwayfer.customtv.ui.watch.player.HeaderFadeIn
 import name.alexwayfer.customtv.ui.watch.player.HeaderFadeOut
 import name.alexwayfer.customtv.ui.watch.player.SleepTimerIcon
@@ -52,10 +51,6 @@ internal fun BoxScope.PlayerSleepTimerButton(visible: Boolean, fullscreen: Boole
     val running = SleepTimer.endsAtMillis.collectAsState().value != null
     // Over a full screen player it steps aside for the chat settings gear and lines up with it.
     val end by animateDpAsState(targetValue = if (fullscreen) 44.dp else 0.dp, label = "sleep timer button end")
-    val top by animateDpAsState(
-        targetValue = if (fullscreen) FullscreenTopButtonsTop else 0.dp,
-        label = "sleep timer button top",
-    )
     val tint by animateColorAsState(
         targetValue = if (running) TwitchPurpleText else Color.White,
         label = "sleep timer button tint",
@@ -65,7 +60,7 @@ internal fun BoxScope.PlayerSleepTimerButton(visible: Boolean, fullscreen: Boole
         visible = visible,
         modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(top = top, end = end),
+            .padding(end = end),
         enter = HeaderFadeIn,
         exit = HeaderFadeOut,
     ) {

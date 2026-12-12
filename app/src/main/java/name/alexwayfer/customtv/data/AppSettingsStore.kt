@@ -22,8 +22,9 @@ internal val Context.appSettingsDataStore: DataStore<Preferences> by preferences
 )
 
 /**
- * Reads every app setting, and writes the settings of the smaller pages. The Chat and Mentions pages write theirs
- * through [ChatPageSettingsStore], [HiddenMessageSettingsStore], and [MentionPageSettingsStore].
+ * Reads every app setting, and writes the settings of the smaller pages. The Chat, Mentions, and Playback pages write
+ * theirs through [ChatPageSettingsStore], [HiddenMessageSettingsStore], [MentionPageSettingsStore], and
+ * [PlaybackSettingsStore].
  */
 class AppSettingsStore(context: Context) {
     private val dataStore = context.applicationContext.appSettingsDataStore
@@ -80,6 +81,8 @@ class AppSettingsStore(context: Context) {
                 ?: defaults.repeatedMessagesWindowSeconds,
             smoothSound = prefs[SMOOTH_SOUND] ?: defaults.smoothSound,
             blankScreenOnProximity = prefs[BLANK_SCREEN_ON_PROXIMITY] ?: defaults.blankScreenOnProximity,
+            blankScreenOnProximityInLandscape = prefs[BLANK_SCREEN_ON_PROXIMITY_IN_LANDSCAPE]
+                ?: defaults.blankScreenOnProximityInLandscape,
             streamStartNotifications = prefs[STREAM_START_NOTIFICATIONS]
                 ?: defaults.streamStartNotifications,
             streamChangeNotifications = prefs[STREAM_CHANGE_NOTIFICATIONS]
@@ -96,14 +99,6 @@ class AppSettingsStore(context: Context) {
             sleepTimerMinutes = prefs[SLEEP_TIMER_MINUTES] ?: defaults.sleepTimerMinutes,
             amoledBlack = prefs[AMOLED_BLACK] ?: defaults.amoledBlack,
         )
-    }
-
-    suspend fun setSmoothSound(enabled: Boolean) {
-        dataStore.edit { prefs -> prefs[SMOOTH_SOUND] = enabled }
-    }
-
-    suspend fun setBlankScreenOnProximity(enabled: Boolean) {
-        dataStore.edit { prefs -> prefs[BLANK_SCREEN_ON_PROXIMITY] = enabled }
     }
 
     suspend fun setStreamStartNotifications(enabled: Boolean) {

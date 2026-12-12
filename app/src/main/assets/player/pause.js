@@ -1,7 +1,18 @@
 (function() {
+  function isTwitchButtonPaused(btn) {
+    var state = (btn.getAttribute('data-a-player-state') || '').toLowerCase();
+    var label = (btn.getAttribute('aria-label') || '').toLowerCase();
+    if (state === 'playing' || label.indexOf('pause') !== -1 || label.indexOf('пауза') !== -1) {
+      return false;
+    }
+    if (state === 'paused' || label.indexOf('play') !== -1 || label.indexOf('воспроизвед') !== -1) {
+      return true;
+    }
+    return false;
+  }
   function pause(doc, v) {
     var btn = doc.querySelector('[data-a-target="player-play-pause-button"]');
-    if (btn) {
+    if (btn && !isTwitchButtonPaused(btn)) {
       try { btn.click(); } catch (e) {}
     }
     if (v && !v.paused) {

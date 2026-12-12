@@ -25,7 +25,6 @@ import name.alexwayfer.customtv.data.GestureHint
 import name.alexwayfer.customtv.player.PlayerSeekbar
 import name.alexwayfer.customtv.player.TwitchPlaybackTarget
 import name.alexwayfer.customtv.ui.GestureHintReporter
-import kotlin.math.roundToInt
 
 /** What the player does when it is minimized, expanded, closed, or moved through, and what it reports. */
 internal data class PlayerActions(
@@ -46,6 +45,7 @@ internal data class PlayerActions(
 @Stable
 internal class PlayerSceneState {
     var measuredControlBarPx by mutableStateOf<Int?>(null)
+    var fullscreenInfoHeightPx by mutableIntStateOf(0)
 
     // Where a recording's seek bar sits.
     var seekbar by mutableStateOf<PlayerSeekbar?>(null)
@@ -58,9 +58,6 @@ internal class PlayerSceneState {
     var chatModeNotice by mutableStateOf<FullscreenChatModeNotice?>(null)
     val compactChatHeight = FullscreenCompactChatHeight()
     val keyboardMemory = FullscreenKeyboardMemory()
-
-    // The stream info under a full screen video, as it last measured.
-    var fullscreenInfoPx by mutableIntStateOf(0)
 
     /** The content stays composed behind the mini player, so expanding does not rebuild the chat. */
     val fullSize = FullSizeMemory()
@@ -94,17 +91,10 @@ internal data class PlayerScene(
     val gestureHints: GestureHintReporter?,
     /** The stream's chat-only mode; null for a recording. */
     val streamHiding: StreamHiding?,
-    /** The stream info under a full screen video shows, or is on its way in. */
-    val infoBarShownTarget: Boolean,
-    /** How far that stream info is in sight; read when laid out or drawn. */
-    val infoBarShown: State<Float>,
 ) {
     /** The mini player rests in the corner; picture-in-picture shows the full one. */
     val compactSettled: Boolean get() = minimized && !inPictureInPicture
     val fullscreenActive: Boolean get() = fullscreen.active
-
-    /** The room the stream info in sight takes under a full screen video; read when laid out or drawn. */
-    fun fullscreenInfoRoomPx(): Int = (ui.fullscreenInfoPx * infoBarShown.value).roundToInt()
 
     fun expandPlayer() {
         chrome.show(true)
@@ -112,7 +102,7 @@ internal data class PlayerScene(
     }
 
     /** A hidden chat slides in from its side, as the swipe brings it. */
-    fun switchChatMode(revealChatWidthPx: Int) {
+    fun switchChatMode(revealChatWidthPx: Int, fromGesture: Boolean = false) {
         val next = fullscreenChatNextMode(fullscreen.chatMode)
         if (fullscreen.chatMode == FullscreenChatMode.Hidden) {
             chatSwipe.reveal(fullscreen.chatSide, revealChatWidthPx, fullscreen::showChat)
@@ -120,7 +110,12 @@ internal data class PlayerScene(
             fullscreen.setChatMode(next)
         }
         ui.chatModeNotice = FullscreenChatModeNotice(next)
-        if (next == FullscreenChatMode.Hidden) gestureHints?.slowPathUsed(GestureHint.FullscreenChatHide)
+        if (fromGesture) {
+            gestureHints?.gestureUsed(GestureHint.FullscreenChatMode)
+        } else {
+            if (next == FullscreenChatMode.Hidden) gestureHints?.slowPathUsed(GestureHint.FullscreenChatHide)
+            gestureHints?.slowPathUsed(GestureHint.FullscreenChatMode)
+        }
     }
 }
 
@@ -244,7 +239,6 @@ internal fun rememberFullscreenChatLayout(scene: PlayerScene, areaWidthPx: Int):
                     controlBarPx = controlBarHeightPx ?: TwitchControlBarHeight.roundToPx(),
                     controlBarShown = controlBarShown.value,
                     chatEdgePx = OverlayChatEdgeGap.roundToPx(),
-                    infoBarPx = scene.fullscreenInfoRoomPx(),
                 ),
             )
         },

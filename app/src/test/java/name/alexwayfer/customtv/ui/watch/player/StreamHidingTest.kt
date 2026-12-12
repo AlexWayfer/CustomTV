@@ -192,47 +192,27 @@ class StreamHidingTest {
 
     @Test
     fun `in landscape the content goes down under the video by its share in sight`() {
-        assertEquals(270f, contentShift(hidden = 0.25f, overScreen = true, roomPx = 0), DELTA)
-    }
-
-    @Test
-    fun `in landscape the content goes down under the video that keeps room for the stream info below it`() {
-        assertEquals(210f, contentShift(hidden = 0.25f, overScreen = true, roomPx = 80), DELTA)
+        assertEquals(270f, contentShift(hidden = 0.25f, overScreen = true), DELTA)
     }
 
     @Test
     fun `in landscape the content is in place with the stream all hidden`() {
-        assertEquals(0f, contentShift(hidden = 1f, overScreen = true, roomPx = 80), DELTA)
+        assertEquals(0f, contentShift(hidden = 1f, overScreen = true), DELTA)
     }
 
     @Test
     fun `in landscape the content stays in place with the stream all in sight`() {
-        assertEquals(0f, contentShift(hidden = 0f, overScreen = true, roomPx = 80), DELTA)
+        assertEquals(0f, contentShift(hidden = 0f, overScreen = true), DELTA)
     }
 
     @Test
     fun `in portrait the content does not shift, the room moves it`() {
-        assertEquals(0f, contentShift(hidden = 0.25f, overScreen = false, roomPx = 0), DELTA)
-    }
-
-    @Test
-    fun `a room taller than the screen does not shift the content up`() {
-        assertEquals(0f, contentShift(hidden = 0.25f, overScreen = true, roomPx = 500), DELTA)
-    }
-
-    @Test
-    fun `the video over the content leaves the stream info's room under it`() {
-        assertEquals(280, streamCoverHeightPx(heightPx = 360, roomPx = 80))
-    }
-
-    @Test
-    fun `the video over the content never goes below zero`() {
-        assertEquals(0, streamCoverHeightPx(heightPx = 60, roomPx = 80))
+        assertEquals(0f, contentShift(hidden = 0.25f, overScreen = false), DELTA)
     }
 
     /** [hiddenStreamContentShiftPx] on a screen 360 px tall. */
-    private fun contentShift(hidden: Float, overScreen: Boolean, roomPx: Int) =
-        hiddenStreamContentShiftPx(heightPx = 360f, hidden = hidden, overScreen = overScreen, roomPx = roomPx)
+    private fun contentShift(hidden: Float, overScreen: Boolean) =
+        hiddenStreamContentShiftPx(heightPx = 360f, hidden = hidden, overScreen = overScreen)
 
     @Test
     fun `in portrait a drag travels the full width player's height`() {
@@ -242,5 +222,15 @@ class StreamHidingTest {
     @Test
     fun `in landscape a drag travels the screen's height`() {
         assertEquals(360f, streamHideTravelPx(widthPx = 800, heightPx = 360, overScreen = true), DELTA)
+    }
+
+    @Test
+    fun `in portrait switching chat-only from the menu counts toward the swipe tip`() {
+        assertTrue(streamHideToggleCountsForHint(overScreen = false))
+    }
+
+    @Test
+    fun `in landscape switching chat-only from a menu does not count toward the portrait swipe tip`() {
+        assertFalse(streamHideToggleCountsForHint(overScreen = true))
     }
 }

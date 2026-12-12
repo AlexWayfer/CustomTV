@@ -42,10 +42,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
@@ -62,6 +64,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import name.alexwayfer.customtv.R
@@ -97,6 +100,7 @@ internal fun StreamInfoPanel(
     meta: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     trailingAction: @Composable () -> Unit = {},
+    containerColor: Color = appColors.surface,
     subtitle: String? = null,
     /** Room the content keeps beyond its own padding, such as from the screen's rounded corners. */
     contentPadding: PaddingValues = PaddingValues(),
@@ -153,7 +157,7 @@ internal fun StreamInfoPanel(
         },
         modifier = modifier
             .fillMaxWidth()
-            .background(appColors.surface)
+            .background(containerColor)
             // What slides up out of the panel goes under its top edge, not under its padding.
             .clipToBounds()
             .clickable(onClick = onToggle)
@@ -179,6 +183,8 @@ private fun StreamInfoLayout(
     tagsBlock: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onActionsCenterY = LocalStreamInfoActionsCenterY.current
+    val actionsEndRoom = LocalStreamInfoActionsEndRoom.current
     Layout(
         content = {
             Box { categoryLabel() }
@@ -196,7 +202,9 @@ private fun StreamInfoLayout(
         if (!showExpandedContent) {
             with(StreamInfoMeasurer) { measureCollapsed(measurables, constraints) }
         } else {
-            with(StreamInfoMeasurer) { measureExpanded(measurables, constraints, progress()) }
+            with(StreamInfoMeasurer) {
+                measureExpanded(measurables, constraints, progress(), actionsEndRoom, onActionsCenterY)
+            }
         }
     }
 }
@@ -250,6 +258,8 @@ private object StreamInfoMeasurer {
         measurables: List<Measurable>,
         constraints: Constraints,
         fraction: Float,
+        actionsEndRoom: Dp,
+        onActionsCenterY: ((Int) -> Unit)?,
     ): MeasureResult {
         val totalWidth = constraints.maxWidth
         val topPad = StreamInfoTopPadding.roundToPx()
@@ -257,41 +267,38 @@ private object StreamInfoMeasurer {
         val collapsedTop = CollapsedRowExtraTop.roundToPx()
         val avatarStart = HeaderAvatarStartPadding.roundToPx()
         val rightStart = avatarStart + HeaderAvatarSlotWidth.roundToPx()
-        val actionsEndPad = HeaderActionsEndPadding.roundToPx()
+        val rightSpan = totalWidth - rightStart
+        val extraActionsEnd = actionsEndRoom.roundToPx()
+        val actionsEndPad = HeaderActionsEndPadding.roundToPx() + extraActionsEnd
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val slots = measurables.iterator()
         val categoryMeasurable = slots.next()
         val metaPlaceable = slots.next().measure(loose.copy(maxWidth = (totalWidth - sidePad * 2).coerceAtLeast(0)))
         val avatarPlaceable = slots.next().measure(loose)
         val nameMeasurable = slots.next()
-        val actionsMaxWidth = (totalWidth - rightStart - actionsEndPad).coerceAtLeast(0)
+        val actionsMaxWidth = (rightSpan - actionsEndPad).coerceAtLeast(0)
         val actionsPlaceable = slots.next().measure(loose.copy(maxWidth = actionsMaxWidth))
-        val nameMaxWidth = (totalWidth - rightStart - sidePad - actionsPlaceable.width).coerceAtLeast(0)
+        val nameMaxWidth = (rightSpan - sidePad - extraActionsEnd - actionsPlaceable.width).coerceAtLeast(0)
         val namePlaceable = nameMeasurable.measure(loose.copy(maxWidth = nameMaxWidth))
-        val rightWidth = (totalWidth - rightStart - sidePad).coerceAtLeast(0)
+        val rightWidth = (rightSpan - sidePad).coerceAtLeast(0)
         val fixedRight = Constraints(minWidth = rightWidth, maxWidth = rightWidth)
         val titlePlaceable = slots.next().measure(fixedRight)
         val tagsPlaceable = slots.next().measure(fixedRight)
-        val categoryStart = sidePad + ((rightStart - sidePad) * fraction).roundToInt()
+        val categoryStart = lerpPx(sidePad, rightStart, fraction)
         val metaShare = if (tagsPlaceable.height == 0) 1f else 1f - fraction
         val categoryMaxWidth =
             (totalWidth - categoryStart - sidePad - (metaPlaceable.width * metaShare).roundToInt()).coerceAtLeast(0)
         val categoryPlaceable = categoryMeasurable.measure(loose.copy(maxWidth = categoryMaxWidth))
         val collapsed = BaselineRow(categoryPlaceable, metaPlaceable, FirstBaseline)
-        val collapsedHeight = collapsedTop + collapsed.height
         val nameAndTitleHeight = namePlaceable.height + titlePlaceable.height
         val expanded = expandedHeaderPlacement(
-            avatarPlaceable.height,
-            nameAndTitleHeight,
-            categoryPlaceable,
-            tagsPlaceable,
-            metaPlaceable,
+            avatarPlaceable.height, nameAndTitleHeight, categoryPlaceable, tagsPlaceable, metaPlaceable,
         )
-        val actionsY = expanded.rightY + (namePlaceable.height - actionsPlaceable.height) / 2
-        val contentHeight = collapsedHeight + ((expanded.contentHeight - collapsedHeight) * fraction).roundToInt()
+        val contentHeight = lerpPx(collapsedTop + collapsed.height, expanded.contentHeight, fraction)
         val shiftUp = ((1f - fraction) * (expanded.categoryY - (collapsedTop + collapsed.leftOffset))).roundToInt()
-        val metaY = collapsedTop + collapsed.rightOffset +
-            ((expanded.metaY - (collapsedTop + collapsed.rightOffset)) * fraction).roundToInt()
+        val actionsCenterY = topPad + expanded.rightY + namePlaceable.height / 2 - shiftUp
+        onActionsCenterY?.invoke(actionsCenterY)
+        val metaY = lerpPx(collapsedTop + collapsed.rightOffset, expanded.metaY, fraction)
         return layout(totalWidth, topPad + contentHeight + HeaderBottomPadding.roundToPx()) {
             avatarPlaceable.placeRelative(avatarStart, topPad + expanded.avatarY - shiftUp)
             namePlaceable.placeRelative(rightStart, topPad + expanded.rightY - shiftUp)
@@ -299,13 +306,15 @@ private object StreamInfoMeasurer {
             tagsPlaceable.placeRelative(rightStart, topPad + expanded.tagsY - shiftUp)
             actionsPlaceable.placeRelative(
                 totalWidth - actionsEndPad - actionsPlaceable.width,
-                topPad + actionsY - shiftUp,
+                actionsCenterY - actionsPlaceable.height / 2,
             )
             categoryPlaceable.placeRelative(categoryStart, topPad + expanded.categoryY - shiftUp)
             metaPlaceable.placeRelative(totalWidth - sidePad - metaPlaceable.width, topPad + metaY)
         }
     }
 }
+
+private fun lerpPx(from: Int, to: Int, fraction: Float): Int = from + ((to - from) * fraction).roundToInt()
 
 private fun MeasureScope.expandedHeaderPlacement(
     avatarHeight: Int,
@@ -330,8 +339,11 @@ private fun MeasureScope.expandedHeaderPlacement(
             contentHeight = maxOf(headerBlockHeight, bottomExtent),
         )
     }
-    val categoryY = belowTitleY
-    val tagsY = if (categoryPlaceable.height > 0) categoryY + categoryPlaceable.height else rightY + nameAndTitleHeight
+    val tagsY = if (categoryPlaceable.height > 0) {
+        belowTitleY + categoryPlaceable.height
+    } else {
+        rightY + nameAndTitleHeight
+    }
     val lastTagEnd = tagsPlaceable[LastTagRowEnd]
     val fitsOnLastTagRow = lastTagEnd != AlignmentLine.Unspecified &&
         lastTagEnd + HeaderMetaStartGap.roundToPx() + metaPlaceable.width <= tagsPlaceable.width
@@ -352,7 +364,7 @@ private fun MeasureScope.expandedHeaderPlacement(
     return ExpandedHeaderPlacement(
         avatarY = avatarY,
         rightY = rightY,
-        categoryY = categoryY,
+        categoryY = belowTitleY,
         tagsY = tagsY,
         metaY = metaY,
         contentHeight = maxOf(headerBlockHeight, bottomExtent),
@@ -507,6 +519,7 @@ internal fun ChannelHeader(
     modifier: Modifier = Modifier,
     subscriptionStatus: ChannelSubscriptionStatus = ChannelSubscriptionStatus.Unavailable,
     onSubscribeClick: () -> Unit = {},
+    containerColor: Color = appColors.surface,
     showTags: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -543,6 +556,7 @@ internal fun ChannelHeader(
                 onHeldChange = onHeldChange,
             )
         },
+        containerColor = containerColor,
     )
 }
 
@@ -612,6 +626,12 @@ private val HeaderCollapseFadeSpec = tween<Float>(HEADER_FADE_OUT_MS, easing = F
 
 /** How far the stream info's content sits below the panel's top. */
 internal val StreamInfoTopPadding = 10.dp
+
+/** Reports the vertical middle of the channel name and trailing action buttons row in an expanded [StreamInfoPanel]. */
+internal val LocalStreamInfoActionsCenterY = staticCompositionLocalOf<((Int) -> Unit)?> { null }
+
+/** Extra end room kept on the channel name and trailing action buttons row for overlaid corner controls. */
+internal val LocalStreamInfoActionsEndRoom = staticCompositionLocalOf { 0.dp }
 private val CollapsedRowExtraTop = 2.dp
 private val HeaderBottomPadding = 12.dp
 private val HeaderSidePadding = 14.dp

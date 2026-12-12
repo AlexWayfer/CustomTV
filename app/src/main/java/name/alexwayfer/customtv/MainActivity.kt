@@ -33,9 +33,10 @@ import name.alexwayfer.customtv.ui.PLAYER_NAV_LOG_TAG
 import name.alexwayfer.customtv.ui.PremiumAccessGate
 import name.alexwayfer.customtv.ui.theme.CustomTvTheme
 import name.alexwayfer.customtv.ui.watch.sleep.SleepTimer
+import java.lang.ref.WeakReference
 
 class MainActivity : ComponentActivity() {
-    private val pip = PipLifecycle()
+    internal val pip = PipLifecycle()
     val inPictureInPicture: StateFlow<Boolean> get() = pip.inPictureInPicture
     val enteringPictureInPicture: StateFlow<Boolean> get() = pip.enteringPictureInPicture
 
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        activePipActivity = WeakReference(this)
         syncPip(pip, isInPictureInPictureMode, "create")
         observePipPlayback()
         enableEdgeToEdge()
@@ -172,6 +174,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (activePipActivity?.get() === this) activePipActivity = null
         pipCloseHandler.removeCallbacks(confirmPipClose)
         super.onDestroy()
     }

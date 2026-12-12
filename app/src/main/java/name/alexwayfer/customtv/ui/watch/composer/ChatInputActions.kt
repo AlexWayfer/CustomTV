@@ -204,7 +204,7 @@ internal class ChatInputActions(
             }
             ChatFieldEndTap.Nothing -> Unit
             ChatFieldEndTap.Send -> submit(explicitRetry = true)
-            ChatFieldEndTap.Menu -> openChatMenu(composer, field, input.value.sheetKeyboard, ChatMenuStart.Rows)
+            ChatFieldEndTap.Menu -> openChatMenu(composer, field, input.value.sheetKeyboard)
         }
     }
 
@@ -242,7 +242,8 @@ internal class ChatInputActions(
         val text = compose.draft.text.toString()
         if (isModeratorsCommand(text)) {
             compose.draft.clearText()
-            openChatMenu(composer, field, now.sheetKeyboard, ChatMenuStart.Moderators)
+            composer.pickerOpen = false
+            now.sheetKeyboard.open { composer.moderatorsOpen = true }
             return true
         }
         val modeControl = now.channel.modeControl
@@ -320,19 +321,22 @@ internal class ChatInputActions(
     }
 }
 
-/**
- * Opens the menu at its rows, the chat modes from their plaques, or the moderators from `/mods`.
- */
+/** Opens the chat menu at its rows. */
 internal fun openChatMenu(
     composer: ChatComposerState,
     field: ChatFieldState,
     sheetKeyboard: SheetKeyboard,
-    page: ChatMenuStart,
 ) {
     if (field.menuOpen) return
     composer.pickerOpen = false
-    field.menuStart = page
     sheetKeyboard.open { field.menuOpen = true }
+}
+
+/** Opens the chat modes sheet directly, without the chat menu under it. */
+internal fun openChatModes(composer: ChatComposerState, sheetKeyboard: SheetKeyboard) {
+    if (composer.modesOpen) return
+    composer.pickerOpen = false
+    sheetKeyboard.open { composer.modesOpen = true }
 }
 
 /** The menu's Chat rules row: closes the menu and opens the rules; null when the channel has none. */

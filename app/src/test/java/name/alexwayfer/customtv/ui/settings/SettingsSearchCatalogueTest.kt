@@ -62,7 +62,12 @@ class SettingsSearchCatalogueTest {
         assertEquals(
             SettingsPage.Playback, supported.single { it.title == R.string.blank_screen_on_proximity }.page,
         )
+        assertEquals(
+            SettingsPage.Playback,
+            supported.single { it.title == R.string.blank_screen_on_proximity_in_landscape }.page,
+        )
         assertFalse(unsupported.any { it.title == R.string.blank_screen_on_proximity })
+        assertFalse(unsupported.any { it.title == R.string.blank_screen_on_proximity_in_landscape })
     }
 
     @Test
@@ -82,7 +87,9 @@ class SettingsSearchCatalogueTest {
 
     @Test
     fun dependentControlsLeadToTheirAlwaysVisibleParent() {
-        val entries = settingsSearchEntries(null, sdkInt = 36)
+        val entries = settingsSearchEntries(null, sdkInt = 36, proximityScreenOffSupported = true)
+        assertEquals(R.string.blank_screen_on_proximity,
+            entries.single { it.title == R.string.blank_screen_on_proximity_in_landscape }.anchorTitle)
         assertEquals(R.string.mention_vibration,
             entries.single { it.title == R.string.mention_vibration_length }.anchorTitle)
         assertEquals(R.string.mention_sound,

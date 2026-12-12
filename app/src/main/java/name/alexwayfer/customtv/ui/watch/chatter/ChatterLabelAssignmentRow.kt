@@ -26,6 +26,7 @@ internal fun ChatterLabelAssignments(
     enabled: Boolean,
     onCheckedChange: (String, Boolean) -> Unit,
     onCommentChange: (String, String) -> Unit,
+    commentSuggestions: Map<String, List<String>> = emptyMap(),
     check: @Composable (ChatterLabelIcon) -> Unit,
 ) {
     labels.forEach { label ->
@@ -38,6 +39,7 @@ internal fun ChatterLabelAssignments(
                 comment = editedComments[label.id] ?: saved.comment,
                 onCheckedChange = { onCheckedChange(label.id, it) },
                 onCommentChange = { onCommentChange(label.id, it) },
+                commentSuggestions = commentSuggestions[label.id].orEmpty(),
             )
             check(label)
         }
@@ -53,6 +55,7 @@ internal fun ChatterLabelAssignmentRow(
     comment: String,
     onCheckedChange: (Boolean) -> Unit,
     onCommentChange: (String) -> Unit,
+    commentSuggestions: List<String> = emptyList(),
 ) {
     Column {
         Row(
@@ -77,6 +80,7 @@ internal fun ChatterLabelAssignmentRow(
                 enabled = enabled && checked,
                 onValueChange = onCommentChange,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                suggestions = commentSuggestions,
             )
         }
     }

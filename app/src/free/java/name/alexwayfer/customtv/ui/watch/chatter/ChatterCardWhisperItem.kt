@@ -14,6 +14,7 @@ internal fun ChatterCardWhisperItem(
     login: String,
     displayName: String,
     userId: String?,
+    returnCard: ChatterCardRequest,
     onOpened: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

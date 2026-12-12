@@ -74,4 +74,5 @@
     <string name="github_download_damaged">The downloaded file is damaged. Download it again</string>
     <string name="settings_licenses_hint">Source code, libraries, and icons</string>
     <string name="credit_app">Source code of this app</string>
+    <string name="gesture_video_double_tap_result">Switches the chat mode</string>
 </resources>

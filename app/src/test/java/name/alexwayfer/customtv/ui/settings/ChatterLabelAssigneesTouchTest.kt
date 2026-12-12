@@ -1,14 +1,18 @@
 package name.alexwayfer.customtv.ui.settings
 
 import android.app.Application
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.font.FontWeight
+import name.alexwayfer.customtv.data.ChatterAssignmentChannel
 import name.alexwayfer.customtv.data.ChatterLabelAssignee
 import name.alexwayfer.customtv.ui.ComposeHost
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +36,13 @@ class ChatterLabelAssigneesTouchTest {
 
     private fun showList(enabled: Boolean) {
         val assignees = listOf(
-            ChatterLabelAssignee("1", login = "anna", displayName = "Anna", assignedAtMillis = null),
+            ChatterLabelAssignee(
+                "1",
+                login = "anna",
+                displayName = "Anna",
+                assignedAtMillis = null,
+                channel = ChatterAssignmentChannel("42", "forsen"),
+            ),
             ChatterLabelAssignee("2", login = "bob", displayName = "Bob", assignedAtMillis = null),
         )
         compose.setContent {
@@ -76,5 +86,18 @@ class ChatterLabelAssigneesTouchTest {
         compose.onNodeWithText("Bob").performTouchInput { longClick() }
 
         compose.onNodeWithText("Delete").assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows the channel where the label was assigned`() {
+        showList(enabled = true)
+
+        val text = compose.onNodeWithText("Anna  on @forsen").fetchSemanticsNode()
+            .config[SemanticsProperties.Text].single()
+        assertTrue(
+            text.spanStyles.any {
+                it.item.fontWeight == FontWeight.SemiBold && text.text.substring(it.start, it.end) == "@forsen"
+            },
+        )
     }
 }

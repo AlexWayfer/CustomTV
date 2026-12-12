@@ -57,6 +57,7 @@ internal data class PlayerEvents(
     val onPositionSeconds: (Double) -> Unit = {},
     val onSeekSeconds: (Double) -> Unit = {},
     val onTap: (playerControlsVisible: Boolean, reachedPage: Boolean) -> Unit = { _, _ -> },
+    val onFullscreenChatDoubleTap: () -> Unit = {},
     val onControlsVisible: (Boolean) -> Unit = {},
     val onControlBarHeightPx: (Int) -> Unit = {},
     /** Where a recording's seek bar sits on the page. */
@@ -79,6 +80,7 @@ internal data class PlayerGestures(
     val enableExpandSwipe: Boolean = false,
     val enableHorizontalDismiss: Boolean = false,
     val tapExpands: Boolean = false,
+    val fullscreenChatDoubleTap: Boolean = false,
 )
 
 @Composable
@@ -294,6 +296,7 @@ private fun OfflinePlayerLifecycleEffects(
 /** Hands the page's reports to [events] and sets which gestures move the player. */
 private fun TwitchWebViewHost.bind(events: PlayerEvents, gestures: PlayerGestures) {
     onTap = events.onTap
+    onFullscreenChatDoubleTap = events.onFullscreenChatDoubleTap
     onControlsVisible = events.onControlsVisible
     onControlBarHeightPx = events.onControlBarHeightPx
     onSeekbar = events.onSeekbar
@@ -309,6 +312,7 @@ private fun TwitchWebViewHost.bind(events: PlayerEvents, gestures: PlayerGesture
     enableExpandSwipe = gestures.enableExpandSwipe
     enableHorizontalDismiss = gestures.enableHorizontalDismiss
     tapExpands = gestures.tapExpands
+    fullscreenChatDoubleTap = gestures.fullscreenChatDoubleTap
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -320,6 +324,7 @@ internal class TwitchWebViewHost(
     @Volatile private var mediaNetworkPage = UUID.randomUUID().toString()
     private val scripts = TwitchPlayerScripts(appContext.assets) { mediaNetworkPage }
     var onTap: ((playerControlsVisible: Boolean, reachedPage: Boolean) -> Unit)? = null
+    var onFullscreenChatDoubleTap: (() -> Unit)? = null
     var onControlsVisible: ((Boolean) -> Unit)? = null
     var onControlBarHeightPx: ((Int) -> Unit)? = null
     var onSeekbar: ((PlayerSeekbar) -> Unit)? = null
@@ -332,6 +337,7 @@ internal class TwitchWebViewHost(
     private var zoomedIn = false
     val quality = PlayerQuality(webView, scripts, isReleased = { released })
     val zoom = PlayerZoomGesture(webView, onSettled = quality::settleZoom) { transform ->
+        if (transform.zoomed) tapSeek.cancel()
         if (transform.zoomed != zoomedIn && !released) {
             onZoomChanged?.invoke(transform.zoomed)
             webView.evaluateJavascript(scripts.zoomOverlays(transform.zoomed), null)
@@ -360,6 +366,11 @@ internal class TwitchWebViewHost(
             field = value
             // The mini player shows the whole picture.
             if (value) zoom.reset()
+        }
+    var fullscreenChatDoubleTap = false
+        set(value) {
+            if (!value && field) tapSeek.cancel()
+            field = value
         }
     private val mainHandler = Handler(Looper.getMainLooper())
     private var loadedTarget: TwitchPlaybackTarget? = null
@@ -446,6 +457,9 @@ internal class TwitchWebViewHost(
             seek = playbackCommands.seek,
             chromeTap = { controlsVisible -> onTap?.invoke(controlsVisible, false) },
             onSeries = { series -> onTapSeekSeries?.invoke(series) },
+            isRecording = { loadedTarget is TwitchPlaybackTarget.Video },
+            canSwitchFullscreenChat = { fullscreenChatDoubleTap },
+            onSwitchFullscreenChat = { onFullscreenChatDoubleTap?.invoke() },
         ),
     )
     private val gestureHandler: PlayerGestureHandler
@@ -465,6 +479,7 @@ internal class TwitchWebViewHost(
                 handler = mainHandler,
                 events = PlayerPlaybackEvents(
                     onPlaybackState = ::handlePlaybackState,
+                    onBuffering = { StreamPlayback.playerBuffering = it },
                     onInterrupted = StreamInterruption::report,
                     onPositionSeconds = { seconds ->
                         positionSeconds = seconds
@@ -557,24 +572,38 @@ internal class TwitchWebViewHost(
                 },
                 tapExpands = { tapExpands },
                 tapStaysOffPage = {
-                    playerTapStaysOffPage(recording = loadedTarget is TwitchPlaybackTarget.Video, touchOnVideo)
+                    playerTapStaysOffPage(
+                        recording = loadedTarget is TwitchPlaybackTarget.Video,
+                        touchOnVideo = touchOnVideo,
+                        fullscreenChatDoubleTap = fullscreenChatDoubleTap,
+                    )
                 },
             ),
             callbacks = PlayerTouchCallbacks(
                 onTap = { reachedPage, x ->
-                    // A tap past the page on a full player lands on a recording's video, where quick side taps seek.
+                    // A tap past the page on a full player lands on bare video: recordings seek on the sides, and full
+                    // screen switches the chat mode on a double tap.
                     if (!reachedPage && !tapExpands && !pictureInPicture) {
                         tapSeek.onTap(x, webView.width.toFloat())
                     } else {
+                        tapSeek.cancel()
                         onTap?.invoke(controls.visible, reachedPage)
                     }
                 },
-                onVerticalDrag = { onDismissDrag?.invoke(it) },
+                onVerticalDrag = {
+                    tapSeek.cancel()
+                    onDismissDrag?.invoke(it)
+                },
                 onVerticalDragEnd = { offset, velocity -> onDismissDragEnd?.invoke(offset, velocity) },
-                onHorizontalDrag = { onHorizontalDrag?.invoke(it) },
+                onHorizontalDrag = {
+                    tapSeek.cancel()
+                    onHorizontalDrag?.invoke(it)
+                },
                 onHorizontalDragEnd = { offset, velocity ->
                     onHorizontalDragEnd?.invoke(offset, velocity)
                 },
+                onTouchDown = tapSeek::onTouchDown,
+                onTouchCancel = tapSeek::cancel,
             ),
             zoom = zoom,
         ).also { it.install() }
@@ -659,6 +688,7 @@ internal class TwitchWebViewHost(
         StreamPlayback.unbind(playbackCommands)
         tapSeek.cancel()
         onTap = null
+        onFullscreenChatDoubleTap = null
         onTapSeekSeries = null
         onZoom = null
         onZoomChanged?.invoke(false)
@@ -753,6 +783,7 @@ internal class TwitchWebViewHost(
         if (released || unchanged) return
         val wasControlsCovered = controlsCovered
         val wasHideDisclosure = this.hideDisclosure
+        if (pictureInPicture || shrunk) tapSeek.cancel()
         if (pictureInPicture && !this.pictureInPicture) zoom.reset()
         this.pictureInPicture = pictureInPicture
         this.shrunk = shrunk

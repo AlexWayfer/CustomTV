@@ -270,6 +270,10 @@ private fun ChatMessageTextWithLinks(
                             context.copyChatText(target.url)
                             menuLink = null
                         },
+                        onShare = {
+                            menuLink = null
+                            context.shareChatLink(target.url)
+                        },
                         onDismiss = { menuLink = null },
                     )
                 }

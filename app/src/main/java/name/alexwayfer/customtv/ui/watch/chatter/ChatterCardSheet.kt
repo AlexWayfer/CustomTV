@@ -3,6 +3,7 @@ package name.alexwayfer.customtv.ui.watch.chatter
 import name.alexwayfer.customtv.ui.watch.DismissWhenPlayerContentHidden
 import name.alexwayfer.customtv.ui.watch.LocalOnChatMention
 import name.alexwayfer.customtv.ui.watch.LocalOnChatPaste
+import name.alexwayfer.customtv.ui.watch.LocalPlayerContentHidden
 import name.alexwayfer.customtv.ui.watch.LocalSheetKeyboard
 import name.alexwayfer.customtv.ui.watch.OneShotRequest
 import name.alexwayfer.customtv.ui.watch.OpenWhenPlayerContentShown
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +56,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -206,6 +205,7 @@ internal fun ChatterCardSheet(
     onPopCard: (() -> Unit)? = null,
 ) {
     DismissWhenPlayerContentHidden(onDismiss)
+    if (LocalPlayerContentHidden.current) return
     val sheetState = rememberModalSheetState()
     val sheetInsets = chatterCardSheetInsets()
     val nestedOpenChatterCard = onOpenCard ?: LocalOpenChatterCard.current
@@ -319,7 +319,11 @@ private fun ChatterCardSheetBody(
         ) {
             // The recent messages and the logs pages come in from the end and go back the way they came.
             pageTransition.AnimatedContent(
-                transitionSpec = { lateralTransform(forward = targetState != ChatterCardPage.Profile) },
+                transitionSpec = {
+                    val transform = lateralTransform(forward = targetState != ChatterCardPage.Profile)
+                    // Full-height pages fill all room left by the collapsing header without SizeTransform lag.
+                    if (targetState.fillsChatHeight()) transform using null else transform
+                },
                 modifier = Modifier.weight(1f, fill = false),
             ) { shownPage ->
                 ChatterCardPageContent(
@@ -337,6 +341,9 @@ private fun ChatterCardSheetBody(
         }
     }
 }
+
+private fun ChatterCardPage.fillsChatHeight(): Boolean =
+    this == ChatterCardPage.Messages || this == ChatterCardPage.Mentions || this == ChatterCardPage.ModLogs
 
 private class ChatterCardDismiss(
     val reply: ((ChatMessage) -> Unit)?,
@@ -442,7 +449,15 @@ private fun ChatterCardPageContent(
                     renderMessage = renderMessage,
                     onBack = nav::back,
                 )
-                ChatterCardPage.Profile -> ChatterProfilePage(chatter, load, scroll, nav, renderMessage, onDismiss)
+                ChatterCardPage.Profile -> ChatterProfilePage(
+                    card,
+                    chatter,
+                    load,
+                    scroll,
+                    nav,
+                    renderMessage,
+                    onDismiss,
+                )
             }
         }
     }
@@ -538,26 +553,6 @@ internal fun subscriptionLabel(subscription: ChatterSubscription): String = when
             subscription.months,
         )
     else -> stringResource(R.string.chatter_card_subscribed)
-}
-
-/** A fact row whose text is still loading: its icon holds the place, and a spinner stands for the text. */
-@Composable
-internal fun ChatterCardLoadingFact(icon: ImageVector, description: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(24.dp))
-        CircularProgressIndicator(
-            modifier = Modifier
-                .size(20.dp)
-                .semantics { contentDescription = description },
-            strokeWidth = 2.dp,
-        )
-    }
 }
 
 @Composable

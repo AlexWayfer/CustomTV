@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +41,7 @@ import name.alexwayfer.customtv.ui.components.rememberChannelProfile
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
 import name.alexwayfer.customtv.ui.settings.SettingsViewModel
 import name.alexwayfer.customtv.ui.settings.beforeRestore
+import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.watch.chatter.ChatterCardRequest
 import name.alexwayfer.customtv.ui.watch.chatter.OwnChannelFollow
 import name.alexwayfer.customtv.ui.watch.composer.chatterCardRequestForLogin
@@ -244,7 +246,7 @@ private fun WatchPlayer(scene: WatchScene) {
         appNavigationBarHeightPx = scene.placement.appNavigationBarHeightPx,
         streamHiding = scene.streamHiding,
         fullscreenInfo = {
-            WatchChannelHeader(scene, expanded = true, fullscreen = true, browserSheetHeightPx = { 0 })
+            WatchChannelHeader(scene, expanded = true, overVideo = true, browserSheetHeightPx = { 0 })
         },
         overlays = { compactSettled -> WatchOverlays(scene, compactSettled) },
     ) { layout ->
@@ -257,21 +259,21 @@ private fun WatchPlayer(scene: WatchScene) {
 }
 
 /**
- * The channel's header under the player, where a drag up or down hides or shows the stream. Under a [fullscreen]
- * video it shows whole with the controls and without the tags, and a drag up hides the stream there too.
+ * The channel's header: under the player, where a drag up or down hides or shows the stream, and over it in full
+ * screen ([overVideo]), where it shows whole with the controls on a see-through ground and without the tags.
  */
 @Composable
 private fun WatchChannelHeader(
     scene: WatchScene,
     expanded: Boolean,
-    fullscreen: Boolean,
+    overVideo: Boolean,
     browserSheetHeightPx: () -> Int,
 ) {
     val context = LocalContext.current
     val profile = scene.profile
-    val hideDrag = rememberWatchStreamHideDrag(scene.streamHiding)
+    val hideDrag = if (overVideo) null else rememberWatchStreamHideDrag(scene.streamHiding)
     ChannelHeader(
-        modifier = Modifier.streamHideDrag(scene.streamHiding, hideDrag),
+        modifier = hideDrag?.let { drag -> Modifier.streamHideDrag(scene.streamHiding, drag) } ?: Modifier,
         channel = scene.channel,
         profile = profile,
         expanded = expanded,
@@ -290,10 +292,11 @@ private fun WatchChannelHeader(
         onSubscribeClick = { scene.openSubscribe(context, browserSheetHeightPx()) },
         onOpenSettings = { scene.dismissToSettings(SettingsScrollTarget.Notifications) },
         onHeldChange = { held -> scene.chrome.headerHeld = held },
-        showTags = !fullscreen,
+        containerColor = if (overVideo) Color.Transparent else appColors.surface,
+        showTags = !overVideo,
         // In landscape the panel of a hidden stream sits at the screen's top, with no status bar over it.
         contentPadding = streamInfoCornersPadding(
-            active = !fullscreen && scene.streamHiding.overScreen && scene.streamHiding.partlyHidden,
+            active = !overVideo && scene.streamHiding.overScreen && scene.streamHiding.partlyHidden,
         ),
     )
 }
@@ -354,7 +357,7 @@ private fun ColumnScope.WatchChatColumn(scene: WatchScene, layout: MinimizablePl
             WatchChannelHeader(
                 scene = scene,
                 expanded = scene.chrome.headerExpanded,
-                fullscreen = false,
+                overVideo = false,
                 browserSheetHeightPx = layout::browserSheetHeightPx,
             )
         }

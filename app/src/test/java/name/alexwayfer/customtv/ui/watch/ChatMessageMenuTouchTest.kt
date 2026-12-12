@@ -187,4 +187,21 @@ class ChatMessageMenuTouchTest {
         assertEquals(envelopeBefore.bottom, surfaceMod.bottom, 0.5f)
         assertEquals(envelopeBefore.width, surfaceMod.width, 0.5f)
     }
+
+    @Test
+    fun reportRowCallsOnReportFromMainPage() {
+        var reported = false
+        compose.setContent {
+            ChatMessageMenuPages(
+                onReply = {},
+                onMention = null,
+                copy = null,
+                onReport = { reported = true },
+                moderation = emptyList(),
+            )
+        }
+
+        compose.onNodeWithText(app.getString(R.string.report_user)).performClick()
+        assertTrue(reported)
+    }
 }

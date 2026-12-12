@@ -24,18 +24,16 @@ internal fun rememberChatModeControl(channelId: String?, ownBadges: List<ChatBad
     }
 }
 
-/** The free build has no chat modes page. */
-@Suppress("FunctionOnlyReturningConstant")
+/** The free build has no chat modes sheet. */
 @Composable
-internal fun rememberChatModesSubpage(roomModes: ChatRoomModes, control: ChatModeControl?): ChatMenuSubpage? = null
+internal fun ChatModesSheet(roomModes: ChatRoomModes, onDismiss: () -> Unit) = Unit
 
 /** Chat modes as Premium shows them in the chat menu, with a lock: a tap shows the Premium banner. */
 @Composable
 internal fun ChatModesRow(
     roomModes: ChatRoomModes,
     control: ChatModeControl?,
-    page: ChatMenuSubpage?,
-    openSubpage: (ChatMenuSubpage) -> Unit,
+    onOpen: () -> Unit,
 ) {
     val locked = control as? ChatModeControl.Locked ?: return
     ChatSettingsRow(

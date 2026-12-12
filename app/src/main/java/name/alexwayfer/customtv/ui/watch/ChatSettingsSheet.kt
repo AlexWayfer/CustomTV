@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,24 +47,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import name.alexwayfer.customtv.R
-import name.alexwayfer.customtv.chat.MAX_CHAT_TEXT_SIZE
 import name.alexwayfer.customtv.ui.watch.composer.BadgeSettingsShortcut
 import name.alexwayfer.customtv.ui.watch.composer.StreamHideToggle
 import name.alexwayfer.customtv.ui.watch.drops.ChatMenuIconDot
-import name.alexwayfer.customtv.chat.MIN_CHAT_TEXT_SIZE
-import name.alexwayfer.customtv.chat.chatTextSizeFromStored
-import name.alexwayfer.customtv.data.BADGE_LIMIT_ALL
-import name.alexwayfer.customtv.data.ChatModerator
-import name.alexwayfer.customtv.data.badgeLimitFromStored
+import name.alexwayfer.customtv.data.ChatModeratorsRepository
+import name.alexwayfer.customtv.data.ChatModeratorsSummary
+import name.alexwayfer.customtv.data.chatModeratorsSummary
 import name.alexwayfer.customtv.ui.components.NoSheetWindowDim
 import name.alexwayfer.customtv.ui.components.rememberModalSheetState
-import name.alexwayfer.customtv.ui.settings.SettingsStepSlider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,16 +85,12 @@ internal fun ChatSettingsSheet(
     /** Null when the channel has no rules to show. */
     onViewChatRules: (() -> Unit)?,
     /** Null over replayed chat, which has no composer to mention a moderator in. */
-    onMentionModerator: ((ChatModerator) -> Unit)?,
+    onOpenModerators: (() -> Unit)?,
     onDismiss: () -> Unit,
-    /** `/mods` opens the moderators page directly, with Back leading to the menu rows. */
-    atModerators: Boolean = false,
     /** The Hide stream switch over the live stream; none over a replayed chat. */
     streamHide: StreamHideToggle? = null,
     /** The viewer whose Twitch chat identity can be edited, in live chat. */
     identityUserId: String? = null,
-    /** The page the menu opens at instead of its rows, such as the chat modes. */
-    initialSubpage: ChatMenuSubpage? = null,
     /**
      * The menu's first rows, such as Send a donation and Open MemeAlerts, given a way to open a page of the menu;
      * none over a replayed chat.
@@ -107,7 +99,7 @@ internal fun ChatSettingsSheet(
     /** Opens the channel's gift subscription page; null when the channel has no subscriptions or in replayed chat. */
     onGiftSubscribe: (() -> Unit)? = null,
     /** The chat modes' row under the chat rules, for the streamer and moderators; none over a replayed chat. */
-    modesRow: @Composable (openSubpage: (ChatMenuSubpage) -> Unit) -> Unit = {},
+    modesRow: @Composable (hideThen: (() -> Unit) -> Unit) -> Unit = {},
     /** The current channel's Drops campaigns, given a way to close the menu before opening their sheet. */
     dropsRow: @Composable (hideThen: (() -> Unit) -> Unit) -> Unit = {},
     /** The chat recap's row, given a way to close the sheet before its action; none over a replayed chat. */
@@ -124,7 +116,6 @@ internal fun ChatSettingsSheet(
             action()
         }
     }
-    val modsPage = rememberChatModeratorsSubpage(channelLogin, channelId, readableColors, hideThen, onMentionModerator)
     val identityPage = rememberChatIdentityPage(identityUserId, channelId, readableColors)
     val scrollState = rememberScrollState()
     // A drag back up through the settings stops at the top; closing the sheet takes a new drag.
@@ -135,7 +126,7 @@ internal fun ChatSettingsSheet(
     val maxHeight = chatSheetContentMaxHeight(sheetInsets)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, contentWindowInsets = { sheetInsets }) {
         NoSheetWindowDim()
-        ChatMenuPages(maxHeight, if (atModerators) modsPage else initialSubpage) { openSubpage ->
+        ChatMenuPages(maxHeight) { openSubpage ->
             Column(
                 modifier = Modifier
                     .heightIn(max = maxHeight)
@@ -152,16 +143,17 @@ internal fun ChatSettingsSheet(
                     loggedIn = onOpenOwnProfile != null,
                     onExperimentalLogin = { hideThen(onDismiss) },
                 )
-                val openModerators = onMentionModerator?.let { { openSubpage(modsPage) } }
                 val openIdentity = identityPage?.let { page -> { openSubpage(page()) } }
-                ChatProfileAndRulesRows(onOpenOwnProfile, openIdentity, onViewChatRules, openModerators, hideThen)
-                modesRow(openSubpage)
+                ChatProfileAndRulesRows(
+                    channelId, onOpenOwnProfile, openIdentity, onViewChatRules, onOpenModerators, hideThen,
+                )
+                modesRow(hideThen)
                 recapRow(hideThen)
                 streamHide?.let { toggle -> StreamHideRow(toggle) }
-                ChatLookToggles(readableColors, timestamps, onReadableColorsChange, onTimestampsChange)
-                badgeSettings?.let { shortcut -> BadgeSettingsRow(shortcut) }
-                ChatTextSizeSlider(textSize, onTextSizeChange)
-                SmoothChatScrollSettings(enabled = smoothChatScroll, onChange = onSmoothChatScrollChange)
+                ChatAppearanceRow(
+                    readableColors, timestamps, textSize, smoothChatScroll, badgeSettings,
+                    onReadableColorsChange, onTimestampsChange, onTextSizeChange, onSmoothChatScrollChange, openSubpage,
+                )
                 RefreshEmotesRow(
                     scope = scope,
                     refresh = { listOf(onRefreshEmotes(), onRefreshLabels()) },
@@ -190,43 +182,6 @@ private fun ColumnScope.GiftSubscribeRow(onGiftSubscribe: (() -> Unit)?) {
     }
 }
 
-@Composable
-private fun ChatTextSizeSlider(textSize: Int, onTextSizeChange: (Int) -> Unit) {
-    SettingsStepSlider(
-        title = stringResource(R.string.chat_text_size),
-        icon = painterResource(R.drawable.ic_format_size),
-        valueText = { it.toString() },
-        value = textSize,
-        valueRange = MIN_CHAT_TEXT_SIZE.toFloat()..MAX_CHAT_TEXT_SIZE.toFloat(),
-        steps = MAX_CHAT_TEXT_SIZE - MIN_CHAT_TEXT_SIZE - 1,
-        resolve = ::chatTextSizeFromStored,
-        onChange = onTextSizeChange,
-        onPreview = {},
-    )
-}
-
-/** Opens the settings of how many badges by a chatter's name show and which ones stay. */
-@Composable
-private fun BadgeSettingsRow(shortcut: BadgeSettingsShortcut) {
-    val value = if (shortcut.limit == BADGE_LIMIT_ALL) {
-        stringResource(R.string.chat_badge_limit_all)
-    } else {
-        badgeLimitFromStored(shortcut.limit).toString()
-    }
-    ChatSettingsRow(
-        label = stringResource(R.string.chat_badges_section),
-        icon = painterResource(R.drawable.ic_label),
-        modifier = Modifier.clickable(role = Role.Button, onClick = shortcut.onOpen),
-        trailing = {
-            Text(
-                text = value,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-    )
-}
-
 /** Hides the stream and leaves the chat, as a drag up on the stream info does; switched off, brings it back. */
 @Composable
 private fun StreamHideRow(toggle: StreamHideToggle) {
@@ -238,30 +193,10 @@ private fun StreamHideRow(toggle: StreamHideToggle) {
     )
 }
 
-@Composable
-private fun ChatLookToggles(
-    readableColors: Boolean,
-    timestamps: Boolean,
-    onReadableColorsChange: (Boolean) -> Unit,
-    onTimestampsChange: (Boolean) -> Unit,
-) {
-    ChatSettingsToggle(
-        label = stringResource(R.string.readable_colors),
-        icon = painterResource(R.drawable.ic_contrast),
-        checked = readableColors,
-        onCheckedChange = onReadableColorsChange,
-    )
-    ChatSettingsToggle(
-        label = stringResource(R.string.timestamps),
-        icon = painterResource(R.drawable.ic_schedule),
-        checked = timestamps,
-        onCheckedChange = onTimestampsChange,
-    )
-}
-
 /** Your profile and chat identity, followed by the moderators and the chat rules. */
 @Composable
 private fun ChatProfileAndRulesRows(
+    channelId: String?,
     onOpenOwnProfile: (() -> Unit)?,
     onOpenChatIdentity: (() -> Unit)?,
     onViewChatRules: (() -> Unit)?,
@@ -277,10 +212,24 @@ private fun ChatProfileAndRulesRows(
     }
     ChatIdentityRow(onOpenChatIdentity)
     onOpenModerators?.let { open ->
+        val moderatorSnapshots by ChatModeratorsRepository.snapshots.collectAsStateWithLifecycle()
+        val moderatorsSummary = channelId?.let { moderatorSnapshots[it] }?.let {
+            when (val summary = chatModeratorsSummary(it.moderators, it.fromTwitch)) {
+                ChatModeratorsSummary.Empty -> stringResource(R.string.chat_moderators_none)
+                is ChatModeratorsSummary.WithPresence -> stringResource(
+                    R.string.chat_moderators_summary_presence,
+                    summary.inChat,
+                    summary.total,
+                )
+                is ChatModeratorsSummary.TotalOnly ->
+                    stringResource(R.string.chat_moderators_summary_total, summary.total)
+            }
+        }
         ChatSettingsRow(
             label = stringResource(R.string.chat_moderators),
             icon = painterResource(R.drawable.ic_groups_outline),
-            modifier = Modifier.clickable(role = Role.Button, onClick = open),
+            supportingText = moderatorsSummary,
+            modifier = Modifier.clickable(role = Role.Button) { hideThen(open) },
         )
     }
     onViewChatRules?.let { view ->

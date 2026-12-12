@@ -82,6 +82,16 @@ internal fun chatterCardOffersReport(
     selfLogin: String,
 ): Boolean = !chatterCardShowsOwnFollow(cardUserId, cardLogin, selfUserId, selfLogin)
 
+/** Whether a chat message's long-press menu offers Report: another chatter's normal message with a user ID. */
+internal fun messageMenuOffersReport(
+    message: ChatMessage,
+    selfUserId: String?,
+    selfLogin: String,
+): Boolean = message.userId != null &&
+    message.userLogin.isNotBlank() &&
+    message.moderationHold == null &&
+    chatterCardOffersReport(message.userId, message.userLogin, selfUserId, selfLogin)
+
 internal fun chatterSubscription(badges: List<ChatBadge>): ChatterSubscription? {
     val founder = badges.any { it.setId.equals("founder", ignoreCase = true) }
     val subscriber = badges.firstOrNull { it.setId.equals("subscriber", ignoreCase = true) }

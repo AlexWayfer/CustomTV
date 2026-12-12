@@ -88,6 +88,7 @@ object ChatterLabelsRepository {
         shownLabelIds: Set<String>,
         checkedLabelIds: Set<String>,
         comments: Map<String, String> = emptyMap(),
+        channel: ChatterAssignmentChannel? = null,
     ): JSONArray = mutex.withLock {
         val saved = _credentials.value ?: throw ChatterLabelsException(R.string.chatter_labels_error_not_connected)
         val written = withContext(Dispatchers.IO) {
@@ -98,7 +99,7 @@ object ChatterLabelsRepository {
                 chatter = chatter,
                 shownLabelIds = shownLabelIds,
                 checkedLabelIds = checkedLabelIds,
-                now = Instant.now(),
+                context = ChatterAssignmentContext(now = Instant.now(), channel = channel),
             )
             val assignments = updateChatterAssignmentComments(
                 selected, chatter.userId, comments.filterKeys { it in checkedLabelIds },
@@ -247,8 +248,17 @@ internal fun parseChatterLabels(
         val icon = icons[assignment.optString("labelId")]
         if (userId.isNotBlank() && icon != null) {
             val assignedAt = instantMillisOrNull(assignment.optString("assignedAt"))
-            result.getOrPut(userId) { mutableListOf() }
-                .add(ChatterLabelIcon(icon.id, icon.name, icon.image, assignedAt, chatterAssignmentComment(assignment)))
+            val channel = parseChatterAssignmentChannel(assignment.optJSONObject("channel"))
+            result.getOrPut(userId) { mutableListOf() }.add(
+                ChatterLabelIcon(
+                    id = icon.id,
+                    name = icon.name,
+                    image = icon.image,
+                    assignedAtMillis = assignedAt,
+                    comment = chatterAssignmentComment(assignment),
+                    channel = channel,
+                ),
+            )
         }
     }
     return ChatterLabelsData(icons.values.toList(), result)
@@ -260,7 +270,8 @@ private fun chatterLabelIcon(label: JSONObject): ChatterLabelIcon? {
     val name = label.optString("name")
     val image = decodeChatterLabelIcon(label.optString("icon")) ?: return null
     val script = (label.opt("script") as? String)?.takeIf { it.isNotBlank() }
-    return ChatterLabelIcon(id, name, image, script = script).takeIf { id.isNotBlank() && name.isNotBlank() }
+    return ChatterLabelIcon(id, name, image).withTemplate(script = script)
+        .takeIf { id.isNotBlank() && name.isNotBlank() }
 }
 
 /**
@@ -274,7 +285,7 @@ internal fun reuseChatterLabelImages(data: ChatterLabelsData, previous: List<Cha
     }
     fun ChatterLabelIcon.withImage(): ChatterLabelIcon {
         val image = images[id] ?: return this
-        return if (image === this.image) this else ChatterLabelIcon(id, name, image, assignedAtMillis, comment, script)
+        return if (image === this.image) this else withTemplate(image = image)
     }
     return ChatterLabelsData(
         labels = data.labels.map { it.withImage() },

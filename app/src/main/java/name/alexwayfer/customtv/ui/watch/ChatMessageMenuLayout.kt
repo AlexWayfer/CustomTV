@@ -40,6 +40,7 @@ internal fun rememberChatMessageMenuEnvelope(
     hasMention: Boolean,
     copy: ChatMessageCopyActions?,
     moderation: List<ChatMessageMenuAction>,
+    hasReport: Boolean = false,
 ): IntSize {
     val textMeasurer = rememberTextMeasurer()
     val baseStyle = LocalTextStyle.current
@@ -52,6 +53,7 @@ internal fun rememberChatMessageMenuEnvelope(
     val withNick = stringResource(R.string.chat_copy_with_nick)
     val andPaste = stringResource(R.string.chat_copy_and_paste)
     val moderationLabel = stringResource(R.string.moderation_section)
+    val reportLabel = stringResource(R.string.report_user)
     val moderationLabels = moderation.map { it.label }
     return remember(
         textMeasurer,
@@ -61,6 +63,7 @@ internal fun rememberChatMessageMenuEnvelope(
         hasMention,
         copy != null,
         copy?.onAndPaste != null,
+        hasReport,
         replyLabel,
         mentionLabel,
         copyLabel,
@@ -68,34 +71,27 @@ internal fun rememberChatMessageMenuEnvelope(
         withoutNick,
         withNick,
         andPaste,
+        reportLabel,
         moderationLabel,
         moderationLabels,
     ) {
         val metrics = ChatMenuRowMetrics(textMeasurer, baseStyle, density)
-        val hasPrimaryRows = hasReply || hasMention || copy != null
         val mainRows = buildList {
             if (hasReply) add(metrics.actionRow(replyLabel))
             if (hasMention) add(metrics.actionRow(mentionLabel))
             if (copy != null) add(metrics.submenuRow(copyLabel))
+            if (hasReport) add(metrics.actionRow(reportLabel))
             if (moderationLabels.isNotEmpty()) add(metrics.submenuRow(moderationLabel))
         }
-        val mainDivider = if (moderationLabels.isNotEmpty() && hasPrimaryRows) metrics.dividerPx else 0
+        val mainDivider = if (moderationLabels.isNotEmpty() && mainRows.size > 1) metrics.dividerPx else 0
         combinePages(
             buildList {
                 add(stackRows(mainRows, extraHeightPx = mainDivider))
                 if (copy != null) {
-                    add(
-                        metrics.copyPage(
-                            title = copyTitle,
-                            withoutNick = withoutNick,
-                            withNick = withNick,
-                            andPaste = andPaste.takeIf { copy.onAndPaste != null },
-                        ),
-                    )
+                    val andPasteLabel = andPaste.takeIf { copy.onAndPaste != null }
+                    add(metrics.copyPage(copyTitle, withoutNick, withNick, andPasteLabel))
                 }
-                if (moderationLabels.isNotEmpty()) {
-                    add(metrics.moderationPage(moderationLabel, moderationLabels))
-                }
+                if (moderationLabels.isNotEmpty()) add(metrics.moderationPage(moderationLabel, moderationLabels))
             },
         )
     }

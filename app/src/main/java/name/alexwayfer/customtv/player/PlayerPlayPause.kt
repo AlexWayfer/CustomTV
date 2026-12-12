@@ -11,11 +11,12 @@ internal fun playerPlayback(
     awaitingPlayback: Boolean,
     playbackConfirmed: Boolean,
     offline: Boolean,
+    buffering: Boolean = false,
 ): PlayerPlayback =
     when {
         offline -> PlayerPlayback.Offline
         paused -> PlayerPlayback.Paused
-        awaitingPlayback || !playbackConfirmed -> PlayerPlayback.Starting
+        awaitingPlayback || !playbackConfirmed || buffering -> PlayerPlayback.Starting
         else -> PlayerPlayback.Playing
     }
 

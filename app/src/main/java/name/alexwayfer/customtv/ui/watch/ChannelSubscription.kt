@@ -196,7 +196,7 @@ private fun ChannelSubscriptionReadEffects(
         chatViewModel.liveIrcMessages.collect { message ->
             if (!messageGrantsOwnSubscription(message, userId)) return@collect
             val unlocked = subscriptionUnlockedInSession(checkedState.value(), SubForChatMode.Subscribed, true)
-            if (unlocked) launch { refreshEmotesState.value() }
+            if (unlocked) this@LaunchedEffect.launch { refreshEmotesState.value() }
             updateState.value(SubForChatMode.Subscribed, unlocked)
         }
     }

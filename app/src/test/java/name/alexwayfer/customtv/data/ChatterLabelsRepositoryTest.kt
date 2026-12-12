@@ -120,6 +120,28 @@ class ChatterLabelsRepositoryTest {
     }
 
     @Test
+    fun readsAssignmentChannelAndIgnoresBlankOrBrokenOne() {
+        val labels = JSONArray("""[{"id":"friend","name":"Friend","icon":"data:image/png;base64,AQID"}]""")
+        val assignments = JSONArray(
+            """[
+                {"userId":"1","labelId":"friend","channel":{"id":"42","login":" Forsen "}},
+                {"userId":"2","labelId":"friend","channel":{"id":"99"}},
+                {"userId":"3","labelId":"friend","channel":{"login":"NymN"}},
+                {"userId":"4","labelId":"friend","channel":{"id":" ","login":""}},
+                {"userId":"5","labelId":"friend","channel":"forsen"}
+            ]""",
+        )
+
+        val result = parseChatterLabels(labels, assignments).byUserId
+
+        assertEquals(ChatterAssignmentChannel("42", "forsen"), result.getValue("1").single().channel)
+        assertEquals(ChatterAssignmentChannel("99", null), result.getValue("2").single().channel)
+        assertEquals(ChatterAssignmentChannel(null, "nymn"), result.getValue("3").single().channel)
+        assertNull(result.getValue("4").single().channel)
+        assertNull(result.getValue("5").single().channel)
+    }
+
+    @Test
     fun savingRemovesUncheckedKeepsCheckedTimeAndAppendsNewOne() {
         val assignments = JSONArray(
             """[
@@ -134,7 +156,7 @@ class ChatterLabelsRepositoryTest {
             chatter = chatter,
             shownLabelIds = setOf("gone", "kept", "new"),
             checkedLabelIds = setOf("kept", "new"),
-            now = Instant.parse("2026-10-05T11:19:00.123456Z"),
+            context = ChatterAssignmentContext(Instant.parse("2026-10-05T11:19:00.123456Z")),
         )
 
         assertEquals(3, result.length())
@@ -146,6 +168,44 @@ class ChatterLabelsRepositoryTest {
         assertEquals("Chatter", added.getString("username"))
         assertEquals("new", added.getString("labelId"))
         assertEquals("2026-10-05T11:19:00.123Z", added.getString("assignedAt"))
+    }
+
+    @Test
+    fun savingRecordsChannelForNewAssignmentPreservesOtherChannelAndUpdatesSameChannel() {
+        val assignments = JSONArray(
+            """[
+                {"userId":"123","labelId":"other","channel":{"id":"1","login":"other_ch"}},
+                {"userId":"123","labelId":"same_id","channel":{"id":"42","login":"old_login"}},
+                {"userId":"123","labelId":"same_login","channel":{"login":"forsen"}}
+            ]""",
+        )
+
+        val result = updateChatterAssignments(
+            assignments = assignments,
+            chatter = chatter,
+            shownLabelIds = setOf("other", "same_id", "same_login", "new"),
+            checkedLabelIds = setOf("other", "same_id", "same_login", "new"),
+            context = ChatterAssignmentContext(
+                now = Instant.parse("2026-10-05T11:19:00.000Z"),
+                channel = ChatterAssignmentChannel(id = "42", login = "forsen"),
+            ),
+        )
+
+        assertEquals(4, result.length())
+        assertEquals("other_ch", result.getJSONObject(0).getJSONObject("channel").getString("login"))
+        assertEquals("1", result.getJSONObject(0).getJSONObject("channel").getString("id"))
+
+        val sameIdChannel = result.getJSONObject(1).getJSONObject("channel")
+        assertEquals("42", sameIdChannel.getString("id"))
+        assertEquals("forsen", sameIdChannel.getString("login"))
+
+        val sameLoginChannel = result.getJSONObject(2).getJSONObject("channel")
+        assertEquals("42", sameLoginChannel.getString("id"))
+        assertEquals("forsen", sameLoginChannel.getString("login"))
+
+        val addedChannel = result.getJSONObject(3).getJSONObject("channel")
+        assertEquals("42", addedChannel.getString("id"))
+        assertEquals("forsen", addedChannel.getString("login"))
     }
 
     @Test
@@ -162,7 +222,7 @@ class ChatterLabelsRepositoryTest {
             chatter = chatter,
             shownLabelIds = setOf("shown"),
             checkedLabelIds = emptySet(),
-            now = Instant.EPOCH,
+            context = ChatterAssignmentContext(Instant.EPOCH),
         )
 
         assertEquals(1, result.length())
@@ -183,7 +243,7 @@ class ChatterLabelsRepositoryTest {
             chatter = chatter,
             shownLabelIds = setOf("friend"),
             checkedLabelIds = setOf("friend"),
-            now = Instant.EPOCH,
+            context = ChatterAssignmentContext(Instant.EPOCH),
         )
 
         assertEquals(1, result.length())

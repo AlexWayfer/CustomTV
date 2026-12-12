@@ -36,6 +36,7 @@ internal fun ChatterLabelAssigneeComment(
     assignee: ChatterLabelAssignee,
     enabled: Boolean,
     onSave: suspend (String) -> UiText?,
+    commentSuggestions: List<String> = emptyList(),
     content: @Composable RowScope.() -> Unit,
 ) {
     var expanded by rememberSaveable(assignee.comment) { mutableStateOf(assignee.comment.isNotEmpty()) }
@@ -66,6 +67,7 @@ internal fun ChatterLabelAssigneeComment(
                 comment = comment,
                 enabled = enabled && !saving,
                 error = error,
+                commentSuggestions = commentSuggestions,
                 onChange = { edited = it; error = null },
                 onSave = {
                     saving = true
@@ -93,6 +95,7 @@ private fun AssigneeCommentEditor(
     comment: String,
     enabled: Boolean,
     error: UiText?,
+    commentSuggestions: List<String>,
     onChange: (String) -> Unit,
     onSave: () -> Unit,
 ) {
@@ -104,6 +107,7 @@ private fun AssigneeCommentEditor(
                 enabled = enabled,
                 onValueChange = onChange,
                 modifier = Modifier.weight(1f),
+                suggestions = commentSuggestions,
             )
             IconButton(enabled = enabled && comment != assignee.comment, onClick = onSave) {
                 Icon(

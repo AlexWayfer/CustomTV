@@ -37,6 +37,7 @@ import name.alexwayfer.customtv.ui.home.homeChannelTarget
 import name.alexwayfer.customtv.ui.settings.SettingsScrollTarget
 import name.alexwayfer.customtv.ui.theme.appColors
 import name.alexwayfer.customtv.ui.watch.OneShotRequest
+import name.alexwayfer.customtv.ui.watch.PlayerSheetReturn
 import name.alexwayfer.customtv.ui.watch.hiddenAtFullSize
 import name.alexwayfer.customtv.ui.whispers.WhispersSection
 
@@ -190,9 +191,23 @@ private fun AppSectionPage(scene: AppScene, page: AppSection) {
     if (page == AppSection.Whispers) {
         WhispersSection(
             onConversationOpenChange = { shell.whisperConversationOpen = it },
-            onClosed = {
-                shell.section = shell.sectionBeforeWhispers
-                if (shell.expandPlayerAfterWhispers) shell.player = shell.player.returnedFromWhispers(scene.watching)
+            onClosed = { returnCard ->
+                val canFadePlayer = shell.expandPlayerAfterWhispers && scene.watching && !scene.inPip
+                if (canFadePlayer && shell.whisperConversationOpen) {
+                    if (returnCard != null) {
+                        shell.playerSheetReopen = OneShotRequest(PlayerSheetReturn.WhisperChatter(returnCard))
+                    }
+                    shell.settingsOverPlayer = PlayerSettingsFade.Closing
+                    shell.player = shell.player.returnedFromWhispers(true)
+                } else {
+                    shell.section = shell.sectionBeforeWhispers
+                    if (shell.expandPlayerAfterWhispers) {
+                        shell.player = shell.player.returnedFromWhispers(scene.watching)
+                        if (returnCard != null) {
+                            shell.playerSheetReopen = OneShotRequest(PlayerSheetReturn.WhisperChatter(returnCard))
+                        }
+                    }
+                }
                 shell.expandPlayerAfterWhispers = false
             },
             onOpenChannel = { channel ->

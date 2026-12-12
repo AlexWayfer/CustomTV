@@ -27,7 +27,6 @@ internal fun ChatterCardModeration(
     tools: ChatterModTools,
     displayName: String,
     message: ChatMessage?,
-    renderMessage: @Composable (ChatMessage) -> Unit,
     onOpenLogs: (tab: Int) -> Unit,
     onShoutoutGiven: () -> Unit,
     modifier: Modifier = Modifier,

@@ -39,14 +39,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChatterLabelAssignee
 import name.alexwayfer.customtv.data.ChatterLabelProblem
+import name.alexwayfer.customtv.data.ChatterLabelsRepository
 import name.alexwayfer.customtv.data.EditableChatterLabel
 import name.alexwayfer.customtv.data.decodeChatterLabelIcon
 import name.alexwayfer.customtv.ui.UiText
 import name.alexwayfer.customtv.ui.components.PaddedOutlinedTextField
+import name.alexwayfer.customtv.ui.components.chatterLabelCommentSuggestions
 import sh.calvin.reorderable.ReorderableListItemScope
 
 /**
@@ -109,7 +112,19 @@ internal fun ReorderableListItemScope.ChatterLabelCard(
                 }
             }
             ChatterLabelShownInChat(label.enabled, enabled, onEnabledChange)
-            ChatterLabelAssignees(assignees, searching, enabled, onChatterTap, onChatterDelete, onCommentSave)
+            val labelsByUserId by ChatterLabelsRepository.labelsByUserId.collectAsStateWithLifecycle()
+            val commentSuggestions = remember(labelsByUserId, label.id) {
+                chatterLabelCommentSuggestions(labelsByUserId, label.id)
+            }
+            ChatterLabelAssignees(
+                assignees = assignees,
+                searching = searching,
+                enabled = enabled,
+                onChatterTap = onChatterTap,
+                onChatterDelete = onChatterDelete,
+                onCommentSave = onCommentSave,
+                commentSuggestions = commentSuggestions,
+            )
         }
     }
 }

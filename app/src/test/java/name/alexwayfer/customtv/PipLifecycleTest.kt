@@ -157,4 +157,25 @@ class PipLifecycleTest {
         pip.onResume(isInPictureInPictureMode = false)
         assertFalse(pip.enteringPictureInPicture.value)
     }
+
+    @Test
+    fun leavingPipForBackgroundAudioSkipsCloseCheckAndResumeAfterClose() {
+        val pip = PipLifecycle()
+        pip.onModeChanged(true)
+
+        pip.onBackgroundAudio()
+        pip.onModeChanged(false)
+        assertFalse(pip.inPictureInPicture.value)
+        assertFalse(pip.shouldScheduleCloseCheck(screenOn = true, changingConfigurations = false))
+        assertEquals(
+            PipCloseCheck.Ignore,
+            pip.checkClose(
+                stillStopped = true,
+                screenOn = true,
+                changingConfigurations = false,
+                isInPictureInPictureMode = false,
+            ),
+        )
+        assertFalse(pip.onResume(isInPictureInPictureMode = false))
+    }
 }

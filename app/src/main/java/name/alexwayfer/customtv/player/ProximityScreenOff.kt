@@ -1,5 +1,6 @@
 package name.alexwayfer.customtv.player
 
+import android.content.res.Configuration
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -7,8 +8,11 @@ import android.hardware.SensorManager
 import android.os.PowerManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,6 +23,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import name.alexwayfer.customtv.data.AppSettings
 import name.alexwayfer.customtv.data.AppSettingsStore
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -29,10 +34,16 @@ private const val DISPLAY_PROXIMITY_THRESHOLD_CM = 5f
 private val ProximityBlankingDelay = 3.seconds
 
 internal fun shouldBlankPlayerScreen(
-    settingEnabled: Boolean?,
+    settings: AppSettings?,
     inPictureInPicture: Boolean,
     supported: Boolean,
-): Boolean = settingEnabled == true && !inPictureInPicture && supported
+    landscape: Boolean = false,
+    alreadyBlanked: Boolean = false,
+): Boolean =
+    settings?.blankScreenOnProximity == true &&
+        !inPictureInPicture &&
+        supported &&
+        (!landscape || settings.blankScreenOnProximityInLandscape || alreadyBlanked)
 
 internal fun proximityCovered(distance: Float, maximumRange: Float): Boolean =
     distance >= 0f && distance < minOf(maximumRange, DISPLAY_PROXIMITY_THRESHOLD_CM)
@@ -47,7 +58,9 @@ internal fun ProximityScreenOff(inPictureInPicture: Boolean) {
     val power = remember(context) { context.getSystemService(PowerManager::class.java) } ?: return
     val supported = remember(power) { power.supportsProximityScreenOff() }
     val settings by AppSettingsStore.restored.collectAsStateWithLifecycle()
-    if (!shouldBlankPlayerScreen(settings?.blankScreenOnProximity, inPictureInPicture, supported)) return
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var screenBlanked by remember { mutableStateOf(false) }
+    if (!shouldBlankPlayerScreen(settings, inPictureInPicture, supported, landscape, screenBlanked)) return
     val sensors = remember(context) { context.getSystemService(SensorManager::class.java) } ?: return
     val proximity = remember(sensors) { sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY) } ?: return
     val scope = rememberCoroutineScope()
@@ -59,18 +72,26 @@ internal fun ProximityScreenOff(inPictureInPicture: Boolean) {
             try {
                 sensors.coveredReadings(proximity).delayedProximityScreenOff().collect { covered ->
                     if (covered) {
-                        // Keep the screen off until uncovered. Cancellation releases the lock in finally.
-                        @Suppress("WakelockTimeout")
-                        wakeLock.acquire()
-                    } else if (wakeLock.isHeld) {
-                        wakeLock.release()
+                        if (!wakeLock.isHeld) {
+                            // Keep the screen off until uncovered. Cancellation releases the lock in finally.
+                            @Suppress("WakelockTimeout")
+                            wakeLock.acquire()
+                        }
+                        screenBlanked = true
+                    } else {
+                        if (wakeLock.isHeld) wakeLock.release()
+                        screenBlanked = false
                     }
                 }
             } finally {
                 if (wakeLock.isHeld) wakeLock.release()
+                screenBlanked = false
             }
         }
-        onPauseOrDispose { job.cancel() }
+        onPauseOrDispose {
+            screenBlanked = false
+            job.cancel()
+        }
     }
 }
 

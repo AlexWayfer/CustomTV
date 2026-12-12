@@ -1,5 +1,49 @@
 # CustomTV (free version)
 
+## v1.24.0 (2026-12-12)
+
+*   Add an audio-only button to live stream Picture-in-Picture
+*   Switch fullscreen chat mode by double-tapping the video
+*   Show stream info at the top of the fullscreen player
+*   Hide the paid promotion notice with player controls
+*   Make player notices more compact
+*   Add Report to the chat message menu
+*   Add Share to the chat link menu
+*   Move chat moderators into a standalone sheet
+*   Show the moderator count in the chat menu
+*   Move chat modes into a standalone sheet
+*   Move chat appearance settings into a subpage
+*   Show the paused-scroll status and new message count on two lines
+*   Fill the full chat height in chatter card messages and mentions
+*   Use a single top progress bar when loading the chatter card
+*   Disable proximity screen blanking in landscape by default
+*   Keep the player's play/pause button in sync with playback
+*   Hide the center pause button while buffering
+*   Hide chat autocomplete when the message field loses focus
+*   Close the chatter card when entering Picture-in-Picture
+
+### Russian
+
+*   В «Картинку в картинке» для прямых трансляций добавлена кнопка «Только звук»
+*   Двойное нажатие по видео в полноэкранном режиме переключает режим чата
+*   Информация о стриме в полноэкранном режиме теперь показывается сверху
+*   Уведомление о платной рекламе скрывается вместе с управлением плеером
+*   Уведомления в плеере стали компактнее
+*   В меню сообщений чата добавлено действие «Пожаловаться»
+*   В меню ссылок чата добавлено действие «Поделиться»
+*   Список модераторов чата вынесен в отдельную шторку
+*   Количество модераторов теперь показывается в меню чата
+*   Режимы чата вынесены в отдельную шторку
+*   Настройки оформления чата вынесены на подстраницу
+*   Статус паузы прокрутки и счётчик новых сообщений теперь отображаются в две строки
+*   Сообщения и упоминания в карточке чаттера теперь занимают всю высоту чата
+*   При загрузке карточки чаттера показывается единый верхний индикатор прогресса
+*   Отключение экрана по датчику приближения в альбомной ориентации выключено по умолчанию
+*   Кнопка воспроизведения/паузы в плеере теперь синхронизирована с состоянием видео
+*   Центральная кнопка паузы больше не показывается во время буферизации
+*   Автодополнение в чате скрывается при потере фокуса полем ввода
+*   Карточка чаттера сразу закрывается при переходе в «Картинку в картинке»
+
 ## v1.23.1 (2026-12-08)
 
 *   Long-pressing a message in the chatter card now opens its menu

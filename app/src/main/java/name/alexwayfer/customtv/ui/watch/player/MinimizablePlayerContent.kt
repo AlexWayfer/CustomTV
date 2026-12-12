@@ -3,6 +3,7 @@ package name.alexwayfer.customtv.ui.watch.player
 import name.alexwayfer.customtv.ui.watch.LocalChatSheetMaxHeightPx
 import name.alexwayfer.customtv.ui.watch.LocalPlayerContentFullscreen
 import name.alexwayfer.customtv.ui.watch.LocalPlayerContentHidden
+import name.alexwayfer.customtv.ui.watch.LocalPlayerExpanding
 import name.alexwayfer.customtv.ui.watch.blockClicks
 import name.alexwayfer.customtv.ui.watch.chatSheetMaxHeightPx
 import name.alexwayfer.customtv.ui.watch.hiddenAtFullSize
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -51,12 +53,14 @@ internal fun PlayerContentArea(
         { chatSheetMaxHeightPx(playerLayout.containerHeightPx, playerLayout.playerBottomPx()) }
     }
     val contentHidden = playerContentHidden(
-        inPictureInPicture = scene.inPictureInPicture,
+        inPictureInPicture = scene.inPictureInPicture || scene.enteringPictureInPicture,
         compactSettled = scene.compactSettled,
         fullscreenChatHidden = scene.fullscreenActive && layout.chat == null,
     )
+    val expanding by remember(scene) { derivedStateOf { scene.progress > 0f } }
     CompositionLocalProvider(
         LocalPlayerContentHidden provides contentHidden,
+        LocalPlayerExpanding provides expanding,
         LocalPlayerContentFullscreen provides scene.fullscreenActive,
         LocalChatSheetMaxHeightPx provides chatSheetMaxHeightPx,
         LocalOnBackPressedDispatcherOwner provides
@@ -141,7 +145,7 @@ private fun Modifier.playerContent(
 ): Modifier = this
     .hiddenAtFullSize(hidden, frame.contentConstraints ?: frame.constraints)
     .fillMaxSize()
-    .hiddenStreamContentShift(scene.streamHiding, scene::fullscreenInfoRoomPx)
+    .hiddenStreamContentShift(scene.streamHiding)
     .then(
         layout.chat?.let { chat -> Modifier.fullscreenChatFrame(scene, frame, layout, chat) }
             // In landscape, the stream info and the chat keep clear of the display cutout at the side.

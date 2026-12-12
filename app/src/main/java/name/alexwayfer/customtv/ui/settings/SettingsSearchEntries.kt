@@ -19,6 +19,8 @@ internal fun settingsSearchEntries(
     if (proximityScreenOffSupported) {
         add(SettingsSearchEntry(SettingsPage.Playback, R.string.blank_screen_on_proximity,
             R.string.blank_screen_on_proximity_hint))
+        add(SettingsSearchEntry(SettingsPage.Playback, R.string.blank_screen_on_proximity_in_landscape,
+            anchorTitle = R.string.blank_screen_on_proximity))
     }
     add(SettingsSearchEntry(SettingsPage.ChatterLabels, R.string.chatter_labels, R.string.chatter_labels_hint))
     add(SettingsSearchEntry(SettingsPage.ChatterLabels, R.string.chatter_labels_token,

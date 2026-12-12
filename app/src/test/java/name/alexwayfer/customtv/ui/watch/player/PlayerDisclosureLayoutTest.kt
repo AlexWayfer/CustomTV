@@ -15,73 +15,110 @@ class PlayerDisclosureLayoutTest {
     @Test
     fun outsideFullScreenThePlaqueClearsTheMinimizeAndSleepTimerButtons() {
         assertEquals(
-            PlayerDisclosureRoom(startDp = 52, endDp = 52),
-            room(fullscreen = false, bounds = null, overlayChat = FullscreenOverlayChatHeight.None),
+            PlayerDisclosureRoom(startDp = 52, endDp = 52, topDp = 8, alignStart = false),
+            PlayerDisclosureRoom(),
         )
     }
 
     @Test
-    fun inFullScreenWithoutOverlaidChatThePlaqueClearsBothTopRightButtons() {
+    fun inFullScreenWithoutOverlaidChatThePlaqueSitsBelowTheStreamInfoOnTheRight() {
+        // 180 px of stream info at density 2 is 90 dp, plus a 4 dp gap; 14 dp matches the panel's side padding.
+        val expected = PlayerDisclosureRoom(startDp = 14, endDp = 14, topDp = 94, alignStart = false)
         assertEquals(
-            PlayerDisclosureRoom(startDp = 8, endDp = 96),
-            room(fullscreen = true, bounds = null, overlayChat = FullscreenOverlayChatHeight.None),
-        )
-        assertEquals(
-            PlayerDisclosureRoom(startDp = 8, endDp = 96),
-            room(fullscreen = true, bounds = columnRight, overlayChat = FullscreenOverlayChatHeight.None),
-        )
-        assertEquals(
-            PlayerDisclosureRoom(startDp = 8, endDp = 96),
-            room(fullscreen = true, bounds = columnLeft, overlayChat = FullscreenOverlayChatHeight.None),
+            expected,
+            room(bounds = null, overlayChat = FullscreenOverlayChatHeight.None),
         )
     }
 
     @Test
-    fun aCompactOverlaidChatLeavesThePlaqueAtTheVideoCorners() {
+    fun aColumnChatLiftsTheStreamInfoIntoTheTopLetterboxAndRaisesThePlaque() {
+        // The 1300 × 731 video centers at videoY = 84 px; only 180 - 84 = 96 px (48 dp) overlaps the video, + 4 dp gap.
+        val expected = PlayerDisclosureRoom(startDp = 14, endDp = 14, topDp = 52, alignStart = false)
         assertEquals(
-            PlayerDisclosureRoom(startDp = 8, endDp = 96),
-            room(fullscreen = true, bounds = overlayRight, overlayChat = FullscreenOverlayChatHeight.Compact),
+            expected,
+            room(bounds = columnRight, overlayChat = FullscreenOverlayChatHeight.None),
         )
         assertEquals(
-            PlayerDisclosureRoom(startDp = 8, endDp = 96),
-            room(fullscreen = true, bounds = overlayLeft, overlayChat = FullscreenOverlayChatHeight.Compact),
+            expected,
+            room(bounds = columnLeft, overlayChat = FullscreenOverlayChatHeight.None),
         )
-    }
-
-    @Test
-    fun aFullOverlaidChatOnTheRightPushesThePlaquePastTheShiftedButtons() {
-        // 500 px of chat over the right of a centered 1600 px video at density 2 is 250 dp, plus 96 dp for the buttons.
+        // When the top letterbox holds the whole header, the plaque stays 8 dp inside the video's top edge.
         assertEquals(
-            PlayerDisclosureRoom(startDp = 8, endDp = 346),
-            room(fullscreen = true, bounds = overlayRight, overlayChat = FullscreenOverlayChatHeight.Full),
+            PlayerDisclosureRoom(startDp = 14, endDp = 14, topDp = 8, alignStart = false),
+            room(bounds = columnRight, overlayChat = FullscreenOverlayChatHeight.None, infoHeightPx = 80),
         )
     }
 
     @Test
-    fun aFullOverlaidChatOnTheLeftPushesThePlaquesLeftLimitInward() {
-        // 500 px of chat over the left of a centered 1600 px video at density 2 is 250 dp, plus an 8 dp gap.
+    fun anOverlaidChatOnTheRightMovesThePlaqueBelowTheStreamInfoToTheLeft() {
+        // 500 px of right chat over a centered 1600 px video at density 2 is 250 dp, plus an 8 dp gap.
+        val expected = PlayerDisclosureRoom(startDp = 14, endDp = 258, topDp = 94, alignStart = true)
         assertEquals(
-            PlayerDisclosureRoom(startDp = 258, endDp = 96),
-            room(fullscreen = true, bounds = overlayLeft, overlayChat = FullscreenOverlayChatHeight.Full),
+            expected,
+            room(bounds = overlayRight, overlayChat = FullscreenOverlayChatHeight.Compact),
+        )
+        assertEquals(
+            expected,
+            room(bounds = overlayRight, overlayChat = FullscreenOverlayChatHeight.Full),
         )
     }
 
     @Test
-    fun typingInAnOverlaidChatKeepsTheRightButtonsRoomAndFreesTheLeft() {
+    fun anOverlaidChatOnTheLeftKeepsThePlaqueBelowTheStreamInfoOnTheRight() {
+        // 500 px of left chat over a centered 1600 px video at density 2 is 250 dp, plus an 8 dp gap.
+        val expected = PlayerDisclosureRoom(startDp = 258, endDp = 14, topDp = 94, alignStart = false)
         assertEquals(
-            PlayerDisclosureRoom(startDp = 8, endDp = 346),
-            room(fullscreen = true, bounds = overlayRight, overlayChat = FullscreenOverlayChatHeight.None),
+            expected,
+            room(bounds = overlayLeft, overlayChat = FullscreenOverlayChatHeight.Compact),
         )
         assertEquals(
-            PlayerDisclosureRoom(startDp = 8, endDp = 96),
-            room(fullscreen = true, bounds = overlayLeft, overlayChat = FullscreenOverlayChatHeight.None),
+            expected,
+            room(bounds = overlayLeft, overlayChat = FullscreenOverlayChatHeight.Full),
+        )
+    }
+
+    @Test
+    fun typingOrZoomingSuppressesTheStreamInfoAndKeepsThePlaqueAtTheTopClearOfButtons() {
+        // Typing shrinks the video beside the chat (`overlayChat = None`), leaving only the corner buttons to clear.
+        assertEquals(
+            PlayerDisclosureRoom(startDp = 8, endDp = 96, topDp = 8, alignStart = false),
+            room(
+                bounds = overlayRight,
+                overlayChat = FullscreenOverlayChatHeight.None,
+                infoHeightPx = 0,
+            ),
+        )
+        assertEquals(
+            PlayerDisclosureRoom(startDp = 8, endDp = 96, topDp = 8, alignStart = false),
+            room(
+                bounds = overlayLeft,
+                overlayChat = FullscreenOverlayChatHeight.None,
+                infoHeightPx = 0,
+            ),
+        )
+        // Zooming with a full overlaid chat keeps the video behind the chat, so the plaque clears both.
+        assertEquals(
+            PlayerDisclosureRoom(startDp = 8, endDp = 346, topDp = 8, alignStart = false),
+            room(
+                bounds = overlayRight,
+                overlayChat = FullscreenOverlayChatHeight.Full,
+                infoHeightPx = 0,
+            ),
+        )
+        assertEquals(
+            PlayerDisclosureRoom(startDp = 258, endDp = 96, topDp = 8, alignStart = false),
+            room(
+                bounds = overlayLeft,
+                overlayChat = FullscreenOverlayChatHeight.Full,
+                infoHeightPx = 0,
+            ),
         )
     }
 
     private fun room(
-        fullscreen: Boolean,
         bounds: FullscreenChatBounds?,
         overlayChat: FullscreenOverlayChatHeight,
+        infoHeightPx: Int = 180,
     ): PlayerDisclosureRoom {
         val rest = fullscreenPlacement(
             bounds = bounds,
@@ -90,12 +127,12 @@ class PlayerDisclosureLayoutTest {
             keyboard = FullscreenKeyboard(),
             insets = FullscreenChatInsets(controlBarPx = 0),
         )
-        return playerDisclosureRoom(
-            fullscreen = fullscreen,
+        return fullscreenDisclosureRoom(
             bounds = bounds,
             rest = rest,
             overlayChat = overlayChat,
             density = 2f,
+            infoHeightPx = infoHeightPx,
         )
     }
 }

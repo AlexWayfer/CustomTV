@@ -59,7 +59,11 @@
     <string name="chat_input_logged_out">Войдите, чтобы писать в чат</string>
     <string name="chat_rules_title">Правила чата</string>
     <string name="view_chat_rules">Правила чата</string>
+    <string name="chat_appearance">Внешний вид чата</string>
     <string name="chat_moderators">Модераторы</string>
+    <string name="chat_moderators_none">Не назначены</string>
+    <string name="chat_moderators_summary_presence">В чате %1$d из %2$d</string>
+    <string name="chat_moderators_summary_total">Всего %1$d</string>
     <string name="chat_moderators_empty">На этом канале нет модераторов</string>
     <string name="chat_moderator_in_chat">В чате</string>
     <string name="chat_moderator_not_in_chat">Не в чате</string>
@@ -159,13 +163,19 @@
     <string name="chat_reconnecting">Переподключение к чату…</string>
     <string name="chat_connected">Подключено к чату.</string>
     <string name="chat_more_messages_below">Ниже есть новые сообщения</string>
+    <string name="chat_paused_due_to_scroll">Чат остановлен из-за прокрутки</string>
+    <plurals name="chat_more_new_messages">
+        <item quantity="one">%d новое сообщение</item>
+        <item quantity="few">%d новых сообщения</item>
+        <item quantity="many">%d новых сообщений</item>
+        <item quantity="other">%d новых сообщений</item>
+    </plurals>
     <string name="chat_announcement">Объявление</string>
     <string name="chat_first_time_chatter">Впервые в чате</string>
     <string name="report_user">Пожаловаться</string>
     <string name="chatter_card_account_created">Аккаунт создан</string>
     <string name="chatter_card_following_since">Фолловер с</string>
     <string name="chatter_card_not_following">Не фолловер</string>
-    <string name="chatter_card_follow_loading">Загрузка даты фоллова</string>
     <plurals name="chatter_card_age_years">
         <item quantity="one">%d год</item>
         <item quantity="few">%d года</item>
@@ -225,8 +235,10 @@
     <string name="chatter_card_socials">Соцсети</string>
     <string name="chatter_card_labels">Метки</string>
     <string name="chatter_card_no_labels">Меток нет</string>
-    <string name="chatter_card_labels_manage">Изменить</string>
     <string name="chatter_card_labels_save">Сохранить</string>
+    <string name="chatter_card_labels_saved">Сохранено!</string>
+    <string name="chatter_label_assigned_on_channel">на @%1$s</string>
+    <string name="chatter_label_assigned_at_on_channel">%1$s на @%2$s</string>
     <string name="chatter_check_run">Проверить</string>
     <string name="chatter_check_running">Проверяем…</string>
     <string name="chatter_check_stop">Остановить</string>
@@ -514,7 +526,7 @@
     <string name="profile_home">Главная</string>
     <string name="profile_videos">Видео</string>
     <string name="profile_clips">Клипы</string>
-    <string name="chatter_card_whisper">Шёпот</string>
+    <string name="chatter_card_whisper">Шепнуть</string>
     <string name="profile_message_logs">Открыть логи сообщений</string>
     <string name="moderation_section">Модерация</string>
     <string name="settings_section_notifications">Уведомления</string>
@@ -668,6 +680,7 @@
     <string name="player_pause">Пауза</string>
     <string name="player_seek_back_10">Перемотать на 10 секунд назад</string>
     <string name="player_seek_forward_10">Перемотать на 10 секунд вперёд</string>
+    <string name="player_audio_only">Только звук</string>
     <string name="player_zoom_reset">Сбросить масштаб</string>
     <string name="sleep_timer">Таймер сна</string>
     <string name="sleep_timer_on">Включён</string>
@@ -686,6 +699,7 @@
     <string name="chat_text_size">Размер текста</string>
     <string name="refresh_emotes_and_labels">Обновить эмоуты и метки</string>
     <string name="chat_copy">Копировать</string>
+    <string name="chat_share_link">Поделиться</string>
     <string name="chat_copy_title">Копирование</string>
     <string name="chat_copy_without_nick">Без ника</string>
     <string name="chat_copy_with_nick">С ником</string>
@@ -879,6 +893,7 @@
     <string name="gesture_mini_player_sideways_result">Закрывает его</string>
     <string name="gesture_fullscreen_down">Свайп видео вниз</string>
     <string name="gesture_fullscreen_down_result">Выход из полного экрана</string>
+    <string name="gesture_video_double_tap">Двойной тап по видео</string>
     <string name="gesture_chat_to_edge">Свайп чата к своему краю</string>
     <string name="gesture_chat_to_edge_result">Скрывает его</string>
     <string name="gesture_chat_across">Свайп чата через экран</string>
@@ -892,6 +907,7 @@
     <string name="gesture_hint_minimize">Совет: чтобы свернуть плеер, смахните его вниз</string>
     <string name="gesture_hint_enter_fullscreen">Совет: чтобы открыть полный экран, смахните плеер вверх</string>
     <string name="gesture_hint_exit_fullscreen">Совет: чтобы выйти из полного экрана, смахните видео вниз</string>
+    <string name="gesture_hint_fullscreen_chat_mode">Совет: чтобы переключить режим чата, дважды нажмите на видео</string>
     <string name="gesture_hint_fullscreen_chat_side">Совет: чтобы перенести чат на другую сторону, перетащите его через экран</string>
     <string name="gesture_hint_fullscreen_chat_hide">Совет: чтобы скрыть чат, смахните его к краю, а свайп по видео вернёт его</string>
     <string name="gesture_hint_hide_stream">Совет: чтобы скрыть стрим, смахните плашку под ним вверх, а вниз — чтобы вернуть</string>
@@ -928,6 +944,7 @@
     <string name="settings_search_paints_keywords">краски раскраски цвет ника</string>
     <string name="gesture_hint_preview_image_zoom">Масштаб изображения можно менять щипком или двойным нажатием.</string>
     <string name="gesture_hint_preview_image_close">Изображение можно закрыть смахиванием вверх или вниз.</string>
+    <string name="gesture_hint_preview_image_menu">Меню изображения можно открыть долгим нажатием на него.</string>
     <string name="settings_section_privacy">Конфиденциальность</string>
     <string name="activity_statistics">Статистика использования</string>
     <string name="activity_statistics_hint">Отправлять разработчику факт использования за день, случайный идентификатор установки, версии приложения и Android. История просмотра и сообщения не отправляются.</string>

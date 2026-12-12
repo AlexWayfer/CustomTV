@@ -11,7 +11,7 @@ internal fun WhispersBackground(userId: String?, onOpenRequested: () -> Unit) = 
 @Composable
 internal fun WhispersSection(
     onConversationOpenChange: (Boolean) -> Unit,
-    onClosed: () -> Unit,
+    onClosed: (ChatterCardRequest?) -> Unit,
     onOpenChannel: (ChannelPreview) -> Unit,
     onOpenChatterCard: ((ChatterCardRequest) -> Unit)?,
     onOpenSettings: () -> Unit,

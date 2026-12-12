@@ -108,10 +108,9 @@ internal fun subscriptionUnlockedInSession(
     previous: SubForChatMode,
     next: SubForChatMode,
     liveNotice: Boolean = false,
-): Boolean {
-    if (next != SubForChatMode.Subscribed || previous == SubForChatMode.Subscribed) return false
-    return liveNotice || previous == SubForChatMode.NotSubscribed
-}
+): Boolean = next == SubForChatMode.Subscribed &&
+    previous != SubForChatMode.Subscribed &&
+    (liveNotice || previous == SubForChatMode.NotSubscribed)
 
 /** Whether a live chat notice announces a subscription for [ownUserId] in the open channel. */
 internal fun messageGrantsOwnSubscription(message: ChatMessage, ownUserId: String?): Boolean =

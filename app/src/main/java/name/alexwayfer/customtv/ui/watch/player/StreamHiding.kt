@@ -24,7 +24,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.Constraints
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -71,13 +70,6 @@ internal class StreamHiding(
 
     /** The stream is all out of sight. */
     val fullyHidden: Boolean by derivedStateOf { fraction >= 1f }
-
-    /**
-     * In landscape the full screen stream info stays under the video while the stream slides out of full screen from
-     * it, or back to it; the stream info over the chat takes over once the stream is on its way to hiding.
-     */
-    val keepsFullscreenInfo: Boolean
-        get() = overScreen && partlyHidden && !hidden
 
     /** How much of the player's room over the stream info is closed; read when laid out. */
     val roomClosed: Float
@@ -253,27 +245,12 @@ internal fun Modifier.hiddenStreamMotion(hiding: StreamHiding?, collapse: Float)
 
 /**
  * In landscape, moves the stream info and the chat down under the video as it comes over them, and back up as it
- * leaves; [roomPx] is the full screen stream info's room under the video, read when drawn. The layer exists only
- * while some of the stream is hidden there.
+ * leaves. The layer exists only while some of the stream is hidden there.
  */
-internal fun Modifier.hiddenStreamContentShift(hiding: StreamHiding?, roomPx: () -> Int): Modifier {
+internal fun Modifier.hiddenStreamContentShift(hiding: StreamHiding?): Modifier {
     if (hiding == null || !hiding.overScreen || !hiding.partlyHidden) return this
-    return graphicsLayer {
-        translationY = hiddenStreamContentShiftPx(size.height, hiding.fraction, overScreen = true, roomPx = roomPx())
-    }
+    return graphicsLayer { translationY = hiddenStreamContentShiftPx(size.height, hiding.fraction, overScreen = true) }
 }
-
-/**
- * Lays out the video that covers the screen while the stream slides out of full screen or back, [widthPx] by
- * [heightPx] but the full screen stream info's room under it ([roomPx], read when laid out).
- */
-internal fun Modifier.streamCover(widthPx: Int, heightPx: Int, roomPx: () -> Int): Modifier =
-    layout { measurable, _ ->
-        val placeable = measurable.measure(
-            Constraints.fixed(widthPx.coerceAtLeast(0), streamCoverHeightPx(heightPx.coerceAtLeast(0), roomPx())),
-        )
-        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
-    }
 
 /** The player's room over the stream info, closing as the stream hides; [hiding] null keeps it whole. */
 internal fun Modifier.streamRoom(hiding: StreamHiding?): Modifier =

@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
@@ -259,6 +260,7 @@ private fun CheckAndSaveButton(checking: Boolean, enabled: Boolean, onClick: () 
         if (checking) {
             CircularProgressIndicator(
                 modifier = Modifier.padding(end = 8.dp).size(16.dp),
+                color = LocalContentColor.current,
                 strokeWidth = 2.dp,
             )
         }

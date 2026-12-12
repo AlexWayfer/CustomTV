@@ -33,6 +33,10 @@ var customTvOverlayPlayback = window.__customTvOverlayPlayback || (window.__cust
     if (customTvOverlayPageState.isReportedOffline()) return;
     try { CustomTvPlayback.onState(playing); } catch (e) {}
   }
+  function notifyBuffering(buffering) {
+    if (customTvOverlayPageState.isReportedOffline()) return;
+    try { CustomTvPlayback.onBuffering(!!buffering); } catch (e) {}
+  }
   function notifyInterrupted() {
     try { CustomTvPlayback.onInterrupted(); } catch (e) {}
   }
@@ -189,20 +193,38 @@ var customTvOverlayPlayback = window.__customTvOverlayPlayback || (window.__cust
         notifyPlaybackIfRendered(v);
         notifyPosition(v);
       });
+      function reportBufferingIfNeeded() {
+        var owner = targetDoc.defaultView;
+        var handoff = owner && owner.__customTvAudioHandoff;
+        if (handoff && handoff.output()) return;
+        if (isAdBreak(targetDoc)) return;
+        if (hasRenderedFrame(v)) return;
+        if ((owner && owner.__customTvRestartingLive) || bufferingPause(targetDoc, v) ||
+            !v.paused || !pausedByViewer(targetDoc)) {
+          notifyBuffering(true);
+        }
+      }
+      v.addEventListener('waiting', reportBufferingIfNeeded);
+      v.addEventListener('stalled', reportBufferingIfNeeded);
       v.addEventListener('seeking', function() { notifySeek(v); });
       v.addEventListener('seeked', function() {
         notifyPosition(v);
         notifySeek(v);
+        reportBufferingIfNeeded();
       });
       v.addEventListener('pause', function() {
         var owner = targetDoc.defaultView;
-        if (owner && owner.__customTvRestartingLive) return;
+        if (owner && owner.__customTvRestartingLive) {
+          notifyBuffering(true);
+          return;
+        }
         var handoff = owner && owner.__customTvAudioHandoff;
         if (handoff && handoff.output()) return;
         if (isAdBreak(targetDoc)) return;
         // Twitch still means to play: the video buffers, or another app took the sound away.
         if (!pausedByViewer(targetDoc)) {
-          if (!bufferingPause(targetDoc, v)) notifyInterrupted();
+          if (bufferingPause(targetDoc, v)) notifyBuffering(true);
+          else notifyInterrupted();
           return;
         }
         notifyPlayback(false);
@@ -222,9 +244,11 @@ var customTvOverlayPlayback = window.__customTvOverlayPlayback || (window.__cust
     playerDoc: playerDoc,
     isAdBreak: isAdBreak,
     notifyPlayback: notifyPlayback,
+    notifyBuffering: notifyBuffering,
     notifyLiveTick: notifyLiveTick,
     hasRenderedFrame: hasRenderedFrame,
     pausedByViewer: pausedByViewer,
+    bufferingPause: bufferingPause,
     notifyPlaybackIfRendered: notifyPlaybackIfRendered,
     armPlaybackSync: armPlaybackSync,
   };

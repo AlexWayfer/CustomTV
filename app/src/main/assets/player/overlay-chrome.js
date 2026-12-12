@@ -257,6 +257,7 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
     if (!target || !target.closest || !target.closest(VIDEO_CLICK_LAYER)) return false;
     var control = target.closest(
       '[data-a-target="player-controls"], [data-a-target="content-classification-gate-overlay"], ' +
+      '[data-a-target="player-overlay-content-gate"], ' +
       '.disclosure-tool, [class*="disclosure-tool"], .dt-attach-top-right, ' +
       'button, a, input, [role="button"]'
     );
@@ -272,12 +273,8 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
     var touchStartedOnVideo = true;
     ['mousedown', 'mouseup', 'click'].forEach(function(type) {
       doc.addEventListener(type, function(event) {
-        if (recordingPage) {
-          if (!isBareVideoClick(event.target)) return;
-        } else {
-          if (touchStartedOnVideo) return;
-          if (!(event.target && event.target.closest && event.target.closest(VIDEO_CLICK_LAYER))) return;
-        }
+        if (!recordingPage && touchStartedOnVideo) return;
+        if (!isBareVideoClick(event.target)) return;
         event.stopPropagation();
         event.preventDefault();
       }, true);
@@ -305,7 +302,7 @@ var customTvOverlayChrome = window.__customTvOverlayChrome || (window.__customTv
         (event.target.closest('[data-a-target="player-controls"]') ||
           isClipShareTarget(event.target) ||
           isPlayerModalTarget(event.target)));
-      var video = !!(event.target && event.target.closest && event.target.closest(VIDEO_CLICK_LAYER));
+      var video = isBareVideoClick(event.target);
       touchStartedOnVideo = video;
       var disclosure = !!(event.target && event.target.closest &&
         event.target.closest('.disclosure-tool, [class*="disclosure-tool"]'));

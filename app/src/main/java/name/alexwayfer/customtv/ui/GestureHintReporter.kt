@@ -143,10 +143,12 @@ internal val GestureHint.text: Int
         GestureHint.Minimize -> R.string.gesture_hint_minimize
         GestureHint.EnterFullscreen -> R.string.gesture_hint_enter_fullscreen
         GestureHint.ExitFullscreen -> R.string.gesture_hint_exit_fullscreen
+        GestureHint.FullscreenChatMode -> R.string.gesture_hint_fullscreen_chat_mode
         GestureHint.FullscreenChatSide -> R.string.gesture_hint_fullscreen_chat_side
         GestureHint.FullscreenChatHide -> R.string.gesture_hint_fullscreen_chat_hide
         GestureHint.HideStream -> R.string.gesture_hint_hide_stream
         GestureHint.ModerationSwipe -> R.string.gesture_hint_moderation_swipe
         GestureHint.PreviewImageZoom -> R.string.gesture_hint_preview_image_zoom
         GestureHint.PreviewImageClose -> R.string.gesture_hint_preview_image_close
+        GestureHint.PreviewImageMenu -> R.string.gesture_hint_preview_image_menu
     }

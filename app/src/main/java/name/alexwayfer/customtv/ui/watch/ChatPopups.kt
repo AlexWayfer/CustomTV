@@ -1,8 +1,10 @@
 package name.alexwayfer.customtv.ui.watch
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -24,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -54,6 +59,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.diagnostics.AppLog
 import name.alexwayfer.customtv.ui.CopiedNotices
 import name.alexwayfer.customtv.ui.components.TextButton
 import name.alexwayfer.customtv.ui.components.rememberLastNonNull
@@ -79,6 +85,7 @@ internal fun ChatLinkMenuPopup(
     end: Int,
     onOpen: () -> Unit,
     onCopy: () -> Unit,
+    onShare: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     if (start >= end) return
@@ -102,6 +109,11 @@ internal fun ChatLinkMenuPopup(
                     icon = painterResource(R.drawable.ic_chat_copy),
                     label = stringResource(R.string.chat_copy),
                     onClick = onCopy,
+                )
+                ChatMessageActionRow(
+                    icon = rememberVectorPainter(Icons.Outlined.Share),
+                    label = stringResource(R.string.chat_share_link),
+                    onClick = onShare,
                 )
             }
         }
@@ -272,6 +284,18 @@ internal fun Context.copyChatText(text: String) {
     @Suppress("UsePropertyAccessSyntax") // The nullable getter and non-null setter have different types.
     clipboard.setPrimaryClip(ClipData.newPlainText("chat", text))
     CopiedNotices.copied()
+}
+
+internal fun Context.shareChatLink(url: String) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, url)
+    }
+    try {
+        startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (error: ActivityNotFoundException) {
+        AppLog.w("ChatLink", "share failed ${error.javaClass.simpleName}")
+    }
 }
 
 private fun Modifier.consumePopupTouches(): Modifier = pointerInput(Unit) {

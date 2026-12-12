@@ -1,6 +1,7 @@
 package name.alexwayfer.customtv.ui.watch
 
 import android.app.Application
+import android.content.Intent
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.Text
@@ -9,7 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,6 +22,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.test.core.app.ApplicationProvider
+import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.chat.ChatBadge
 import name.alexwayfer.customtv.chat.ChatMessage
 import name.alexwayfer.customtv.chat.ChatPart
@@ -26,10 +31,12 @@ import name.alexwayfer.customtv.ui.ComposeHost
 import name.alexwayfer.customtv.ui.watch.chatter.LocalOpenChatterCard
 import name.alexwayfer.customtv.ui.watch.chatter.LocalOpenChatterCardLogin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -253,5 +260,32 @@ class ChatMessageTextTouchTest {
         }
 
         assertEquals(listOf("author viewer"), events)
+    }
+
+    @Test
+    fun `holding a link offers Share under Copy and opens the system share sheet`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        showUserMessage(WRAPPED_LINK_MESSAGE)
+
+        compose.onNodeWithTag(USER_MESSAGE).performTouchInput {
+            longClick(Offset(150.dp.toPx(), 10.dp.toPx()))
+        }
+
+        val copyNode = compose.onNodeWithText(app.getString(R.string.chat_copy))
+        val shareNode = compose.onNodeWithText(app.getString(R.string.chat_share_link))
+        copyNode.assertIsDisplayed()
+        shareNode.assertIsDisplayed()
+        assertTrue(shareNode.getBoundsInRoot().top >= copyNode.getBoundsInRoot().bottom)
+
+        shareNode.performClick()
+
+        val chooser = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        @Suppress("DEPRECATION")
+        val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("text/plain", send.type)
+        assertEquals(WRAPPED_URL, send.getStringExtra(Intent.EXTRA_TEXT))
+        shareNode.assertDoesNotExist()
     }
 }

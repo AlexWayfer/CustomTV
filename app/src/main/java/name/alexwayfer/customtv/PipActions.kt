@@ -11,15 +11,19 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import name.alexwayfer.customtv.diagnostics.AppLog
 import name.alexwayfer.customtv.player.PlayerPlayback
 import name.alexwayfer.customtv.player.StreamPlayback
 import name.alexwayfer.customtv.player.TAP_SEEK_STEP_SECONDS
+import name.alexwayfer.customtv.ui.PLAYER_NAV_LOG_TAG
+import java.lang.ref.WeakReference
 
 internal enum class PipActionKind(val action: String) {
     SeekBack("name.alexwayfer.customtv.pip.SEEK_BACK"),
     Play("name.alexwayfer.customtv.pip.PLAY"),
     Pause("name.alexwayfer.customtv.pip.PAUSE"),
     SeekForward("name.alexwayfer.customtv.pip.SEEK_FORWARD"),
+    AudioOnly("name.alexwayfer.customtv.pip.AUDIO_ONLY"),
 }
 
 internal data class PipAction(
@@ -34,8 +38,8 @@ internal data class PipPlaybackTarget(
 
 /**
  * Custom picture-in-picture buttons replace Android's MediaSession trio, which otherwise shows disabled Previous and
- * Next icons on a live stream. A live stream gets Play or Pause alone; a recording or clip gets 10-second seek buttons
- * around it once its video has confirmed playback.
+ * Next icons on a live stream. A live stream gets Play or Pause and an audio-only button; a recording or clip gets
+ * 10-second seek buttons around it once its video has confirmed playback.
  */
 internal fun pipActions(
     playback: PlayerPlayback,
@@ -47,7 +51,12 @@ internal fun pipActions(
         PlayerPlayback.Offline -> PipAction(PipActionKind.Play, enabled = false)
         PlayerPlayback.Playing, PlayerPlayback.Starting -> PipAction(PipActionKind.Pause)
     }
-    if (!seekable) return listOf(toggle)
+    if (!seekable) {
+        return listOf(
+            toggle,
+            PipAction(PipActionKind.AudioOnly, enabled = playback != PlayerPlayback.Offline),
+        )
+    }
     val canSeek = playbackConfirmed && playback != PlayerPlayback.Offline
     return listOf(
         PipAction(PipActionKind.SeekBack, enabled = canSeek),
@@ -82,12 +91,14 @@ private fun pipRemoteAction(
         PipActionKind.Play -> R.drawable.ic_play
         PipActionKind.Pause -> R.drawable.ic_pause
         PipActionKind.SeekForward -> R.drawable.ic_seek_forward_10
+        PipActionKind.AudioOnly -> R.drawable.ic_headphones
     }
     val titleRes = when (item.kind) {
         PipActionKind.SeekBack -> R.string.player_seek_back_10
         PipActionKind.Play -> R.string.player_play
         PipActionKind.Pause -> R.string.player_pause
         PipActionKind.SeekForward -> R.string.player_seek_forward_10
+        PipActionKind.AudioOnly -> R.string.player_audio_only
     }
     val title = context.getString(titleRes)
     val intent = Intent(context, PipActionReceiver::class.java)
@@ -122,6 +133,15 @@ internal fun MainActivity.observePipPlayback() {
     }
 }
 
+internal fun MainActivity.moveToBackgroundAudio() {
+    if (!isInPictureInPictureMode || StreamPlayback.channelOffline) return
+    AppLog.i(PLAYER_NAV_LOG_TAG, "picture-in-picture to background audio")
+    pip.onBackgroundAudio()
+    moveTaskToBack(true)
+}
+
+internal var activePipActivity: WeakReference<MainActivity>? = null
+
 class PipActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val durationSeconds = intent?.getLongExtra(EXTRA_DURATION_SECONDS, 0L) ?: 0L
@@ -130,6 +150,7 @@ class PipActionReceiver : BroadcastReceiver() {
             PipActionKind.Pause.action -> StreamPlayback.pause()
             PipActionKind.SeekBack.action -> seekFromPip(-TAP_SEEK_STEP_SECONDS, durationSeconds)
             PipActionKind.SeekForward.action -> seekFromPip(TAP_SEEK_STEP_SECONDS, durationSeconds)
+            PipActionKind.AudioOnly.action -> activePipActivity?.get()?.moveToBackgroundAudio()
         }
     }
 }

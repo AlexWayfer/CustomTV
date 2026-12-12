@@ -20,25 +20,37 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class, sdk = [34])
 class PipActionsTest {
     @Test
-    fun liveStreamShowsOnlyPauseWhileStartingOrPlaying() {
+    fun liveStreamShowsPauseAndAudioOnlyWhileStartingOrPlaying() {
         assertEquals(
-            listOf(PipAction(PipActionKind.Pause, enabled = true)),
+            listOf(
+                PipAction(PipActionKind.Pause, enabled = true),
+                PipAction(PipActionKind.AudioOnly, enabled = true),
+            ),
             pipActions(PlayerPlayback.Starting, playbackConfirmed = false, seekable = false),
         )
         assertEquals(
-            listOf(PipAction(PipActionKind.Pause, enabled = true)),
+            listOf(
+                PipAction(PipActionKind.Pause, enabled = true),
+                PipAction(PipActionKind.AudioOnly, enabled = true),
+            ),
             pipActions(PlayerPlayback.Playing, playbackConfirmed = true, seekable = false),
         )
     }
 
     @Test
-    fun liveStreamShowsOnlyPlayWhilePausedAndDisabledPlayWhileOffline() {
+    fun liveStreamShowsPlayAndAudioOnlyWhilePausedAndDisablesBothWhileOffline() {
         assertEquals(
-            listOf(PipAction(PipActionKind.Play, enabled = true)),
+            listOf(
+                PipAction(PipActionKind.Play, enabled = true),
+                PipAction(PipActionKind.AudioOnly, enabled = true),
+            ),
             pipActions(PlayerPlayback.Paused, playbackConfirmed = true, seekable = false),
         )
         assertEquals(
-            listOf(PipAction(PipActionKind.Play, enabled = false)),
+            listOf(
+                PipAction(PipActionKind.Play, enabled = false),
+                PipAction(PipActionKind.AudioOnly, enabled = false),
+            ),
             pipActions(PlayerPlayback.Offline, playbackConfirmed = false, seekable = false),
         )
     }
@@ -173,13 +185,15 @@ class PipActionsTest {
             val activity = controller.get()
             activity.updatePip(enabled = true, target = PipPlaybackTarget(seekable = false))
             val liveActions = activity.pipParams(autoEnter = true).actions
-            assertEquals(1, liveActions.size)
+            assertEquals(2, liveActions.size)
             assertEquals(context.getString(R.string.player_pause), liveActions[0].title.toString())
+            assertEquals(context.getString(R.string.player_audio_only), liveActions[1].title.toString())
 
             StreamPlayback.pause()
             val pausedLiveActions = activity.pipParams(autoEnter = true).actions
-            assertEquals(1, pausedLiveActions.size)
+            assertEquals(2, pausedLiveActions.size)
             assertEquals(context.getString(R.string.player_play), pausedLiveActions[0].title.toString())
+            assertEquals(context.getString(R.string.player_audio_only), pausedLiveActions[1].title.toString())
 
             activity.updatePip(enabled = true, target = PipPlaybackTarget(seekable = true, durationSeconds = 120))
             val recordingActions = activity.pipParams(autoEnter = true).actions

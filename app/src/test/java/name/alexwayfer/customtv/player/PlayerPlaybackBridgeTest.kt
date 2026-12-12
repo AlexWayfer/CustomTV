@@ -17,12 +17,14 @@ class PlayerPlaybackBridgeTest {
     private var currentPage = true
     private var playlistRetryAllowed = false
     private val states = mutableListOf<Boolean>()
+    private val bufferingStates = mutableListOf<Boolean>()
     private val positions = mutableListOf<Double>()
     private val liveTicks = mutableListOf<LiveTick>()
     private val bridge = PlayerPlaybackBridge(
         handler = Handler(Looper.getMainLooper()),
         events = PlayerPlaybackEvents(
             onPlaybackState = { states += it },
+            onBuffering = { bufferingStates += it },
             onInterrupted = {},
             onPositionSeconds = { positions += it },
             onSeekSeconds = {},
@@ -48,10 +50,12 @@ class PlayerPlaybackBridgeTest {
     @Test
     fun reportsOfAPlayerOnScreenArrive() {
         bridge.onState(true)
+        bridge.onBuffering(true)
         bridge.onPosition(12.0)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(listOf(true), states)
+        assertEquals(listOf(true), bufferingStates)
         assertEquals(listOf(12.0), positions)
     }
 

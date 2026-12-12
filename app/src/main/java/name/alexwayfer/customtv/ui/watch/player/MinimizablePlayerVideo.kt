@@ -41,7 +41,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
@@ -70,6 +69,7 @@ internal fun BoxScope.PlayerVideoBox(
     scene: PlayerScene,
     frame: PlayerFrame,
     layout: FullscreenChatLayout,
+    fullscreenInfo: @Composable () -> Unit,
     seekbarOverlay: PlayerSeekbarOverlay?,
 ) {
     val density = LocalDensity.current
@@ -85,43 +85,41 @@ internal fun BoxScope.PlayerVideoBox(
         ),
     )
     val fullWidthPx = frame.contentConstraints?.maxWidth
-    val pickerFill = appColors.background
+    val chromeControls = !scene.inPictureInPicture && !scene.enteringPictureInPicture &&
+        !scene.compactSettled && scene.progress < MINIMIZE_BUTTON_UNTIL
     Box(
-        modifier = Modifier.playerBox(this, scene, frame, layout, pickerFill)
-            .then(
-                if (scene.fullscreenActive) {
-                    Modifier
-                } else {
-                    Modifier.fullscreenDragMotion(scene.fullscreen, scene.screenHeightPx)
-                },
-            )
-            .clipToBounds()
-            .background(Color.Black)
+        modifier = Modifier
+            .playerStage(this, scene, frame, layout, appColors.background)
             .outOfSightSemantics(scene),
     ) {
-        TwitchPlayer(
-            target = scene.target,
-            events = touches.events(),
-            controlsUp = scene.chrome.minimizeControl,
-            centerFree = playerCenterFree(
-                scene.compactSettled,
-                scene.progress,
-                scene.ui.twitchSettingsOpen || scene.enteringPictureInPicture,
-            ),
-            gestures = touches.gestures(),
-            inPictureInPicture = scene.inPictureInPicture,
-            enteringPictureInPicture = scene.enteringPictureInPicture,
-            shrunk = scene.progress > 0f || scene.enteringPictureInPicture,
-            fullscreenQuality = scene.fullscreen.fullscreenQuality,
-            seekbarGap = seekbarOverlay?.gap ?: 0.dp,
-            disclosureRoom = playerDisclosureRoom(scene, frame, layout, density.density),
-            pipFullWidthPx = if (scene.inPictureInPicture) scene.ui.fullSize.pageWidthPx ?: 0 else 0,
-            modifier = Modifier.playerPageLayout(scene, frame, fullWidthPx)
-                .onSizeChanged { size ->
-                    if (!scene.inPictureInPicture && size.width > 0) scene.ui.fullSize.pageWidthPx = size.width
-                },
-        )
-        PlayerVideoControls(scene, frame, layout, seekbarOverlay)
+        Box(modifier = Modifier.playerVideoFrame(scene, layout)) {
+            TwitchPlayer(
+                target = scene.target,
+                events = touches.events(),
+                controlsUp = scene.chrome.minimizeControl,
+                centerFree = playerCenterFree(
+                    scene.compactSettled,
+                    scene.progress,
+                    scene.ui.twitchSettingsOpen || scene.enteringPictureInPicture,
+                ),
+                gestures = touches.gestures(),
+                inPictureInPicture = scene.inPictureInPicture,
+                enteringPictureInPicture = scene.enteringPictureInPicture,
+                shrunk = scene.progress > 0f || scene.enteringPictureInPicture,
+                fullscreenQuality = scene.fullscreen.fullscreenQuality,
+                seekbarGap = seekbarOverlay?.gap ?: 0.dp,
+                disclosureRoom = playerDisclosureRoom(scene, frame, layout, density.density),
+                pipFullWidthPx = if (scene.inPictureInPicture) scene.ui.fullSize.pageWidthPx ?: 0 else 0,
+                modifier = Modifier.playerPageLayout(scene, frame, fullWidthPx)
+                    .onSizeChanged { size ->
+                        if (!scene.inPictureInPicture && size.width > 0) scene.ui.fullSize.pageWidthPx = size.width
+                    },
+            )
+            PlayerVideoControls(scene, frame, layout, seekbarOverlay, chromeControls)
+        }
+        if (chromeControls) {
+            FullscreenPlayerTopOverlay(scene, frame, layout, fullscreenInfo)
+        }
     }
 }
 
@@ -131,12 +129,13 @@ private fun BoxScope.PlayerVideoControls(
     frame: PlayerFrame,
     layout: FullscreenChatLayout,
     seekbarOverlay: PlayerSeekbarOverlay?,
+    chromeControls: Boolean,
 ) {
     val hidingForPip = scene.inPictureInPicture || scene.enteringPictureInPicture
     if (seekbarOverlay != null) PlayerSeekbarLayer(scene, seekbarOverlay)
-    if (!hidingForPip && !scene.compactSettled && scene.progress < MINIMIZE_BUTTON_UNTIL) {
+    if (chromeControls) {
         MinimizeButton(scene)
-        FullscreenPlayerButtons(scene, frame, layout)
+        PlayerBottomButtons(scene, frame, layout)
     }
     if ((scene.compactSettled || frame.visualState.controlsAlpha > 0f) && !hidingForPip) {
         MiniPlayerControls(
@@ -156,8 +155,8 @@ private fun BoxScope.PlayerVideoControls(
 private fun Modifier.playerPageLayout(scene: PlayerScene, frame: PlayerFrame, fullWidthPx: Int?): Modifier =
     this then when {
         scene.inPictureInPicture || scene.fullscreenActive || fullWidthPx == null -> Modifier.fillMaxSize()
-        // Fits the video to the screen as full screen does, clear of the display cutout at the side and shrunk above
-        // the stream info's room, at the page's full screen size.
+        // Fits the video to the screen as full screen does, clear of the display cutout at the side, at the page's full
+        // screen size.
         scene.streamHiding?.coversScreen(scene.progress) == true -> Modifier
             .fillMaxSize()
             .padding(horizontal = frame.fullscreenSide)
@@ -167,7 +166,7 @@ private fun Modifier.playerPageLayout(scene: PlayerScene, frame: PlayerFrame, fu
                     areaWidthPx = area.maxWidth,
                     areaHeightPx = frame.constraints.maxHeight,
                     keyboard = FullscreenKeyboard(),
-                    insets = FullscreenChatInsets(controlBarPx = 0, infoBarPx = scene.fullscreenInfoRoomPx()),
+                    insets = FullscreenChatInsets(controlBarPx = 0),
                 )
             }
         else -> Modifier.playerScaledFromFullWidth(fullWidthPx)
@@ -198,7 +197,7 @@ private fun BoxScope.PlayerSeekbarLayer(scene: PlayerScene, overlay: PlayerSeekb
     overlay.content(this, PlayerSeekbarSpot(seekbar, shown))
 }
 
-private fun Modifier.playerBox(
+private fun Modifier.playerStage(
     box: BoxScope,
     scene: PlayerScene,
     frame: PlayerFrame,
@@ -209,8 +208,15 @@ private fun Modifier.playerBox(
         scene.inPictureInPicture -> with(box) { Modifier.align(Alignment.Center) }
             .fillMaxWidth()
             .aspectRatio(VIDEO_ASPECT_RATIO)
-        scene.compactSettled -> Modifier.fillMaxSize()
-        // The drag moves the video with the chat, both around the middle of the screen.
+            .fullscreenDragMotion(scene.fullscreen, scene.screenHeightPx)
+            .clipToBounds()
+            .background(Color.Black)
+        scene.compactSettled -> Modifier
+            .fillMaxSize()
+            .fullscreenDragMotion(scene.fullscreen, scene.screenHeightPx)
+            .clipToBounds()
+            .background(Color.Black)
+        // The drag moves the video and its top bar with the chat, all around the middle of the screen.
         scene.fullscreenActive -> Modifier
             .fillMaxSize()
             .background(Color.Black)
@@ -230,26 +236,34 @@ private fun Modifier.playerBox(
             .graphicsLayer {
                 translationX = fullscreenPlayerSwipeShiftPx(scene.chatSwipe.offsetX, layout.chat, layout.swipeTravelPx)
             }
-            .fullscreenVideo(layout.placementAt)
         else -> {
-            val bounds = frame.playerBounds
-            val playerCorner = RoundedCornerShape(lerp(0.dp, MiniPlayerCorner, scene.progress))
-            val place = if (scene.streamHiding?.coversScreen(scene.progress) == true) {
-                // The whole screen but the room of the stream info under it.
-                Modifier.streamCover(frame.constraints.maxWidth, frame.constraints.maxHeight) {
-                    scene.fullscreenInfoRoomPx()
-                }
+            val bounds = if (scene.streamHiding?.coversScreen(scene.progress) == true) {
+                MiniPlayerBounds(x = 0, y = 0, width = frame.constraints.maxWidth, height = frame.constraints.maxHeight)
             } else {
-                Modifier
-                    .offset { IntOffset(bounds.x, bounds.y) }
-                    .fixedPlayerLayout(bounds.width, bounds.height)
+                frame.playerBounds
             }
-            place
+            val playerCorner = RoundedCornerShape(lerp(0.dp, MiniPlayerCorner, scene.progress))
+            Modifier
+                .offset { IntOffset(bounds.x, bounds.y) }
+                .fixedPlayerLayout(bounds.width, bounds.height)
                 .shadow(lerp(0.dp, 8.dp, scene.progress), playerCorner)
                 .clip(playerCorner)
                 // Inside the clip, so the hiding video slides up under the box's top edge.
                 .hiddenStreamMotion(scene.streamHiding, scene.progress)
+                .fullscreenDragMotion(scene.fullscreen, scene.screenHeightPx)
+                .clipToBounds()
+                .background(Color.Black)
         }
+    }
+
+private fun Modifier.playerVideoFrame(scene: PlayerScene, layout: FullscreenChatLayout): Modifier =
+    this then if (scene.fullscreenActive) {
+        Modifier
+            .fullscreenVideo(layout.placementAt)
+            .clipToBounds()
+            .background(Color.Black)
+    } else {
+        Modifier.fillMaxSize()
     }
 
 /** What the touches on the video read beyond the scene: the focus and keyboard they dismiss. */
@@ -275,6 +289,7 @@ private class PlayerTouches(
         onPositionSeconds = scene.actions.onPositionSeconds,
         onSeekSeconds = scene.actions.onSeekSeconds,
         onTap = ::tap,
+        onFullscreenChatDoubleTap = { scene.switchChatMode(layout.revealChatWidthPx, fromGesture = true) },
         onControlsVisible = ::controlsVisible,
         onControlBarHeightPx = { scene.ui.measuredControlBarPx = it },
         onSeekbar = { scene.ui.seekbar = it },
@@ -299,6 +314,8 @@ private class PlayerTouches(
                 ),
             enableHorizontalDismiss = !inPictureInPicture && (compactSettled || layout.chatOff),
             tapExpands = tapExpands,
+            fullscreenChatDoubleTap =
+                scene.fullscreenActive && !scene.enteringPictureInPicture && !scene.ui.twitchSettingsOpen,
         )
     }
 
@@ -440,52 +457,67 @@ private fun BoxScope.MinimizeButton(scene: PlayerScene) {
 }
 
 /**
- * The chat button and the sleep timer at the top; full screen, the chat mode, and the overlaid chat's actions at the
- * bottom. The stream info of a full screen player is under the video ([FullscreenInfoBar]).
+ * The stream info, the chat button, and the sleep timer across the top of the player's column, rising into any
+ * letterbox room above a column-chat video so the header does not crowd the frame.
  */
 @Composable
-private fun BoxScope.FullscreenPlayerButtons(
+private fun FullscreenPlayerTopOverlay(
     scene: PlayerScene,
     frame: PlayerFrame,
     layout: FullscreenChatLayout,
+    fullscreenInfo: @Composable () -> Unit,
 ) {
-    val fullscreen = scene.fullscreen
     val fullscreenActive = scene.fullscreenActive
     val shown = scene.chrome.minimizeControl && !scene.ui.twitchSettingsOpen
     // The buttons make room for the chat the settings show, not one a swipe is still bringing in, and
     // slide along when it comes or goes.
-    val settledChat = if (fullscreenActive) {
-        fullscreenChatBounds(fullscreen.chatMode, fullscreen.chatSide, layout.areaWidthPx)
-    } else {
-        null
+    val settled = settledFullscreenChat(scene, frame, layout)
+    val density = LocalDensity.current
+    val buttonsEndTarget = with(density) { settled.buttonsEndPx.toDp() }
+    val topStartTarget = with(density) {
+        fullscreenPlayerTopStartPx(settled.bounds, settled.rest, layout.overlayChat).toDp()
     }
-    val restPlacement = fullscreenPlacement(
-        bounds = settledChat,
-        areaWidthPx = layout.areaWidthPx,
-        areaHeightPx = frame.maxHeightPx,
-        keyboard = FullscreenKeyboard(),
-        insets = FullscreenChatInsets(controlBarPx = 0),
-    )
-    val buttonsEndTarget = with(LocalDensity.current) {
-        fullscreenPlayerButtonsEndPx(settledChat, restPlacement).toDp()
-    }
-    val buttonsEnd by animateDpAsState(targetValue = buttonsEndTarget, label = "player buttons end")
-    // The compact chat keeps to its bottom corner, so the buttons at the top keep to the video's corner.
-    val topEnd by animateDpAsState(
+    val topStart = animateDpAsState(targetValue = topStartTarget, label = "player top start")
+    // The compact chat keeps to its bottom corner, so the stream info and the buttons at the top keep to the video's
+    // corners.
+    val topEnd = animateDpAsState(
         targetValue = if (layout.overlayChat == FullscreenOverlayChatHeight.Compact) 0.dp else buttonsEndTarget,
         label = "player top end",
     )
-    Box(modifier = Modifier.matchParentSize().padding(end = topEnd)) {
-        PlayerFullscreenChatButton(visible = shown && fullscreenActive)
-        PlayerSleepTimerButton(visible = shown, fullscreen = fullscreenActive)
+    val spanModifier = if (fullscreenActive) {
+        Modifier.fullscreenTopBar(
+            bounds = layout.chat,
+            startInset = { topStart.value.roundToPx() },
+            endInset = { topEnd.value.roundToPx() },
+            placement = layout.placementAt,
+        )
+    } else {
+        Modifier.fillMaxWidth()
     }
-    PlayerBottomButtons(scene, layout, buttonsEnd)
+    PlayerFullscreenTopBar(
+        infoVisible = fullscreenInfoShown(shown, fullscreenActive, scene.ui.chatComposerOpen, scene.ui.playerZoomed),
+        fullscreenActive = fullscreenActive,
+        info = fullscreenInfo,
+        chatButton = {
+            PlayerFullscreenChatButton(
+                visible = shown && fullscreenActive,
+                fullscreenActive = fullscreenActive,
+                streamHiding = scene.streamHiding,
+            )
+        },
+        sleepButton = { PlayerSleepTimerButton(visible = shown, fullscreen = fullscreenActive) },
+        modifier = spanModifier,
+        onInfoHeightPx = { scene.ui.fullscreenInfoHeightPx = it },
+    )
 }
 
 @Composable
-private fun BoxScope.PlayerBottomButtons(scene: PlayerScene, layout: FullscreenChatLayout, end: Dp) {
+private fun BoxScope.PlayerBottomButtons(scene: PlayerScene, frame: PlayerFrame, layout: FullscreenChatLayout) {
     val fullscreen = scene.fullscreen
     val fullscreenActive = scene.fullscreenActive
+    val settled = settledFullscreenChat(scene, frame, layout)
+    val endTarget = with(LocalDensity.current) { settled.buttonsEndPx.toDp() }
+    val end by animateDpAsState(targetValue = endTarget, label = "player buttons end")
     val shown = scene.chrome.minimizeControl && !scene.ui.twitchSettingsOpen
     val chatOnLeft = fullscreen.chatSide == FullscreenChatSide.Left
     val raised = { scene.controlBarShown.value }

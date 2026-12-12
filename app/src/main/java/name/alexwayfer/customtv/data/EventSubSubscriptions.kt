@@ -103,8 +103,15 @@ internal fun eventSubSubscribeOutcome(
     else -> EventSubSubscribeOutcome.Failed
 }
 
-private const val EVENTSUB_SESSION_DISCONNECTED =
-    "websocket transport session does not exist or has already disconnected"
+private val EVENTSUB_SESSION_DISCONNECTED_MESSAGES = setOf(
+    "websocket transport session does not exist or has already disconnected",
+    "websocket session has already disconnected",
+)
+
+/** Whether Helix rejected the subscription because the WebSocket session already closed on Twitch's side. */
+internal fun eventSubSessionDisconnected(httpCode: Int, message: String): Boolean =
+    httpCode == HTTP_BAD_REQUEST &&
+        EVENTSUB_SESSION_DISCONNECTED_MESSAGES.any { message.equals(it, ignoreCase = true) }
 
 /** Another refusal: one that outlived its session, the socket limit, or a plain refusal. */
 private fun eventSubRefusalOutcome(
@@ -115,8 +122,7 @@ private fun eventSubRefusalOutcome(
 ): EventSubSubscribeOutcome = when {
     eventSubAnswerOutdated(requestedSession, currentSession) -> EventSubSubscribeOutcome.Outdated
     // Helix can report the dead session before the WebSocket receives the close and schedules its reconnect.
-    httpCode == HTTP_BAD_REQUEST && message.equals(EVENTSUB_SESSION_DISCONNECTED, ignoreCase = true) ->
-        EventSubSubscribeOutcome.Outdated
+    eventSubSessionDisconnected(httpCode, message) -> EventSubSubscribeOutcome.Outdated
     eventSubTransportLimit(httpCode, message) -> EventSubSubscribeOutcome.TransportLimit
     else -> EventSubSubscribeOutcome.Rejected
 }

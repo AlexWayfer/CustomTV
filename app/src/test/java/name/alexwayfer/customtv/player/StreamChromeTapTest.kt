@@ -121,9 +121,19 @@ class StreamChromeTapTest {
     }
 
     @Test
-    fun aStreamTapAlwaysReachesThePage() {
+    fun aStreamTapReachesThePageOutsideFullscreenDoubleTap() {
         assertFalse(playerTapStaysOffPage(recording = false, touchOnVideo = true))
         assertFalse(playerTapStaysOffPage(recording = false, touchOnVideo = false))
+    }
+
+    @Test
+    fun aFullscreenStreamTapOnBareVideoStaysOffThePageForDoubleTap() {
+        assertTrue(playerTapStaysOffPage(recording = false, touchOnVideo = true, fullscreenChatDoubleTap = true))
+    }
+
+    @Test
+    fun aFullscreenStreamTapOnControlsStillReachesThePage() {
+        assertFalse(playerTapStaysOffPage(recording = false, touchOnVideo = false, fullscreenChatDoubleTap = true))
     }
 
     @Test

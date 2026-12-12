@@ -50,7 +50,11 @@
     <string name="chat_input_logged_out">Log in to chat</string>
     <string name="chat_rules_title">Chat rules</string>
     <string name="view_chat_rules">View chat rules</string>
+    <string name="chat_appearance">Chat appearance</string>
     <string name="chat_moderators">Moderators</string>
+    <string name="chat_moderators_none">None assigned</string>
+    <string name="chat_moderators_summary_presence">%1$d of %2$d in chat</string>
+    <string name="chat_moderators_summary_total">%1$d total</string>
     <string name="chat_moderators_empty">This channel has no moderators</string>
     <string name="chat_moderator_in_chat">In chat</string>
     <string name="chat_moderator_not_in_chat">Not in chat</string>
@@ -143,13 +147,17 @@
     <string name="chat_reconnecting">Reconnecting to chat…</string>
     <string name="chat_connected">Connected to chat.</string>
     <string name="chat_more_messages_below">More messages below</string>
+    <string name="chat_paused_due_to_scroll">Chat paused due to scroll</string>
+    <plurals name="chat_more_new_messages">
+        <item quantity="one">%d new message</item>
+        <item quantity="other">%d new messages</item>
+    </plurals>
     <string name="chat_announcement">Announcement</string>
     <string name="chat_first_time_chatter">First-time chatter</string>
     <string name="report_user">Report</string>
     <string name="chatter_card_account_created">Account created</string>
     <string name="chatter_card_following_since">Following since</string>
     <string name="chatter_card_not_following">Not following</string>
-    <string name="chatter_card_follow_loading">Loading follow date</string>
     <string name="chatter_card_followed_date_with_age" translatable="false">%1$s (%2$s)</string>
     <plurals name="chatter_card_age_years">
         <item quantity="one">%d year</item>
@@ -194,8 +202,10 @@
     <string name="chatter_card_socials">Socials</string>
     <string name="chatter_card_labels">Labels</string>
     <string name="chatter_card_no_labels">No labels assigned</string>
-    <string name="chatter_card_labels_manage">Manage</string>
     <string name="chatter_card_labels_save">Save</string>
+    <string name="chatter_card_labels_saved">Saved!</string>
+    <string name="chatter_label_assigned_on_channel">on @%1$s</string>
+    <string name="chatter_label_assigned_at_on_channel">%1$s on @%2$s</string>
     <string name="chatter_check_run">Check</string>
     <string name="chatter_check_running">Checking…</string>
     <string name="chatter_check_stop">Stop</string>
@@ -609,6 +619,7 @@
     <string name="player_pause">Pause</string>
     <string name="player_seek_back_10">Seek back 10 seconds</string>
     <string name="player_seek_forward_10">Seek forward 10 seconds</string>
+    <string name="player_audio_only">Audio only</string>
     <string name="player_zoom_reset">Reset zoom</string>
     <string name="player_zoom_scale" translatable="false">%1$.1f×</string>
     <string name="sleep_timer">Sleep timer</string>
@@ -628,6 +639,7 @@
     <string name="chat_text_size">Text size</string>
     <string name="refresh_emotes_and_labels">Refresh emotes and labels</string>
     <string name="chat_copy">Copy</string>
+    <string name="chat_share_link">Share</string>
     <string name="chat_copy_title">Copying</string>
     <string name="chat_copy_without_nick">Without nick</string>
     <string name="chat_copy_with_nick">With nick</string>
@@ -818,6 +830,7 @@
     <string name="gesture_mini_player_sideways_result">Closes it</string>
     <string name="gesture_fullscreen_down">Swipe the video down</string>
     <string name="gesture_fullscreen_down_result">Leaves full screen</string>
+    <string name="gesture_video_double_tap">Double-tap the video</string>
     <string name="gesture_chat_to_edge">Swipe the chat toward its edge</string>
     <string name="gesture_chat_to_edge_result">Hides it</string>
     <string name="gesture_chat_across">Swipe the chat across the screen</string>
@@ -831,6 +844,7 @@
     <string name="gesture_hint_minimize">Tip: swipe the player down to minimize it</string>
     <string name="gesture_hint_enter_fullscreen">Tip: swipe the player up to open full screen</string>
     <string name="gesture_hint_exit_fullscreen">Tip: swipe the video down to leave full screen</string>
+    <string name="gesture_hint_fullscreen_chat_mode">Tip: double-tap the video to switch the chat mode</string>
     <string name="gesture_hint_fullscreen_chat_side">Tip: swipe the chat across the screen to move it</string>
     <string name="gesture_hint_fullscreen_chat_hide">Tip: swipe the chat toward its edge to hide it, and swipe the video to bring it back</string>
     <string name="gesture_hint_hide_stream">Tip: swipe the stream info up to hide the stream, and down to bring it back</string>
@@ -861,6 +875,7 @@
     <string name="settings_search_paints_keywords">paints name color</string>
     <string name="gesture_hint_preview_image_zoom">Pinch or double-tap the image to change its zoom.</string>
     <string name="gesture_hint_preview_image_close">Swipe the image up or down to close it.</string>
+    <string name="gesture_hint_preview_image_menu">Long-press the image to open its menu.</string>
     <string name="settings_section_privacy">Privacy</string>
     <string name="activity_statistics">Usage statistics</string>
     <string name="activity_statistics_hint">Send the developer daily usage, a random installation identifier, and the app and Android versions. Viewing history and messages are not sent.</string>

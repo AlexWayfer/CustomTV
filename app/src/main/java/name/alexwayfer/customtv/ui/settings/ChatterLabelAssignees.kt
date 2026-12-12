@@ -63,7 +63,7 @@ import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChatterLabelAssignee
 import name.alexwayfer.customtv.ui.UiText
 import name.alexwayfer.customtv.ui.watch.notices.NoticeExpandArrow
-import name.alexwayfer.customtv.ui.watch.chatter.formatChatterLabelAssignedAt
+import name.alexwayfer.customtv.ui.watch.chatter.formatChatterLabelAssignedMeta
 
 /** The list's height limit in lines of its text, as the extension limits its list to 18em. */
 private const val ASSIGNEES_MAX_HEIGHT_EM = 18
@@ -98,6 +98,7 @@ internal fun ChatterLabelAssignees(
     onChatterTap: (ChatterLabelAssignee) -> Unit,
     onChatterDelete: (ChatterLabelAssignee) -> Unit,
     onCommentSave: suspend (ChatterLabelAssignee, String) -> UiText?,
+    commentSuggestions: List<String> = emptyList(),
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     AnimatedVisibility(
@@ -117,7 +118,7 @@ internal fun ChatterLabelAssignees(
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 // A save under way would stop as the page leaves for the profile.
-                AssigneeList(assignees, enabled, onChatterTap, onChatterDelete, onCommentSave)
+                AssigneeList(assignees, enabled, onChatterTap, onChatterDelete, onCommentSave, commentSuggestions)
             }
         }
     }
@@ -169,6 +170,7 @@ private fun AssigneeList(
     onChatterTap: (ChatterLabelAssignee) -> Unit,
     onChatterDelete: (ChatterLabelAssignee) -> Unit,
     onCommentSave: suspend (ChatterLabelAssignee, String) -> UiText?,
+    commentSuggestions: List<String>,
 ) {
     val textStyle = MaterialTheme.typography.bodyMedium
     val maxHeight = with(LocalDensity.current) { (textStyle.fontSize * ASSIGNEES_MAX_HEIGHT_EM).toDp() }
@@ -200,6 +202,7 @@ private fun AssigneeList(
                 onTap = { onChatterTap(assignee) },
                 onDelete = { onChatterDelete(assignee) },
                 onCommentSave = { onCommentSave(assignee, it) },
+                commentSuggestions = commentSuggestions,
                 modifier = Modifier.animateItem(),
             )
         }
@@ -218,13 +221,14 @@ private fun AssigneeRow(
     onTap: () -> Unit,
     onDelete: () -> Unit,
     onCommentSave: suspend (String) -> UiText?,
+    commentSuggestions: List<String>,
     modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val openLabel = stringResource(R.string.chatter_card_open_profile)
     val deleteLabel = stringResource(R.string.chatter_labels_delete)
     Box(modifier = modifier) {
-        ChatterLabelAssigneeComment(assignee, enabled, onCommentSave) {
+        ChatterLabelAssigneeComment(assignee, enabled, onCommentSave, commentSuggestions) {
             AssigneeRowContent(
                 assignee = assignee,
                 textStyle = textStyle,
@@ -264,6 +268,7 @@ private fun AssigneeRowContent(assignee: ChatterLabelAssignee, textStyle: TextSt
     val dateColor = MaterialTheme.colorScheme.onSurfaceVariant
     val dateSize = MaterialTheme.typography.bodySmall.fontSize
     val lineHeight = with(LocalDensity.current) { textStyle.lineHeight.toDp() }
+    val metaText = formatChatterLabelAssignedMeta(assignee.assignedAtMillis, assignee.channel, locale)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -277,10 +282,10 @@ private fun AssigneeRowContent(assignee: ChatterLabelAssignee, textStyle: TextSt
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(assignee.shownName) }
-                assignee.assignedAtMillis?.let { millis ->
+                metaText?.let { meta ->
                     append("  ")
                     withStyle(SpanStyle(color = dateColor, fontSize = dateSize)) {
-                        append(formatChatterLabelAssignedAt(millis, locale))
+                        append(meta)
                     }
                 }
             },

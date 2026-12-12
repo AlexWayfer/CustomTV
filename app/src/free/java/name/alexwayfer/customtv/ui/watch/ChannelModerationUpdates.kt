@@ -9,6 +9,7 @@ import name.alexwayfer.customtv.data.ChannelEventSubClient
 internal fun ChannelModerationUpdates(
     client: ChannelEventSubClient,
     broadcasterId: String?,
+    broadcasterLogin: String,
     moderatorId: String?,
     accessToken: suspend () -> String?,
     chatViewModel: ChatViewModel,

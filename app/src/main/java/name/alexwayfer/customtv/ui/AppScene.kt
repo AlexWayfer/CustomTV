@@ -197,7 +197,11 @@ internal data class AppScene(
             shell.sectionBeforeWhispers = shell.section
             shell.expandPlayerAfterWhispers = shell.player.fullScreenBeforeWhispers(watching)
         }
-        shell.player = shell.player.whispersOpened(watching)
+        if (watching && !shell.player.liveMinimized && !inPip) {
+            shell.settingsOverPlayer = PlayerSettingsFade.Opening
+        } else {
+            shell.player = shell.player.whispersOpened(watching)
+        }
         shell.section = AppSection.Whispers
     }
 

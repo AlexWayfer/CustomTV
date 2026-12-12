@@ -32,7 +32,9 @@ internal fun PlayerSheetReopenEffect(
 ) {
     val latestLayout by rememberUpdatedState(layout)
     val contentHidden by rememberUpdatedState(LocalPlayerContentHidden.current)
-    LaunchedEffect(request) {
+    val expanding = LocalPlayerExpanding.current
+    LaunchedEffect(request, expanding) {
+        if (expanding) return@LaunchedEffect
         when (val sheet = request?.take() ?: return@LaunchedEffect) {
             PlayerSheetReturn.Stream -> Unit
             PlayerSheetReturn.ChatRecap -> chat.recapOpen = OneShotRequest(Unit)
@@ -53,9 +55,10 @@ internal fun PlayerSheetReopenEffect(
 @Composable
 internal fun <T : Any> OpenWhenPlayerContentShown(request: OneShotRequest<T>?, open: (T) -> Unit) {
     val hidden = LocalPlayerContentHidden.current
+    val expanding = LocalPlayerExpanding.current
     val latestOpen by rememberUpdatedState(open)
-    LaunchedEffect(request, hidden) {
-        if (hidden) return@LaunchedEffect
+    LaunchedEffect(request, hidden, expanding) {
+        if (hidden || expanding) return@LaunchedEffect
         request?.take()?.let(latestOpen)
     }
 }

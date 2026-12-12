@@ -76,4 +76,5 @@
     <string name="github_download_damaged">Скачанный файл повреждён. Скачайте его ещё раз</string>
     <string name="settings_licenses_hint">Исходный код, библиотеки и иконки</string>
     <string name="credit_app">Исходный код этого приложения</string>
+    <string name="gesture_video_double_tap_result">Переключает режим чата</string>
 </resources>

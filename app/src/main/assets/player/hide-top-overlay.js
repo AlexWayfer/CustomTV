@@ -20,7 +20,8 @@
       || t.indexOf('content classification') !== -1
       || t.indexOf('paid promotion') !== -1
       || t.indexOf('определённ') !== -1
-      || t.indexOf('определенн') !== -1;
+      || t.indexOf('определенн') !== -1
+      || t.indexOf('включает реклам') !== -1;
   }
   function isProtected(el) {
     if (!el || !el.closest) return true;
@@ -58,16 +59,16 @@
   function pinDisclosure(node) {
     if (!node || !node.style) return;
     node.style.setProperty('position', 'absolute', 'important');
-    node.style.setProperty('top', '8px', 'important');
-    // Clears the app's top-right buttons, or the 44px sleep timer button by default.
+    node.style.setProperty('top', 'var(--customtv-disclosure-top, 8px)', 'important');
+    // Clears the app's top-right buttons or full screen stream info, or the 44px sleep timer button by default.
     node.style.setProperty('right', 'var(--customtv-disclosure-right, 52px)', 'important');
-    node.style.setProperty('left', 'auto', 'important');
+    node.style.setProperty('left', 'var(--customtv-disclosure-left, auto)', 'important');
     node.style.setProperty('bottom', 'auto', 'important');
     node.style.removeProperty('inset');
     node.style.setProperty('transform', 'translate(0, 0)', 'important');
     node.style.setProperty('margin', '0', 'important');
     node.style.setProperty('align-self', 'flex-start', 'important');
-    node.style.setProperty('justify-self', 'end', 'important');
+    node.style.setProperty('justify-self', 'var(--customtv-disclosure-justify, end)', 'important');
     node.style.setProperty('width', 'auto', 'important');
     // Also clears the minimize button or an overlaid chat on the left.
     node.style.setProperty('max-width', 'calc(100% - var(--customtv-disclosure-span, 104px))', 'important');
@@ -78,11 +79,21 @@
   }
   function applyDisclosureTextWrap(root) {
     root.style.setProperty('white-space', 'normal', 'important');
-    var nodes = root.querySelectorAll('a, button, h1, h2, h3, h4, p, span, div, li, [role="button"]');
+    var nodes = root.querySelectorAll('a, button, h1, h2, h3, h4, p, span, div, li, figure, [role="button"]');
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       // The card's own width cap is in the stylesheet; an inline 100% here would override it.
       if (!el.style || el.classList.contains('tw-transition')) continue;
+      var tag = String(el.tagName || '').toLowerCase();
+      var interactive = tag === 'button' || tag === 'a' || !!(el.getAttribute && el.getAttribute('role') === 'button');
+      if (!interactive && el.childNodes && el.childNodes.length === 1 && el.firstElementChild &&
+          String(el.firstElementChild.tagName || '').toLowerCase() === 'svg') {
+        el.style.setProperty('width', '14px', 'important');
+        el.style.setProperty('height', '14px', 'important');
+        el.style.setProperty('display', 'inline-flex', 'important');
+        el.style.setProperty('align-items', 'center', 'important');
+        continue;
+      }
       el.style.setProperty('white-space', 'normal', 'important');
       el.style.setProperty('max-width', '100%', 'important');
       el.style.setProperty('overflow-wrap', 'anywhere', 'important');
@@ -117,7 +128,8 @@
       if (t.indexOf('certain audiences') === -1
         && t.indexOf('paid promotion') === -1
         && t.indexOf('определённ') === -1
-        && t.indexOf('определенн') === -1) {
+        && t.indexOf('определенн') === -1
+        && t.indexOf('включает реклам') === -1) {
         continue;
       }
       if (touchesAudienceGate(el)) continue;
@@ -204,7 +216,91 @@
     // near the top.
     '.chapter-select-button__chapters [role="dialog"] { margin-bottom: 4px !important; }',
     '.chapter-select-button__chapters [role="dialog"] > * { max-height: calc(100vh - 52px) !important; }',
+    // Twitch's third-party muted-audio alert keeps a narrow desktop box above the seek bar and wraps to five tall lines
+    // on a phone. Compacting its type and letting it span up to the right-side player buttons keeps it to a short strip.
+    '*:has(> .muted-segments-alert__scroll-wrapper), .muted-segments-alert {',
+    '  width: max-content !important;',
+    '  max-width: calc(100vw - 140px) !important;',
+    '  padding: 4px 8px !important;',
+    '  border-radius: 8px !important;',
+    '}',
+    '.muted-segments-alert__scroll-wrapper, .muted-segments-alert__scroll-wrapper * {',
+    '  font-size: 11px !important;',
+    '  line-height: 14px !important;',
+    '  max-width: 100% !important;',
+    '  white-space: normal !important;',
+    '}',
+    '.muted-segments-alert__scroll-wrapper {',
+    '  max-height: 46px !important;',
+    '  padding: 0 !important;',
+    '}',
   ].join('\n');
+  function isMutedAudioText(text) {
+    var t = (text || '').toLowerCase();
+    return t.indexOf('третьей стороне') !== -1
+      || t.indexOf('отключен звук') !== -1
+      || t.indexOf('отключён звук') !== -1
+      || t.indexOf('third party') !== -1
+      || t.indexOf('audio for portions') !== -1;
+  }
+  function isControlsBarContainer(el) {
+    return !!(el && el.querySelector && (
+      el.querySelector('[data-a-target="player-seekbar"]') ||
+      el.querySelector('.vod-seekbar-time-labels') ||
+      el.querySelector('.player-controls__right-control-group') ||
+      el.querySelector('.player-controls__left-control-group')
+    ));
+  }
+  function compactMutedAudioAlerts(doc, vw) {
+    if (!recordingPage || !doc || !doc.querySelector) return;
+    var controls = doc.querySelector('.player-controls, [data-a-target="player-controls"]');
+    if (!controls || !controls.querySelectorAll) return;
+    var seeds = controls.querySelectorAll('[class*="muted-segments"]');
+    if (!seeds.length) {
+      var all = controls.querySelectorAll('div, p, span');
+      var matched = [];
+      for (var i = 0; i < all.length; i++) {
+        var candidate = all[i];
+        if (!isControlsBarContainer(candidate) && isMutedAudioText(candidate.textContent)) {
+          matched.push(candidate);
+        }
+      }
+      seeds = matched;
+    }
+    var styled = [];
+    for (var s = 0; s < seeds.length; s++) {
+      var card = seeds[s];
+      for (var d = 0; d < 6 && card && card.parentElement && card.parentElement !== controls; d++) {
+        var parent = card.parentElement;
+        if (isControlsBarContainer(parent)) break;
+        var pr = parent.getBoundingClientRect ? parent.getBoundingClientRect() : null;
+        if (pr && pr.width > vw * 0.85) break;
+        card = parent;
+      }
+      if (!card || !card.style || styled.indexOf(card) !== -1) continue;
+      styled.push(card);
+      var cr = card.getBoundingClientRect ? card.getBoundingClientRect() : null;
+      var centered = !!(cr && cr.width > 0 && Math.abs(cr.left + cr.width / 2 - vw / 2) < 24);
+      var left = cr && cr.left > 12 ? Math.round(cr.left) : 12;
+      var maxWidth = Math.max(180, centered ? vw - 208 : vw - left - 104);
+      card.style.setProperty('font-size', '11px', 'important');
+      card.style.setProperty('line-height', '14px', 'important');
+      card.style.setProperty('padding', '4px 8px', 'important');
+      card.style.setProperty('border-radius', '8px', 'important');
+      card.style.setProperty('width', 'max-content', 'important');
+      card.style.setProperty('max-width', maxWidth + 'px', 'important');
+      card.style.setProperty('box-sizing', 'border-box', 'important');
+      var inner = card.querySelectorAll ? card.querySelectorAll('div, p, span') : [];
+      for (var k = 0; k < inner.length; k++) {
+        if (!inner[k].style) continue;
+        inner[k].style.setProperty('font-size', '11px', 'important');
+        inner[k].style.setProperty('line-height', '14px', 'important');
+        inner[k].style.setProperty('padding', '0', 'important');
+        inner[k].style.setProperty('max-width', '100%', 'important');
+        inner[k].style.setProperty('white-space', 'normal', 'important');
+      }
+    }
+  }
   function injectInto(doc) {
     // WebView's error page after a failed load has no document element to put the style in.
     if (!doc || !doc.documentElement) return;
@@ -250,9 +346,9 @@
         '[aria-label*="Learn More"] { display: none !important; pointer-events: none !important; }',
         '.disclosure-tool, .dt-attach-top-right {',
         '  position: absolute !important;',
-        '  top: 8px !important;',
+        '  top: var(--customtv-disclosure-top, 8px) !important;',
         '  right: var(--customtv-disclosure-right, 52px) !important;',
-        '  left: auto !important;',
+        '  left: var(--customtv-disclosure-left, auto) !important;',
         '  bottom: auto !important;',
         '  transform: translate(0, 0) !important;',
         '  margin: 0 !important;',
@@ -260,14 +356,50 @@
         '  width: auto !important;',
         '  max-width: calc(100% - var(--customtv-disclosure-span, 104px)) !important;',
         '  box-sizing: border-box !important;',
+        '  font-size: 11px !important;',
+        '  line-height: 14px !important;',
         '  overflow-wrap: anywhere !important;',
+        '  transition: opacity 0.15s ease !important;',
+        '}',
+        '.disclosure-tool button, .dt-attach-top-right button {',
+        '  min-height: 0 !important;',
+        '  height: auto !important;',
+        '  padding: 3px 8px !important;',
+        '  border-radius: 12px !important;',
+        '}',
+        '.disclosure-tool div:has(> button:only-child),',
+        '.dt-attach-top-right div:has(> button:only-child) {',
+        '  padding: 0 !important;',
+        '  border-radius: 12px !important;',
+        '}',
+        '.disclosure-tool .tw-transition > *:not(button):not(:has(button)),',
+        '.dt-attach-top-right .tw-transition > *:not(button):not(:has(button)) {',
+        '  min-height: 0 !important;',
+        '  padding: 3px 8px !important;',
+        '  border-radius: 12px !important;',
+        '}',
+        '.disclosure-tool div:has(ul, li) button,',
+        '.dt-attach-top-right div:has(ul, li) button {',
+        '  padding: 2px 4px !important;',
+        '}',
+        '.disclosure-tool svg, .dt-attach-top-right svg {',
+        '  width: 14px !important;',
+        '  height: 14px !important;',
+        '}',
+        '.video-player__inactive .disclosure-tool,',
+        '.video-player__inactive .dt-attach-top-right {',
+        '  opacity: 0 !important;',
+        '  pointer-events: none !important;',
+        '}',
+        '@media (prefers-reduced-motion: reduce) {',
+        '  .disclosure-tool, .dt-attach-top-right { transition: none !important; }',
         '}',
         // As the plaque hides, Twitch lays the fading card out absolutely in a root that has shrunk to
         // nothing at its right edge. Capped at that root's width and placed from its left, the card would
         // collapse and wrap its text word by word; it keeps its width and ends at that edge instead.
         '.disclosure-tool .tw-transition, .dt-attach-top-right .tw-transition {',
-        '  left: auto !important;',
-        '  right: 0 !important;',
+        '  left: var(--customtv-disclosure-card-left, auto) !important;',
+        '  right: var(--customtv-disclosure-card-right, 0px) !important;',
         '  width: max-content !important;',
         '  max-width: calc(100vw - var(--customtv-disclosure-span, 104px)) !important;',
         '}',
@@ -283,6 +415,8 @@
         '}',
         '.disclosure-tool *:not(svg):not(path):not(img),',
         '.dt-attach-top-right *:not(svg):not(path):not(img) {',
+        '  font-size: 11px !important;',
+        '  line-height: 14px !important;',
         '  max-width: 100% !important;',
         '  white-space: normal !important;',
         '  overflow-wrap: anywhere !important;',
@@ -303,6 +437,7 @@
     if (vh <= 0) return;
     pinAudiencePlaques(doc, vw, vh);
     hideTopChannelPlaques(doc, vw, vh);
+    compactMutedAudioAlerts(doc, vw);
   }
   function observeDoc(doc) {
     if (!doc || !doc.documentElement || doc.documentElement.__customTvTopObs) return;
@@ -398,8 +533,24 @@
       return;
     }
     if (v) {
-      if (playback.hasRenderedFrame(v)) playback.notifyPlayback(true);
-      else if (v.paused && playback.pausedByViewer(d)) playback.notifyPlayback(false);
+      var w = d.defaultView;
+      if (playback.hasRenderedFrame(v)) {
+        var p = customTvPlayer(d);
+        if (p && p.isPaused && p.isPaused()) {
+          if (!w || (!w.__customTvUserPaused && !w.__customTvRestartingLive)) {
+            try { p.play(); } catch (e) {}
+          } else {
+            playback.notifyPlayback(false);
+          }
+        } else {
+          playback.notifyPlayback(true);
+        }
+      } else if ((w && w.__customTvRestartingLive) || playback.bufferingPause(d, v) ||
+          !v.paused || !playback.pausedByViewer(d)) {
+        playback.notifyBuffering(true);
+      } else if (v.paused && playback.pausedByViewer(d)) {
+        playback.notifyPlayback(false);
+      }
     }
   }, 800);
 })();

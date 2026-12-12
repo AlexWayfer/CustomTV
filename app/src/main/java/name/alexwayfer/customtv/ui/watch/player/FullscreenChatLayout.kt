@@ -84,22 +84,19 @@ internal data class FullscreenKeyboard(val heightPx: Int = 0, val progress: Floa
 
 /**
  * What an overlaid chat keeps clear of: the player's control bar, [controlBarShown] from 0 to 1, and [chatEdgePx]
- * from the area's top and bottom. [infoBarPx]: how much of the stream info under the video is in sight.
+ * from the area's top and bottom.
  */
 internal data class FullscreenChatInsets(
     val controlBarPx: Int,
     val controlBarShown: Float = 1f,
     val chatEdgePx: Int = 0,
-    val infoBarPx: Int = 0,
 )
 
 /**
- * At rest the video is centered in the player's part of the area above the stream info, shrunk to the room it
- * leaves, and an overlaid chat takes the full height but its edge gap above and below, rising above the stream info
- * and the control bar as they show. The page keeps the size of the video at full height, so the stream info only
- * scales its picture. With the [keyboard] up the video shrinks into the top corner away from the chat, to the room
- * above the keyboard and no wider than leaves the chat its usual width; the chat takes the rest of the width. Between
- * the two, the keyboard's progress moves everything along with it.
+ * At rest the video is centered in the player's part of the area, and an overlaid chat takes the full height but its
+ * edge gap above and below, rising above the control bar as it shows. With the [keyboard] up the video shrinks into
+ * the top corner away from the chat, to the room above the keyboard and no wider than leaves the chat its usual width;
+ * the chat takes the rest of the width. Between the two, the keyboard's progress moves everything along with it.
  */
 internal fun fullscreenPlacement(
     bounds: FullscreenChatBounds?,
@@ -145,31 +142,25 @@ private fun fullscreenRestPlacement(
     val playerWidth = (bounds?.playerWidth ?: area).coerceAtLeast(0)
     val videoWidth = minOf(playerWidth, (height * 16f / 9f).roundToInt())
     val videoHeight = (videoWidth * 9f / 16f).roundToInt()
-    val infoBar = insets.infoBarPx.coerceIn(0, height)
-    val room = height - infoBar
-    val scale = if (videoHeight == 0) 1f else minOf(1f, room.toFloat() / videoHeight)
     return FullscreenPlacement(
-        videoX = playerX + (playerWidth - (videoWidth * scale).roundToInt()) / 2,
-        videoY = (room - (videoHeight * scale).roundToInt()) / 2,
+        videoX = playerX + (playerWidth - videoWidth) / 2,
+        videoY = (height - videoHeight) / 2,
         videoWidth = videoWidth,
         videoHeight = videoHeight,
-        videoScale = scale,
+        videoScale = 1f,
         chatX = bounds?.chatX ?: 0,
         chatWidth = bounds?.chatWidth ?: 0,
-        chatBottomInset = if (bounds?.overPlayer == true) overlaidChatBottomInsetPx(insets, infoBar) else 0,
+        chatBottomInset = if (bounds?.overPlayer == true) overlaidChatBottomInsetPx(insets) else 0,
         chatTopInset = if (bounds?.overPlayer == true) insets.chatEdgePx.coerceAtLeast(0) else 0,
     )
 }
 
-/** Room under a chat laid over the video: the stream info in sight, and the control bar as it shows, or the gap. */
-private fun overlaidChatBottomInsetPx(insets: FullscreenChatInsets, infoBarPx: Int): Int {
+/** Room under a chat laid over the video: the control bar as it shows, or the gap. */
+private fun overlaidChatBottomInsetPx(insets: FullscreenChatInsets): Int {
     val shown = insets.controlBarShown.coerceIn(0f, 1f)
     val edge = insets.chatEdgePx.coerceAtLeast(0)
-    return infoBarPx + (edge + (insets.controlBarPx.coerceAtLeast(0) - edge) * shown).roundToInt()
+    return (edge + (insets.controlBarPx.coerceAtLeast(0) - edge) * shown).roundToInt()
 }
-
-/** Where the stream info under a full screen video runs across the area, in pixels from its left edge. */
-internal data class FullscreenInfoBarSpan(val x: Int, val width: Int)
 
 /**
  * How far the player's own buttons keep from the video's right edge: clear of a chat laid over the right side of
@@ -181,6 +172,28 @@ internal fun fullscreenPlayerButtonsEndPx(bounds: FullscreenChatBounds?, rest: F
     } else {
         0
     }
+
+/** How far a chat laid over the left side of the video reaches from the video's left edge. */
+internal fun fullscreenOverlaidChatStartPx(bounds: FullscreenChatBounds?, rest: FullscreenPlacement): Int =
+    if (bounds != null && bounds.overPlayer && bounds.chatOnLeft) {
+        (rest.chatX + rest.chatWidth - rest.videoX).coerceIn(0, rest.videoWidth)
+    } else {
+        0
+    }
+
+/**
+ * How far the full screen player's top overlay keeps from the video's left edge: clear of a full-height chat laid
+ * over the left side of the video, while a compact chat in the bottom corner leaves the top free.
+ */
+internal fun fullscreenPlayerTopStartPx(
+    bounds: FullscreenChatBounds?,
+    rest: FullscreenPlacement,
+    overlayChat: FullscreenOverlayChatHeight,
+): Int = if (overlayChat == FullscreenOverlayChatHeight.Full) {
+    fullscreenOverlaidChatStartPx(bounds, rest)
+} else {
+    0
+}
 
 /** Lays the player box out as the video's rectangle, placed and scaled as [placement] says. */
 internal fun Modifier.fullscreenVideo(placement: MeasureScope.(Constraints) -> FullscreenPlacement): Modifier =

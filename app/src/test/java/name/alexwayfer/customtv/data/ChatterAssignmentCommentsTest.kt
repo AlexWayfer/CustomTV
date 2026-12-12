@@ -34,7 +34,7 @@ class ChatterAssignmentCommentsTest {
             chatter = LabeledChatter("1", "anna", "Anna"),
             shownLabelIds = setOf("a"),
             checkedLabelIds = setOf("a"),
-            now = Instant.EPOCH,
+            context = ChatterAssignmentContext(Instant.EPOCH),
         )
 
         assertEquals("", result.getJSONObject(0).optString("comment", "missing"))
@@ -98,7 +98,7 @@ class ChatterAssignmentCommentsTest {
             LabeledChatter("1", "anna", "Anna"),
             shownLabelIds = emptySet(),
             checkedLabelIds = setOf("deleted"),
-            now = Instant.EPOCH,
+            context = ChatterAssignmentContext(Instant.EPOCH),
         )
 
         val result = updateChatterAssignmentComments(selected, "1", mapOf("deleted" to "new"))

@@ -13,6 +13,7 @@ internal enum class GestureHint(val key: String, val slowUsesBeforeHint: Int) {
     Minimize("minimize", REPEATED_SLOW_USES),
     EnterFullscreen("enter_fullscreen", REPEATED_SLOW_USES),
     ExitFullscreen("exit_fullscreen", REPEATED_SLOW_USES),
+    FullscreenChatMode("fullscreen_chat_mode", REPEATED_SLOW_USES),
     FullscreenChatSide("fullscreen_chat_side", 1),
     FullscreenChatHide("fullscreen_chat_hide", 1),
     HideStream("hide_stream", REPEATED_SLOW_USES),
@@ -21,6 +22,7 @@ internal enum class GestureHint(val key: String, val slowUsesBeforeHint: Int) {
     ModerationSwipe("moderation_swipe", REPEATED_SLOW_USES),
     PreviewImageZoom("preview_image_zoom", REPEATED_SLOW_USES),
     PreviewImageClose("preview_image_close", REPEATED_SLOW_USES),
+    PreviewImageMenu("preview_image_menu", REPEATED_SLOW_USES),
 }
 
 /** What is stored for one tip: whether its gesture was ever used, the slow uses so far, and whether it was shown. */

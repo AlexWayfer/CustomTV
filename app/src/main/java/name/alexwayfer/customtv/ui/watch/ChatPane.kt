@@ -197,9 +197,11 @@ internal fun ColumnScope.ChatPane(
     ) {
         ProvideChatRowLocals(channel, channelProfile, nickColors, settings) {
             ProvideChatCosmetics(appSettings, sevenTvCosmetics, chatterIds) {
-                ProvideMessageMenuModeration(settings.messageMenuModeration, settings.swipeModeration) {
-                    val slots = ChatPaneSlots(noticesHidden, notices, listBottom)
-                    ChatPaneContent(feed, listSettings, overlay, slots, belowList)
+                ProvideMessageMenuReport(selfLogin) {
+                    ProvideMessageMenuModeration(settings.messageMenuModeration, settings.swipeModeration) {
+                        val slots = ChatPaneSlots(noticesHidden, notices, listBottom)
+                        ChatPaneContent(feed, listSettings, overlay, slots, belowList)
+                    }
                 }
             }
         }

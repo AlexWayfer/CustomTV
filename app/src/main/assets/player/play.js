@@ -26,6 +26,18 @@
       v.__customTvQuickResumeTimer = null;
     }
   }
+  function isTwitchButtonPaused(btn) {
+    if (!btn) return true;
+    var state = (btn.getAttribute('data-a-player-state') || '').toLowerCase();
+    var label = (btn.getAttribute('aria-label') || '').toLowerCase();
+    if (state === 'playing' || label.indexOf('pause') !== -1 || label.indexOf('пауза') !== -1) {
+      return false;
+    }
+    if (state === 'paused' || label.indexOf('play') !== -1 || label.indexOf('воспроизвед') !== -1) {
+      return true;
+    }
+    return true;
+  }
   function resume(doc, v, w) {
     clearRestartTimer(v);
     if (w) w.__customTvRestartingLive = false;
@@ -36,17 +48,7 @@
       return;
     }
     var btn = doc.querySelector('[data-a-target="player-play-pause-button"]');
-    var twitchPaused = true;
-    if (btn) {
-      var state = (btn.getAttribute('data-a-player-state') || '').toLowerCase();
-      var label = (btn.getAttribute('aria-label') || '').toLowerCase();
-      if (state === 'playing' || label.indexOf('pause') !== -1 || label.indexOf('пауза') !== -1) {
-        twitchPaused = false;
-      } else if (state === 'paused' || label.indexOf('play') !== -1 ||
-          label.indexOf('воспроизвед') !== -1) {
-        twitchPaused = true;
-      }
-    }
+    var twitchPaused = isTwitchButtonPaused(btn);
     // The sound starts silent and fades in once the video plays.
     if (v) customTvFade(v, 1, function() { customTvFullVolume(doc); });
     if (btn && twitchPaused) {
@@ -115,7 +117,19 @@
       }
       if (source !== 'background') customTvDiagnosticCommand(doc, 'play', source)(v, 'already-playing');
       // A pause that still fades out turns back; Twitch's player has not paused yet.
-      if (customTvFadingOut(v)) customTvFade(v, 1, function() { customTvFullVolume(doc); });
+      if (customTvFadingOut(v)) {
+        customTvFade(v, 1, function() { customTvFullVolume(doc); });
+      } else {
+        var p = typeof customTvPlayer === 'function' && customTvPlayer(doc);
+        if (p && p.isPaused && p.isPaused()) {
+          var syncBtn = doc.querySelector('[data-a-target="player-play-pause-button"]');
+          if (syncBtn && isTwitchButtonPaused(syncBtn)) {
+            try { syncBtn.click(); } catch (e) {}
+          } else if (p.play) {
+            try { p.play(); } catch (e) {}
+          }
+        }
+      }
       return;
     }
     resume(doc, v, w);

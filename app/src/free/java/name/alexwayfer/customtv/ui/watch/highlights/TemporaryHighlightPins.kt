@@ -1,6 +1,7 @@
 package name.alexwayfer.customtv.ui.watch.highlights
 
 import name.alexwayfer.customtv.ui.watch.WatchAccount
+import name.alexwayfer.customtv.ui.watch.WatchScene
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -15,3 +16,6 @@ internal class TemporaryHighlightPins {
 @Composable
 internal fun rememberLiveTemporaryHighlightPins(chat: String, account: WatchAccount): TemporaryHighlightPins =
     remember(chat, account.userId, account.signedIn) { TemporaryHighlightPins() }
+
+@Composable
+internal fun TrackHiddenHighlightPins(scene: WatchScene, moderates: Boolean) = Unit

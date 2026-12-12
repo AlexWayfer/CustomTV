@@ -153,12 +153,21 @@ async function searchBestLogs(input, search, signal, reportProgress, keywords, o
     const { patterns, queries } = bestLogsKeywords(keywords);
     const matches = [];
     const inspected = new Set();
-    const result = () => ({ count: matches.length, checked: inspected.size, messages: matches });
+    const sortMessages = () => [...matches].sort((first, second) => {
+        const firstTime = Date.parse(first?.timestamp);
+        const secondTime = Date.parse(second?.timestamp);
+        const hasFirstTime = Number.isFinite(firstTime);
+        const hasSecondTime = Number.isFinite(secondTime);
+        if (hasFirstTime && hasSecondTime) return secondTime - firstTime;
+        if (hasFirstTime !== hasSecondTime) return hasSecondTime ? 1 : -1;
+        return 0;
+    });
+    const result = () => ({ count: matches.length, checked: inspected.size, messages: sortMessages() });
     let requestNumber = 0;
     let totalRequests = queries.size;
     let reportedMatches = 0;
     const sendProgress = () => {
-        const messages = matches.length !== reportedMatches ? matches.map(normalizeMessage) : undefined;
+        const messages = matches.length !== reportedMatches ? sortMessages().map(normalizeMessage) : undefined;
         reportedMatches = matches.length;
         reportProgress({
             request: requestNumber,

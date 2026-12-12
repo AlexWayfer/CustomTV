@@ -64,6 +64,7 @@ private val GestureGroups = listOf(
         R.string.gestures_section_fullscreen,
         listOf(
             Gesture(R.string.gesture_fullscreen_down, R.string.gesture_fullscreen_down_result),
+            Gesture(R.string.gesture_video_double_tap, R.string.gesture_video_double_tap_result),
             Gesture(R.string.gesture_chat_to_edge, R.string.gesture_chat_to_edge_result),
             Gesture(R.string.gesture_chat_across, R.string.gesture_chat_across_result),
             Gesture(R.string.gesture_video_sideways, R.string.gesture_video_sideways_result),

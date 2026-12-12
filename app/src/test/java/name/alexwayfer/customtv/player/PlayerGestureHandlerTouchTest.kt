@@ -417,7 +417,159 @@ class PlayerGestureHandlerTouchTest {
         assertEquals(emptyList<Boolean>(), zoomedChanges)
         assertEquals("ACTION_UP", page.actions.last())
     }
+
+    @Test
+    fun `a double tap on a fullscreen stream's bare video switches chat without showing chrome`() {
+        val fullscreen = FullscreenDoubleTapFixture()
+
+        fullscreen.dispatch(MotionEvent.ACTION_DOWN, CENTER_X, CENTER_Y)
+        fullscreen.dispatch(MotionEvent.ACTION_UP, CENTER_X + TOUCH_SLOP / 2f, CENTER_Y)
+        assertEquals(false, fullscreen.chromeVisible)
+        assertEquals(0, fullscreen.chromeTaps)
+
+        fullscreen.advanceBy(100L)
+        fullscreen.dispatch(MotionEvent.ACTION_DOWN, CENTER_X, CENTER_Y)
+        // Holding the second tap past the timeout from the first tap still finishes the double tap cleanly.
+        fullscreen.advanceBy(250L)
+        assertEquals(0, fullscreen.chromeTaps)
+        fullscreen.dispatch(MotionEvent.ACTION_UP, CENTER_X, CENTER_Y)
+        fullscreen.advanceBy(400L)
+
+        assertEquals(1, fullscreen.chatSwitches)
+        assertEquals(false, fullscreen.chromeVisible)
+        assertEquals(0, fullscreen.chromeTaps)
+        assertEquals(
+            listOf("ACTION_DOWN", "ACTION_CANCEL", "ACTION_DOWN", "ACTION_CANCEL"),
+            fullscreen.view.actions,
+        )
+    }
+
+    @Test
+    fun `a single tap on a fullscreen stream toggles chrome after the double-tap timeout`() {
+        val fullscreen = FullscreenDoubleTapFixture()
+
+        fullscreen.dispatch(MotionEvent.ACTION_DOWN, CENTER_X, CENTER_Y)
+        fullscreen.dispatch(MotionEvent.ACTION_UP, CENTER_X, CENTER_Y)
+        fullscreen.advanceBy(299L)
+        assertEquals(false, fullscreen.chromeVisible)
+
+        fullscreen.advanceBy(1L)
+        assertEquals(true, fullscreen.chromeVisible)
+        assertEquals(1, fullscreen.chromeTaps)
+        assertEquals(0, fullscreen.chatSwitches)
+    }
+
+    @Test
+    fun `a drag between two fullscreen taps cancels the pending chrome tap and disarms the double tap`() {
+        val fullscreen = FullscreenDoubleTapFixture()
+
+        fullscreen.dispatch(MotionEvent.ACTION_DOWN, DOWN_X, DOWN_Y)
+        fullscreen.dispatch(MotionEvent.ACTION_UP, DOWN_X, DOWN_Y)
+
+        fullscreen.advanceBy(100L)
+        fullscreen.dispatch(MotionEvent.ACTION_DOWN, DOWN_X, DOWN_Y)
+        fullscreen.dispatch(MotionEvent.ACTION_MOVE, DOWN_X, DOWN_Y + SWIPE_DOWN_PX)
+        fullscreen.dispatch(MotionEvent.ACTION_UP, DOWN_X, DOWN_Y + SWIPE_DOWN_PX)
+        fullscreen.advanceBy(400L)
+        assertEquals(0, fullscreen.chromeTaps)
+
+        fullscreen.dispatch(MotionEvent.ACTION_DOWN, DOWN_X, DOWN_Y)
+        fullscreen.dispatch(MotionEvent.ACTION_UP, DOWN_X, DOWN_Y)
+        assertEquals(0, fullscreen.chatSwitches)
+        assertEquals(false, fullscreen.chromeVisible)
+
+        fullscreen.advanceBy(300L)
+        assertEquals(true, fullscreen.chromeVisible)
+        assertEquals(1, fullscreen.chromeTaps)
+    }
+
+    private inner class FullscreenDoubleTapFixture {
+        var chatSwitches = 0
+        var chromeVisible = false
+        var chromeTaps = 0
+        val view = Page(context)
+        private val scheduled = mutableListOf<ScheduledGestureCallback>()
+
+        init {
+            val host = Parent(context).apply { addView(view) }
+            host.measure(
+                View.MeasureSpec.makeMeasureSpec(PLAYER_WIDTH, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(PLAYER_HEIGHT, View.MeasureSpec.EXACTLY),
+            )
+            host.layout(0, 0, PLAYER_WIDTH, PLAYER_HEIGHT)
+            val tapSeek = RecordingTapSeek(
+                scheduleEnd = { runnable, delayMs -> scheduled += ScheduledGestureCallback(time + delayMs, runnable) },
+                cancelEnd = { runnable -> scheduled.removeAll { it.runnable === runnable } },
+                doubleTapTimeoutMs = 300L,
+                now = { time },
+                player = TapSeekPlayer(
+                    positionSeconds = { 0.0 },
+                    durationSeconds = { 0L },
+                    controlsVisible = { chromeVisible },
+                    seek = {},
+                    chromeTap = { visible ->
+                        chromeTaps++
+                        chromeVisible = !visible
+                    },
+                    onSeries = {},
+                    isRecording = { false },
+                    canSwitchFullscreenChat = { true },
+                    onSwitchFullscreenChat = { chatSwitches++ },
+                ),
+            )
+            PlayerGestureHandler(
+                view = view,
+                touchSlop = TOUCH_SLOP,
+                state = PlayerTouchState(
+                    isReleased = { false },
+                    isAppTap = { false },
+                    canMinimize = { true },
+                    canExpand = { false },
+                    canDismissHorizontally = { false },
+                    canZoom = { false },
+                    controlsVisible = { chromeVisible },
+                    touchOnControls = { false },
+                    touchOnScrollableContent = { false },
+                    touchOnDisclosure = { false },
+                    statusBarPx = { STATUS_BAR_PX },
+                    tapExpands = { false },
+                    tapStaysOffPage = {
+                        playerTapStaysOffPage(recording = false, touchOnVideo = true, fullscreenChatDoubleTap = true)
+                    },
+                ),
+                callbacks = PlayerTouchCallbacks(
+                    onTap = { reachedPage, x -> if (!reachedPage) tapSeek.onTap(x, PLAYER_WIDTH.toFloat()) },
+                    onVerticalDrag = { tapSeek.cancel() },
+                    onVerticalDragEnd = { _, _ -> },
+                    onHorizontalDrag = { tapSeek.cancel() },
+                    onHorizontalDragEnd = { _, _ -> },
+                    onTouchDown = tapSeek::onTouchDown,
+                    onTouchCancel = tapSeek::cancel,
+                ),
+                zoom = PlayerZoomGesture(view) {},
+            ).install()
+        }
+
+        fun dispatch(action: Int, x: Float, y: Float) {
+            val event = MotionEvent.obtain(0L, time, action, x, y, 0)
+            view.dispatchTouchEvent(event)
+            event.recycle()
+        }
+
+        fun advanceBy(ms: Long) {
+            val target = time + ms
+            while (true) {
+                val next = scheduled.filter { it.dueAt <= target }.minByOrNull { it.dueAt } ?: break
+                scheduled.remove(next)
+                time = next.dueAt
+                next.runnable.run()
+            }
+            time = target
+        }
+    }
 }
+
+private data class ScheduledGestureCallback(val dueAt: Long, val runnable: Runnable)
 
 private const val POINTER_1_DOWN = MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
 private const val POINTER_1_UP = MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)

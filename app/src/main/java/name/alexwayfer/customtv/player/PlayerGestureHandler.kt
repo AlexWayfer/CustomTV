@@ -41,6 +41,8 @@ internal data class PlayerTouchCallbacks(
     val onVerticalDragEnd: (Float, Float) -> Unit,
     val onHorizontalDrag: (Float) -> Unit,
     val onHorizontalDragEnd: (Float, Float) -> Unit,
+    val onTouchDown: () -> Unit = {},
+    val onTouchCancel: () -> Unit = {},
 )
 
 internal class PlayerGestureHandler(
@@ -102,6 +104,7 @@ internal class PlayerGestureHandler(
         if (!zoom.onTouch(event, canZoom)) return false
         val parent = view.parent as? ViewGroup
         if (!wasZooming) {
+            callbacks.onTouchCancel()
             parent?.requestDisallowInterceptTouchEvent(true)
             // A pinch takes over a touch the page already has; a touch on a zoomed picture never reaches it.
             if (event.actionMasked != MotionEvent.ACTION_DOWN) view.cancelPageTouch(event)
@@ -115,6 +118,7 @@ internal class PlayerGestureHandler(
     }
 
     private fun onDown(event: MotionEvent) {
+        callbacks.onTouchDown()
         touchPointerId = event.getPointerId(0)
         downX = event.x
         downY = event.y
@@ -193,7 +197,12 @@ internal class PlayerGestureHandler(
 
         velocityTracker?.recycle()
         velocityTracker = null
-        return event.actionMasked == MotionEvent.ACTION_UP && onLiftUp(event)
+        return if (event.actionMasked == MotionEvent.ACTION_UP) {
+            onLiftUp(event)
+        } else {
+            callbacks.onTouchCancel()
+            false
+        }
     }
 
     /** A finger lifted without a drag, a tap when within the touch slop; true when the page must not see it. */
@@ -207,8 +216,12 @@ internal class PlayerGestureHandler(
         )
         if (end != PlayerTouchEnd.PageTouch && end != PlayerTouchEnd.Dropped) view.performClick()
         return when (end) {
-            PlayerTouchEnd.PageTouch, PlayerTouchEnd.DisclosureTap -> false
+            PlayerTouchEnd.PageTouch, PlayerTouchEnd.DisclosureTap -> {
+                callbacks.onTouchCancel()
+                false
+            }
             PlayerTouchEnd.Dropped -> {
+                callbacks.onTouchCancel()
                 view.cancelPageTouch(event)
                 true
             }

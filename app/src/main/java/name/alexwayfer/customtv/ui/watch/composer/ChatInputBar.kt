@@ -1,5 +1,6 @@
 package name.alexwayfer.customtv.ui.watch.composer
 
+import name.alexwayfer.customtv.ui.watch.ChatModesSheet
 import name.alexwayfer.customtv.ui.watch.ChatRecapSheet
 import name.alexwayfer.customtv.ui.watch.ChatRulesSheet
 import name.alexwayfer.customtv.ui.watch.DismissWhenPlayerContentHidden
@@ -132,6 +133,13 @@ internal fun ChatInputBar(
     ChatInputBarBody(input, composer, field, panel, actions)
     if (composer.rulesOpen) ChatInputRulesSheet(input, actions, onDismiss = { composer.rulesOpen = false })
     key(channel.login) { ChatInputMenuSheet(input, composer, field) }
+    if (composer.moderatorsOpen) ChatInputModeratorsSheet(input, composer)
+    if (composer.modesOpen) {
+        ChatModesSheet(input.channel.roomModes) {
+            composer.modesOpen = false
+            input.sheetKeyboard.onDismiss()
+        }
+    }
     OpenWhenPlayerContentShown(menu.recap?.reopen) { composer.recapOpen = true }
     if (composer.recapOpen) ChatInputRecapSheet(input, composer)
 }
@@ -259,7 +267,7 @@ private fun ChatInputBarBody(
 ) {
     val catalog = rememberChatPickerCatalog(input)
     val draftEmotes = rememberDraftEmotes(input, catalog.sections)
-    val completion = rememberChatCompletion(input, composer.pickerOpen, draftEmotes)
+    val completion = rememberChatCompletion(input, composer.pickerOpen, field.focused, draftEmotes)
     val historyButton = chatHistoryButtonShown(
         enabled = input.compose.historyEnabled,
         canSend = input.canEdit,
@@ -289,7 +297,7 @@ private fun ChatInputBarBody(
                 ),
             ) {
                 ChatFieldNotesArea(input, composer.sendError.takeUnless { input.timedOut }) {
-                    openChatMenu(composer, field, input.sheetKeyboard, ChatMenuStart.Modes)
+                    openChatModes(composer, input.sheetKeyboard)
                 }
                 if (!input.warned && !input.timedOut && input.compose.shareOffer?.composing != true) {
                     ChatImageUploadFeedback(composer.imageUpload, input.compose.draft)

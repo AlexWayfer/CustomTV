@@ -1,5 +1,6 @@
 package name.alexwayfer.customtv.chat
 
+import androidx.compose.ui.graphics.Color
 import name.alexwayfer.customtv.auth.TwitchProfileLink
 import name.alexwayfer.customtv.data.parseProfileDetails
 import name.alexwayfer.customtv.data.toChatterProfile
@@ -111,6 +112,43 @@ class ChatterCardTest {
     fun ownCardHasNoReport() {
         assertFalse(chatterCardOffersReport("1", "alice", selfUserId = "1", selfLogin = "alice"))
         assertFalse(chatterCardOffersReport(null, "Alice", selfUserId = "1", selfLogin = "alice"))
+    }
+
+    @Test
+    fun messageMenuOffersReportOnlyForOtherChattersNormalMessages() {
+        val message = ChatMessage(
+            id = "msg-1",
+            userLogin = "bob",
+            displayName = "Bob",
+            color = Color.White,
+            rawText = "hello",
+            parts = emptyList(),
+            timestampMillis = 1L,
+            userId = "2",
+        )
+        assertTrue(messageMenuOffersReport(message, selfUserId = "1", selfLogin = "alice"))
+        assertTrue(messageMenuOffersReport(message, selfUserId = null, selfLogin = ""))
+        assertFalse(messageMenuOffersReport(message.copy(userId = null), selfUserId = "1", selfLogin = "alice"))
+        assertFalse(messageMenuOffersReport(message.copy(userLogin = ""), selfUserId = "1", selfLogin = "alice"))
+        assertFalse(
+            messageMenuOffersReport(
+                message.copy(
+                    moderationHold = ChatModerationHold(
+                        messageId = "hold-1",
+                        reason = ModerationHoldReason.entries.first(),
+                    ),
+                ),
+                selfUserId = "1",
+                selfLogin = "alice",
+            ),
+        )
+        assertFalse(
+            messageMenuOffersReport(
+                message.copy(userId = "1", userLogin = "alice"),
+                selfUserId = "1",
+                selfLogin = "alice",
+            ),
+        )
     }
 
     @Test

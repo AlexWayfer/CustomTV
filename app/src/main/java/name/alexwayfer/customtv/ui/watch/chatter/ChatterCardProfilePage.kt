@@ -11,19 +11,19 @@ import name.alexwayfer.customtv.ui.watch.rememberChatterCustomTvEdition
 import name.alexwayfer.customtv.ui.watch.emotes.LocalEmotePreviewChannel
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Star
@@ -32,9 +32,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,6 +62,7 @@ import java.time.ZoneId
 /** The card's first page: what is known about the chatter, and what the viewer can do for them. */
 @Composable
 internal fun ColumnScope.ChatterProfilePage(
+    card: ChatterCardRequest,
     chatter: ChatterCardChatter,
     load: ChatterCardLoad,
     scroll: ChatterCardScroll,
@@ -68,40 +71,64 @@ internal fun ColumnScope.ChatterProfilePage(
     onDismiss: () -> Unit,
 ) {
     val profile = load.profile
-    Column(
-        modifier = Modifier
-            .weight(1f, fill = false)
-            .nestedScroll(scroll.profile.stopAtTop)
-            // The banner shrinks first, before the profile scrolls under it.
-            .nestedScroll(scroll.headerCollapse)
-            .verticalScroll(state = scroll.profile.state, overscrollEffect = scroll.profile.overscroll)
-            .padding(bottom = 24.dp),
+    Box(modifier = Modifier.weight(1f, fill = false)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .nestedScroll(scroll.profile.stopAtTop)
+                // The banner shrinks first, before the profile scrolls under it.
+                .nestedScroll(scroll.headerCollapse)
+                .verticalScroll(state = scroll.profile.state, overscrollEffect = scroll.profile.overscroll)
+                .padding(bottom = 24.dp),
+        ) {
+            ChatterCardFacts(load, chatter.subscription)
+            ChatterCardSuspiciousItem(chatter.modTools)
+            // In the order the chat shows them before the name: the top chatter's bubble, the badges, the labels.
+            ChatterCardTopChatterItem(login = chatter.login)
+            ChatterCardBadges(chatter.badgeLines, rememberChatterCustomTvEdition(chatter.userId))
+            ChatterCardLabels(userId = chatter.userId, onManage = { nav.open(ChatterCardPage.Labels) })
+            ChatterCardCountItem(
+                title = stringResource(R.string.chatter_card_last_messages_count, chatter.messages.size),
+                icon = R.drawable.ic_chatter_recent_messages,
+                enabled = chatter.messages.isNotEmpty(),
+                onOpen = { nav.open(ChatterCardPage.Messages) },
+            )
+            ChatterCardCountItem(
+                title = chatterMentionsTitle(chatter.mentions.size),
+                icon = R.drawable.ic_chatter_recent_mentions,
+                enabled = chatter.mentions.isNotEmpty(),
+                onOpen = { nav.open(ChatterCardPage.Mentions) },
+            )
+            ChatterCardPortraitItem(
+                channelId = LocalEmotePreviewChannel.current.twitchUserId,
+                userId = chatter.userId,
+                onOpen = { nav.open(ChatterCardPage.Portrait) },
+            )
+            ChatterCardAbout(about = profile?.about, links = profile?.links.orEmpty())
+            ChatterCardActions(card, chatter, nav, renderMessage, onDismiss)
+        }
+        ChatterCardLoadingBar(
+            visible = !load.loaded || load.followLoading,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+    }
+}
+
+/** Top loading bar overlaid on the profile list so showing or hiding it never shifts content below. */
+@Composable
+private fun ChatterCardLoadingBar(visible: Boolean, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = modifier,
     ) {
-        ChatterCardFacts(load, chatter.subscription)
-        ChatterCardSuspiciousItem(chatter.modTools)
-        // In the order the chat shows them before the name: the top chatter's bubble, the badges, the labels.
-        ChatterCardTopChatterItem(login = chatter.login)
-        ChatterCardBadges(chatter.badgeLines, rememberChatterCustomTvEdition(chatter.userId))
-        ChatterCardLabels(userId = chatter.userId, onManage = { nav.open(ChatterCardPage.Labels) })
-        ChatterCardCountItem(
-            title = stringResource(R.string.chatter_card_last_messages_count, chatter.messages.size),
-            icon = R.drawable.ic_chatter_recent_messages,
-            enabled = chatter.messages.isNotEmpty(),
-            onOpen = { nav.open(ChatterCardPage.Messages) },
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            color = TwitchPurple,
+            trackColor = appColors.divider,
+            gapSize = 0.dp,
         )
-        ChatterCardCountItem(
-            title = chatterMentionsTitle(chatter.mentions.size),
-            icon = R.drawable.ic_chatter_recent_mentions,
-            enabled = chatter.mentions.isNotEmpty(),
-            onOpen = { nav.open(ChatterCardPage.Mentions) },
-        )
-        ChatterCardPortraitItem(
-            channelId = LocalEmotePreviewChannel.current.twitchUserId,
-            userId = chatter.userId,
-            onOpen = { nav.open(ChatterCardPage.Portrait) },
-        )
-        ChatterCardAbout(about = profile?.about, links = profile?.links.orEmpty())
-        ChatterCardActions(chatter, nav, renderMessage, onDismiss)
     }
 }
 
@@ -117,7 +144,8 @@ internal fun ColumnScope.ChatterMessagesPage(
     ChatterRecentMessagesHeader(title = title, onBack = onBack)
     Column(
         modifier = Modifier
-            .weight(1f, fill = false)
+            // Fill the chat height so a short list does not drop the sheet header down.
+            .weight(1f)
             // The messages page opens at its end, so a drag down there scrolls back through them.
             .nestedScroll(scroll.stopAtTop)
             .verticalScroll(state = scroll.state, overscrollEffect = scroll.overscroll)
@@ -167,14 +195,6 @@ internal fun ChatterPortraitPageFor(
 /** The profile's loading bar, then the account's age, the follow, and the subscription as each becomes known. */
 @Composable
 private fun ColumnScope.ChatterCardFacts(load: ChatterCardLoad, subscription: ChatterSubscription?) {
-    AnimatedVisibility(visible = !load.loaded, enter = fadeIn(), exit = fadeOut()) {
-        LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            color = TwitchPurple,
-            trackColor = appColors.divider,
-            gapSize = 0.dp,
-        )
-    }
     val createdAt = load.profile?.createdAtMillis
     val shownCreatedAt = rememberLastNonNull(createdAt)
     AnimatedVisibility(visible = createdAt != null, enter = fadeIn(), exit = fadeOut()) {
@@ -185,7 +205,7 @@ private fun ColumnScope.ChatterCardFacts(load: ChatterCardLoad, subscription: Ch
             modifier = Modifier.padding(top = 12.dp),
         )
     }
-    ChatterFollowFact(load.followLoading, load.follow)
+    ChatterFollowFact(load.follow)
     val shownSubscription = rememberLastNonNull(subscription)
     AnimatedVisibility(visible = subscription != null, enter = fadeIn(), exit = fadeOut()) {
         shownSubscription?.let { sub ->
@@ -197,32 +217,21 @@ private fun ColumnScope.ChatterCardFacts(load: ChatterCardLoad, subscription: Ch
     }
 }
 
-/** Since when the chatter follows the channel, or that they do not; a spinner fades into it. */
+/** Since when the chatter follows the channel, or that they do not; fades in once known. */
 @Composable
-private fun ChatterFollowFact(followLoading: Boolean, follow: ChatterFollow?) {
-    AnimatedContent(
-        targetState = followLoading to follow,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
-        contentKey = { [loading, shown] -> loading to shown?.javaClass },
-        label = "chatterCardFollow",
-    ) { [loading, shown] ->
-        if (loading) {
-            ChatterCardLoadingFact(
-                icon = Icons.Filled.Favorite,
-                description = stringResource(R.string.chatter_card_follow_loading),
-                modifier = Modifier.padding(top = 12.dp),
-            )
-        }
-        when (shown) {
+private fun ChatterFollowFact(follow: ChatterFollow?) {
+    val shownFollow = rememberLastNonNull(follow)
+    AnimatedVisibility(visible = follow != null, enter = fadeIn(), exit = fadeOut()) {
+        when (shownFollow) {
             is ChatterFollow.Following -> ChatterCardFact(
                 icon = Icons.Filled.Favorite,
                 title = stringResource(R.string.chatter_card_following_since),
                 supporting = stringResource(
                     R.string.chatter_card_followed_date_with_age,
-                    formatChatterCreatedDate(shown.atMillis),
+                    formatChatterCreatedDate(shownFollow.atMillis),
                     calendarAgeText(
                         calendarAge(
-                            shown.atMillis,
+                            shownFollow.atMillis,
                             System.currentTimeMillis(),
                             ZoneId.systemDefault(),
                         ),
@@ -274,6 +283,9 @@ private fun ChatterCardCountItem(title: String, @DrawableRes icon: Int, enabled:
         leadingContent = {
             Icon(painterResource(icon), contentDescription = null)
         },
+        trailingContent = {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        },
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onOpen)
@@ -283,36 +295,61 @@ private fun ChatterCardCountItem(title: String, @DrawableRes icon: Int, enabled:
 }
 
 /**
- * Moderation with an ID, which on the user's own card holds only their logs and the delete; on someone else's card
- * also a whisper while logged in, and a report with an ID.
+ * The message the card was opened from, then whisper while logged in, report with an ID, and moderation with an ID
+ * (on the user's own card, only their logs and the delete).
  */
 @Composable
 private fun ChatterCardActions(
+    card: ChatterCardRequest,
     chatter: ChatterCardChatter,
     nav: ChatterCardNavigation,
     renderMessage: @Composable (ChatMessage) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val userId = chatter.userId
-    if (userId != null) {
-        ChatterCardModeration(
-            tools = chatter.modTools,
-            displayName = chatter.name,
-            message = chatter.sourceMessage,
-            renderMessage = renderMessage,
-            onOpenLogs = nav::openLogs,
-            onShoutoutGiven = onDismiss,
-        )
+    val shownMessage = chatter.sourceMessage?.takeIf { it.moderationHold == null }
+    if (shownMessage != null) {
+        ChatterCardSourceMessage(shownMessage, renderMessage)
     }
+    val userId = chatter.userId
     if (chatter.whisper) {
         ChatterCardWhisperItem(
             login = chatter.login,
             displayName = chatter.name,
             userId = userId,
+            returnCard = card,
             onOpened = onDismiss,
         )
     }
     if (chatter.report && userId != null) {
-        ChatterCardReportItem(login = chatter.login, displayName = chatter.name, userId = userId)
+        ChatterCardReportItem(
+            login = chatter.login,
+            displayName = chatter.name,
+            userId = userId,
+            message = chatter.sourceMessage,
+        )
+    }
+    if (userId != null) {
+        ChatterCardModeration(
+            tools = chatter.modTools,
+            displayName = chatter.name,
+            message = chatter.sourceMessage,
+            onOpenLogs = nav::openLogs,
+            onShoutoutGiven = onDismiss,
+        )
+    }
+}
+
+/** The message the card was opened from, shown above the card's actions on it. */
+@Composable
+private fun ChatterCardSourceMessage(message: ChatMessage, renderMessage: @Composable (ChatMessage) -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 4.dp),
+    ) {
+        Column(modifier = Modifier.padding(vertical = 8.dp)) { renderMessage(message) }
     }
 }

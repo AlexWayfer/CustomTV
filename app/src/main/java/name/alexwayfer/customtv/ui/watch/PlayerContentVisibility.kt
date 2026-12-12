@@ -19,6 +19,12 @@ import androidx.compose.ui.unit.Constraints
 internal val LocalPlayerContentHidden = compositionLocalOf { false }
 
 /**
+ * True while the player is animating from minimized back to full size, so sheets wait for its final bounds before
+ * measuring their height cap.
+ */
+internal val LocalPlayerExpanding = compositionLocalOf { false }
+
+/**
  * True while the content is the chat beside or over a full screen player. A sideways swipe there moves or hides
  * the whole chat, so a row does not take it for a reply.
  */

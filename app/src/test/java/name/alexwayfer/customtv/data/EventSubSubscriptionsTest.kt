@@ -80,9 +80,14 @@ class EventSubSubscriptionsTest {
 
     @Test
     fun twitchCanRejectAClosedSessionBeforeTheSocketReceivesTheClose() {
-        val disconnected = "websocket transport session does not exist or has already disconnected"
-        for (condition in EventSubCondition.entries) {
-            assertEquals(EventSubSubscribeOutcome.Outdated, outcome(400, condition, message = disconnected))
+        val disconnectedMessages = listOf(
+            "websocket transport session does not exist or has already disconnected",
+            "websocket session has already disconnected",
+        )
+        for (disconnected in disconnectedMessages) {
+            for (condition in EventSubCondition.entries) {
+                assertEquals(EventSubSubscribeOutcome.Outdated, outcome(400, condition, message = disconnected))
+            }
         }
         assertEquals(
             EventSubSubscribeOutcome.Rejected,

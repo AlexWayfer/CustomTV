@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -96,6 +97,12 @@ internal fun ChatMenuSubpageContent(page: ChatMenuSubpage, maxHeight: Dp, onBack
             page.content()
         }
     }
+}
+
+/** Trailing arrow for a chat menu row that opens a [ChatMenuSubpage]. */
+@Composable
+internal fun ChatMenuSubpageArrow() {
+    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
 }
 
 /** Scrolls only the area the page gives it, and stops at the top before a new drag can dismiss the sheet. */

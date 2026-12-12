@@ -2,4 +2,5 @@
 <resources>
     <string name="blank_screen_on_proximity">Turn off screen on proximity</string>
     <string name="blank_screen_on_proximity_hint">Turns the screen off after the proximity sensor has been covered for a few seconds. Playback continues.</string>
+    <string name="blank_screen_on_proximity_in_landscape">Also in landscape</string>
 </resources>

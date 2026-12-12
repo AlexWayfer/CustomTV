@@ -50,6 +50,8 @@ internal val REPEATED_MESSAGES_SIMILARITY = intPreferencesKey("repeated_messages
 internal val REPEATED_MESSAGES_WINDOW_SECONDS = intPreferencesKey("repeated_messages_window_seconds")
 internal val SMOOTH_SOUND = booleanPreferencesKey("smooth_sound")
 internal val BLANK_SCREEN_ON_PROXIMITY = booleanPreferencesKey("blank_screen_on_proximity")
+internal val BLANK_SCREEN_ON_PROXIMITY_IN_LANDSCAPE =
+    booleanPreferencesKey("blank_screen_on_proximity_in_landscape")
 internal val STREAM_START_NOTIFICATIONS = booleanPreferencesKey("stream_start_notifications")
 internal val STREAM_CHANGE_NOTIFICATIONS = booleanPreferencesKey("stream_change_notifications")
 internal val WATCH_STREAK_NOTIFICATIONS = booleanPreferencesKey("watch_streak_notifications")

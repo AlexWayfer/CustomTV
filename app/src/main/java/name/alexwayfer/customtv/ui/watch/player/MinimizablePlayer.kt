@@ -93,12 +93,6 @@ internal fun MinimizablePlayer(
         state.dragging -> state.dragProgress
         else -> state.collapse.value
     }
-    val infoBarShownTarget = fullscreenInfoBarShown(
-        controls = chromeVisibility.minimizeControl,
-        composerOpen = ui.chatComposerOpen,
-        fullscreen = fullscreen.active,
-        covers = streamHiding?.coversScreen(progress) == true,
-    )
     val scene = PlayerScene(
         state = state,
         chrome = chromeVisibility,
@@ -116,17 +110,13 @@ internal fun MinimizablePlayer(
         controlBarShown = animateControlBarShown(chromeVisibility, ui.playerZoomed),
         gestureHints = LocalGestureHints.current,
         streamHiding = streamHiding,
-        infoBarShownTarget = infoBarShownTarget,
-        infoBarShown = animateFullscreenInfoBarShown(infoBarShownTarget),
     )
     MinimizablePlayerEffects(scene)
     val density = LocalDensity.current
     val controlBarTop = playerControlBarTop(scene.controlBarHeightPx)
-    // A snackbar, such as a gesture tip, rises over the stream info and the control bar while they show, at the pace
-    // of the chat beside it.
+    // A snackbar, such as a gesture tip, rises over the control bar while it shows, at the pace of the chat beside it.
     LiftSnackbar(active = scene.fullscreenActive) {
-        val controlBarPx = with(density) { (controlBarTop.toPx() * scene.controlBarShown.value).roundToInt() }
-        controlBarPx + scene.fullscreenInfoRoomPx()
+        with(density) { (controlBarTop.toPx() * scene.controlBarShown.value).roundToInt() }
     }
     val swipeOffsetX = if (state.swipeDragging) state.swipeDragX else state.swipeX.value
     val visualState = playerVisualState(scene, with(density) { MiniPlayerWidth.toPx() }, swipeOffsetX)
@@ -233,8 +223,7 @@ private fun BoxWithConstraintsScope.PlayerSceneBody(
     )
     val layout = rememberFullscreenChatLayout(scene, constraints.maxWidth - 2 * fullscreenSidePx)
     PlayerContent(scene, frame, layout, slots.content)
-    PlayerVideoBox(scene, frame, layout, slots.seekbarOverlay)
-    FullscreenInfoBar(scene, frame, layout, slots.fullscreenInfo)
+    PlayerVideoBox(scene, frame, layout, slots.fullscreenInfo, slots.seekbarOverlay)
     // The expanded player covers the navigation bar and its unread dot.
     WhisperUnreadGlow(
         minimized = scene.minimized,

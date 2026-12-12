@@ -281,111 +281,102 @@ class FullscreenChatLayoutTest {
     }
 
     @Test
-    fun theStreamInfoBelowShrinksTheVideoToTheRoomAboveIt() {
-        val placement = atRest(null, FullscreenChatInsets(controlBarPx = 0, infoBarPx = 180))
-        assertEquals(1600, placement.videoWidth)
-        assertEquals(900, placement.videoHeight)
-        assertEquals(0.8f, placement.videoScale, 0.0001f)
-        assertEquals(360, placement.videoX)
-        assertEquals(0, placement.videoY)
+    fun theTopOverlayMovesClearOfAFullChatOverTheLeftOfTheVideo() {
+        val rest = atRest(overlayLeft, FullscreenChatInsets(controlBarPx = 0))
+        assertEquals(500, fullscreenPlayerTopStartPx(overlayLeft, rest, FullscreenOverlayChatHeight.Full))
     }
 
     @Test
-    fun aVideoNarrowerThanTheRoomAboveTheInfoKeepsItsSizeAndCentersInTheRoom() {
-        val placement = atRest(columnRight, FullscreenChatInsets(controlBarPx = 0, infoBarPx = 100))
-        assertEquals(1f, placement.videoScale, 0.0001f)
-        assertEquals(0, placement.videoX)
-        // 731 px of video centered in the 800 px above the stream info.
-        assertEquals(34, placement.videoY)
+    fun theTopOverlayStaysAtTheLeftEdgeOtherwise() {
+        val leftRest = atRest(overlayLeft, FullscreenChatInsets(controlBarPx = 0))
+        assertEquals(0, fullscreenPlayerTopStartPx(overlayLeft, leftRest, FullscreenOverlayChatHeight.Compact))
+        assertEquals(0, fullscreenPlayerTopStartPx(overlayLeft, leftRest, FullscreenOverlayChatHeight.None))
+        val rightRest = atRest(overlayRight, FullscreenChatInsets(controlBarPx = 0))
+        assertEquals(0, fullscreenPlayerTopStartPx(overlayRight, rightRest, FullscreenOverlayChatHeight.Full))
+        val columnLeft = fullscreenChatBounds(FullscreenChatMode.Column, FullscreenChatSide.Left, 2000)
+        val columnLeftRest = atRest(columnLeft, FullscreenChatInsets(controlBarPx = 0))
+        assertEquals(0, fullscreenPlayerTopStartPx(columnLeft, columnLeftRest, FullscreenOverlayChatHeight.None))
+        val noChatRest = atRest(null, FullscreenChatInsets(controlBarPx = 0))
+        assertEquals(0, fullscreenPlayerTopStartPx(null, noChatRest, FullscreenOverlayChatHeight.None))
     }
 
     @Test
-    fun anOverlaidChatRisesAboveTheStreamInfoAndTheControlBar() {
-        val placement = atRest(overlayRight, FullscreenChatInsets(controlBarPx = 115, infoBarPx = 180))
-        assertEquals(295, placement.chatBottomInset)
+    fun theStreamInfoShowsOverTheVideoWithTheControlsInFullScreen() {
+        assertTrue(fullscreenInfoShown(controls = true, fullscreen = true, composerOpen = false, zoomed = false))
     }
 
     @Test
-    fun aColumnChatTakesTheFullHeightBesideTheStreamInfo() {
-        val placement = atRest(columnRight, FullscreenChatInsets(controlBarPx = 115, infoBarPx = 180))
-        assertEquals(0, placement.chatBottomInset)
+    fun theOverlaidStreamInfoHidesWithTheControls() {
+        assertFalse(fullscreenInfoShown(controls = false, fullscreen = true, composerOpen = false, zoomed = false))
     }
 
     @Test
-    fun theKeyboardShrinksTheVideoOnFromWhereTheStreamInfoLeftIt() {
-        val placement = fullscreenPlacement(
-            overlayRight,
-            2000,
-            900,
-            FullscreenKeyboard(heightPx = 450, progress = 0.5f),
-            FullscreenChatInsets(controlBarPx = 0, infoBarPx = 180),
+    fun theOverlaidStreamInfoMakesWayForTheKeyboard() {
+        assertFalse(fullscreenInfoShown(controls = true, fullscreen = true, composerOpen = true, zoomed = false))
+    }
+
+    @Test
+    fun theOverlaidStreamInfoHidesWhileTheVideoIsZoomed() {
+        assertFalse(fullscreenInfoShown(controls = true, fullscreen = true, composerOpen = false, zoomed = true))
+    }
+
+    @Test
+    fun outOfFullScreenThePlayerHasNoOverlaidStreamInfo() {
+        assertFalse(fullscreenInfoShown(controls = true, fullscreen = false, composerOpen = false, zoomed = false))
+    }
+
+    @Test
+    fun theFullscreenTopButtonsCenterOnTheStreamActionsAndSitAtTheTopInPortrait() {
+        assertEquals(-4, fullscreenTopButtonY(actionsCenterY = 62, buttonHeight = 132))
+        assertEquals(24, fullscreenTopButtonY(actionsCenterY = 90, buttonHeight = 132))
+        assertEquals(12, fullscreenTopButtonY(actionsCenterY = 90, buttonHeight = 132, fullscreenShare = 0.5f))
+        assertEquals(0, fullscreenTopButtonY(actionsCenterY = 62, buttonHeight = 132, fullscreenShare = 0f))
+        assertEquals(0, fullscreenTopButtonY(actionsCenterY = 62, buttonHeight = 0))
+    }
+
+    @Test
+    fun theTopBarSpansTheUncoveredVideoAndDropsChatInsetsAsTheKeyboardShrinksItAway() {
+        val fullRight = atRest(overlayRight, FullscreenChatInsets(controlBarPx = 0))
+        val fullLeft = atRest(overlayLeft, FullscreenChatInsets(controlBarPx = 0))
+        val columnRest = atRest(columnRight, FullscreenChatInsets(controlBarPx = 0))
+        val halfwayRight = placement(overlayRight, keyboardHeightPx = 450, keyboardProgress = 0.5f, controlBarPx = 0)
+        val shrunkRight = placement(overlayRight, keyboardHeightPx = 600, keyboardProgress = 1f, controlBarPx = 0)
+        val shrunkLeft = placement(overlayLeft, keyboardHeightPx = 600, keyboardProgress = 1f, controlBarPx = 0)
+        assertEquals(FullscreenTopBarSpan(x = 200, width = 1600), fullscreenTopBarSpan(fullRight, maxWidthPx = 2000))
+        assertEquals(FullscreenTopBarSpan(x = 0, width = 1300), fullscreenTopBarSpan(columnRest, maxWidthPx = 2000))
+        assertEquals(
+            FullscreenTopBarSpan(x = 200, width = 1100),
+            fullscreenTopBarSpan(fullRight, maxWidthPx = 2000, bounds = overlayRight, endInsetPx = 500),
         )
-        assertEquals(0.65f, placement.videoScale, 0.0001f)
-    }
-
-    @Test
-    fun theStreamInfoRunsUnderTheVideoColumnBesideAColumnChat() {
-        assertEquals(FullscreenInfoBarSpan(x = 0, width = 1300), fullscreenInfoBarSpan(columnRight, 2000))
-    }
-
-    @Test
-    fun theStreamInfoRunsTheWholeWidthUnderAnOverlaidChat() {
-        assertEquals(FullscreenInfoBarSpan(x = 0, width = 2000), fullscreenInfoBarSpan(overlayLeft, 2000))
-    }
-
-    @Test
-    fun theStreamInfoRunsTheWholeWidthWithTheChatOff() {
-        assertEquals(FullscreenInfoBarSpan(x = 0, width = 2000), fullscreenInfoBarSpan(null, 2000))
-    }
-
-    @Test
-    fun theStreamInfoRestsOnTheBottomWhileShown() {
-        assertEquals(720, fullscreenInfoBarTopPx(areaHeightPx = 900, barHeightPx = 180, shown = 1f, hidden = 0f))
-    }
-
-    @Test
-    fun theHiddenStreamInfoWaitsUnderTheBottomEdge() {
-        assertEquals(900, fullscreenInfoBarTopPx(areaHeightPx = 900, barHeightPx = 180, shown = 0f, hidden = 0f))
-    }
-
-    @Test
-    fun theStreamInfoRisesWithTheStreamAsItHides() {
-        assertEquals(360, fullscreenInfoBarTopPx(areaHeightPx = 900, barHeightPx = 180, shown = 1f, hidden = 0.5f))
-    }
-
-    @Test
-    fun theStreamInfoReachesTheTopWithTheStreamAllHidden() {
-        assertEquals(0, fullscreenInfoBarTopPx(areaHeightPx = 900, barHeightPx = 180, shown = 1f, hidden = 1f))
-    }
-
-    @Test
-    fun aStreamInfoTallerThanTheAreaStaysAtTheTop() {
-        assertEquals(0, fullscreenInfoBarTopPx(areaHeightPx = 100, barHeightPx = 180, shown = 1f, hidden = 0f))
-    }
-
-    @Test
-    fun theStreamInfoShowsWithTheControlsInFullScreen() {
-        assertTrue(fullscreenInfoBarShown(controls = true, composerOpen = false, fullscreen = true, covers = false))
-    }
-
-    @Test
-    fun theStreamInfoHidesWithTheControls() {
-        assertFalse(fullscreenInfoBarShown(controls = false, composerOpen = false, fullscreen = true, covers = false))
-    }
-
-    @Test
-    fun theStreamInfoMakesWayForTheKeyboard() {
-        assertFalse(fullscreenInfoBarShown(controls = true, composerOpen = true, fullscreen = true, covers = false))
-    }
-
-    @Test
-    fun theStreamInfoKeepsItsRoomWhileTheStreamSlidesOutOfFullScreen() {
-        assertTrue(fullscreenInfoBarShown(controls = true, composerOpen = false, fullscreen = false, covers = true))
-    }
-
-    @Test
-    fun outOfFullScreenThePlayerHasNoStreamInfoBelowIt() {
-        assertFalse(fullscreenInfoBarShown(controls = true, composerOpen = false, fullscreen = false, covers = false))
+        assertEquals(
+            FullscreenTopBarSpan(x = 100, width = 950),
+            fullscreenTopBarSpan(halfwayRight, maxWidthPx = 2000, bounds = overlayRight, endInsetPx = 500),
+        )
+        assertEquals(
+            FullscreenTopBarSpan(x = 0, width = 533),
+            fullscreenTopBarSpan(shrunkRight, maxWidthPx = 2000, bounds = overlayRight, endInsetPx = 500),
+        )
+        assertEquals(
+            FullscreenTopBarSpan(x = 700, width = 1100),
+            fullscreenTopBarSpan(fullLeft, maxWidthPx = 2000, bounds = overlayLeft, startInsetPx = 500),
+        )
+        assertEquals(
+            FullscreenTopBarSpan(x = 1467, width = 533),
+            fullscreenTopBarSpan(shrunkLeft, maxWidthPx = 2000, bounds = overlayLeft, startInsetPx = 500),
+        )
+        // Switching from an expanded right overlay to a right column keeps the right edge at the chat without a jump.
+        assertEquals(
+            FullscreenTopBarSpan(x = 0, width = 1300),
+            fullscreenTopBarSpan(columnRest, maxWidthPx = 2000, bounds = columnRight, endInsetPx = 500),
+        )
+        // Hiding an expanded overlay lets the animated inset finish gliding to the video's corner.
+        assertEquals(
+            FullscreenTopBarSpan(x = 200, width = 1350),
+            fullscreenTopBarSpan(fullRight, maxWidthPx = 2000, bounds = null, endInsetPx = 250),
+        )
+        assertEquals(FullscreenTopBarSpan(x = 120, width = 0), fullscreenTopBarSpan(fullRight, maxWidthPx = 120))
+        assertEquals(FullscreenTopBarSpan(x = 0, width = 0), fullscreenTopBarSpan(fullRight, maxWidthPx = 0))
+        assertEquals(FullscreenTopBarSpan(x = 0, width = 0), fullscreenTopBarSpan(fullRight, maxWidthPx = -10))
     }
 
     /** [fullscreenPlacement] in a 2000 × 900 area. */

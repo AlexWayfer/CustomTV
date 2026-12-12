@@ -123,11 +123,13 @@ internal fun ChatMessageCopyPopup(
     onDismiss: () -> Unit,
 ) {
     val moderation = chatMessageModerationActions(message, onChosen = onDismiss)
+    val onReport = rememberChatMessageReportAction(message, onChosen = onDismiss)
     val envelope = rememberChatMessageMenuEnvelope(
         hasReply = onReply != null,
         hasMention = onMention != null,
         copy = copy,
         moderation = moderation,
+        hasReport = onReport != null,
     )
     ChatActionPopup(onDismiss = onDismiss, envelope = envelope) { anchorsBottom ->
         key(message.id) {
@@ -136,6 +138,7 @@ internal fun ChatMessageCopyPopup(
                 onMention = onMention,
                 copy = copy,
                 moderation = moderation,
+                onReport = onReport,
                 menuWidthPx = envelope.width,
                 anchorsBottom = anchorsBottom,
             )
@@ -149,15 +152,16 @@ internal fun ChatMessageMenuPages(
     onMention: (() -> Unit)?,
     copy: ChatMessageCopyActions?,
     moderation: List<ChatMessageMenuAction>,
+    onReport: (() -> Unit)? = null,
     menuWidthPx: Int? = null,
     anchorsBottom: Boolean = false,
 ) {
     var page by remember { mutableStateOf(ChatMessageMenuPage.Main) }
     val lastCopy = rememberLastNonNull(copy)
     val lastModeration = rememberLastNonNull(moderation.takeIf { it.isNotEmpty() })
-    val shownPage = when {
-        page == ChatMessageMenuPage.Copy && copy == null -> ChatMessageMenuPage.Main
-        page == ChatMessageMenuPage.Moderation && moderation.isEmpty() -> ChatMessageMenuPage.Main
+    val shownPage = when (page) {
+        ChatMessageMenuPage.Copy if copy == null -> ChatMessageMenuPage.Main
+        ChatMessageMenuPage.Moderation if moderation.isEmpty() -> ChatMessageMenuPage.Main
         else -> page
     }
     BackHandler(enabled = shownPage != ChatMessageMenuPage.Main) {
@@ -183,6 +187,7 @@ internal fun ChatMessageMenuPages(
                     onReply = onReply,
                     onMention = onMention,
                     hasCopy = copy != null,
+                    onReport = onReport,
                     hasModeration = moderation.isNotEmpty(),
                     onOpenCopy = { page = ChatMessageMenuPage.Copy },
                     onOpenModeration = { page = ChatMessageMenuPage.Moderation },
@@ -211,6 +216,7 @@ private fun ChatMessageMainRows(
     onReply: (() -> Unit)?,
     onMention: (() -> Unit)?,
     hasCopy: Boolean,
+    onReport: (() -> Unit)?,
     hasModeration: Boolean,
     onOpenCopy: () -> Unit,
     onOpenModeration: () -> Unit,
@@ -240,8 +246,16 @@ private fun ChatMessageMainRows(
             onClick = onOpenCopy,
         )
     }
+    if (onReport != null) {
+        ChatMessageActionRow(
+            icon = painterResource(R.drawable.ic_report_flag),
+            label = stringResource(R.string.report_user),
+            onClick = onReport,
+        )
+    }
     if (hasModeration) {
-        if (onReply != null || onMention != null || hasCopy) {
+        val hasPrimaryRows = hasCopy || listOf(onReply, onMention, onReport).any { it != null }
+        if (hasPrimaryRows) {
             HorizontalDivider(color = appColors.divider)
         }
         ChatMessageSubmenuRow(

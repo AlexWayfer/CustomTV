@@ -52,22 +52,20 @@ internal fun hiddenStreamCoversScreen(overScreen: Boolean, partlyHidden: Boolean
 
 /**
  * How far down the stream info and the chat go in landscape ([overScreen]), [heightPx] tall: right under the bottom
- * of the video that covers the screen but the full screen stream info's room ([roomPx]), as far as the stream is in
- * sight. In portrait the room over them moves them.
+ * of the video that covers the screen, as far as the stream is in sight. In portrait the room over them moves them.
  */
-internal fun hiddenStreamContentShiftPx(heightPx: Float, hidden: Float, overScreen: Boolean, roomPx: Int): Float =
-    if (overScreen && hidden > 0f) {
-        (heightPx - roomPx).coerceAtLeast(0f) * (1f - hidden.coerceIn(0f, 1f))
-    } else {
-        0f
-    }
-
-/** The height of the video over the content of [heightPx], leaving the full screen stream info's [roomPx] under it. */
-internal fun streamCoverHeightPx(heightPx: Int, roomPx: Int): Int = (heightPx - roomPx).coerceAtLeast(0)
+internal fun hiddenStreamContentShiftPx(heightPx: Float, hidden: Float, overScreen: Boolean): Float =
+    if (overScreen && hidden > 0f) heightPx * (1f - hidden.coerceIn(0f, 1f)) else 0f
 
 /** How far a drag on the stream info travels: the full width player's height, or the screen's in landscape. */
 internal fun streamHideTravelPx(widthPx: Int, heightPx: Int, overScreen: Boolean): Float =
     if (overScreen) heightPx.toFloat() else widthPx / VIDEO_ASPECT_RATIO
+
+/**
+ * Whether switching chat-only from a menu counts toward the tip about swiping the panel under the player: only in
+ * portrait (![overScreen]), where the panel sits under the player and swipes both ways.
+ */
+internal fun streamHideToggleCountsForHint(overScreen: Boolean): Boolean = !overScreen
 
 /** How small the video gets on its way out of sight. */
 internal const val HIDDEN_VIDEO_SCALE = 0.9f

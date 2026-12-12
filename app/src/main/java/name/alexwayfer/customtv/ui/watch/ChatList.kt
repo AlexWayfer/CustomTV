@@ -31,9 +31,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.chat.ChatMessage
 import name.alexwayfer.customtv.chat.messageMatchesKeyword
 import name.alexwayfer.customtv.chat.messageMentionsUser
@@ -60,6 +62,7 @@ internal fun ChatList(
     // Derived, so a scrolled-up list recomposes only when the answer changes, not on every scrolled frame.
     val rowsBelow by remember(listState) { derivedStateOf { listState.hasRowsBelow() } }
     val moreBelowVisible = moreMessagesBelowVisible(feed.stickToBottom) { rowsBelow }
+    val pausedNewMessagesCount = rememberPausedNewMessagesCount(messages, feed.stickToBottom)
     val moreBelowGapPx = with(LocalDensity.current) { 8.dp.roundToPx() }
     val bottomOverlayPx = if (moreBelowVisible && moreBelowOverlayPx > 0) moreBelowOverlayPx + moreBelowGapPx else 0
     val rowLook = ChatListRowLook(
@@ -88,6 +91,7 @@ internal fun ChatList(
         }
         MoreMessagesBelow(
             visible = moreBelowVisible,
+            newMessagesCount = pausedNewMessagesCount,
             chatTextSize = settings.appearance.textSize,
             onHeightChange = { moreBelowOverlayPx = it },
             onClick = { scroll.returnToLatest(scope, listState, messages) },
@@ -215,6 +219,7 @@ private fun ChatListMessages(
 @Composable
 private fun BoxScope.MoreMessagesBelow(
     visible: Boolean,
+    newMessagesCount: Int,
     chatTextSize: Int,
     onHeightChange: (Int) -> Unit,
     onClick: () -> Unit,
@@ -228,7 +233,12 @@ private fun BoxScope.MoreMessagesBelow(
         enter = MoreMessagesBelowEnter,
         exit = MoreMessagesBelowExit,
     ) {
-        MoreMessagesBelowButton(chatTextSize = chatTextSize, onClick = onClick)
+        MoreMessagesBelowButton(
+            chatTextSize = chatTextSize,
+            onClick = onClick,
+            label = stringResource(R.string.chat_paused_due_to_scroll),
+            newMessagesCount = newMessagesCount,
+        )
     }
 }
 

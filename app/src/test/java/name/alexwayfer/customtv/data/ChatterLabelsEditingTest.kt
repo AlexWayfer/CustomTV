@@ -100,6 +100,21 @@ class ChatterLabelsEditingTest {
     }
 
     @Test
+    fun readsTheAssignmentChannelForEachAssignee() {
+        val assignments = JSONArray(
+            """[
+                {"userId":"1","login":"a","labelId":"a","channel":{"id":"42","login":"Forsen"}},
+                {"userId":"2","login":"b","labelId":"a"}
+            ]""",
+        )
+
+        val assignees = chatterLabelAssignees(assignments).getValue("a")
+
+        assertEquals(ChatterAssignmentChannel("42", "forsen"), assignees[0].channel)
+        assertNull(assignees[1].channel)
+    }
+
+    @Test
     fun aLabelWithoutIconOrNameCannotBeSaved() {
         val problems = chatterLabelProblems(
             listOf(

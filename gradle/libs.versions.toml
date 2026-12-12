@@ -29,7 +29,7 @@ markdownRenderer = "0.46.0"
 tracingPerfetto = "1.0.1"
 reorderable = "3.1.0"
 versions = "0.67.0"
-detekt = "2.0.0-alpha.7"
+detekt = "2.0.0-alpha.8"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

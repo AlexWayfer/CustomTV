@@ -81,7 +81,7 @@ class StreamHideDragTouchTest {
             )
             // In landscape the content takes the screen, as tall as the drag travels.
             val height = if (overScreen) TRAVEL_DP.dp else 600.dp
-            Column(Modifier.size(360.dp, height).hiddenStreamContentShift(hiding) { 0 }) {
+            Column(Modifier.size(360.dp, height).hiddenStreamContentShift(hiding)) {
                 Spacer(Modifier.fillMaxWidth().streamRoom(hiding).height(TRAVEL_DP.dp))
                 Box(
                     Modifier
@@ -228,7 +228,7 @@ class StreamHideDragTouchTest {
 
     @Test
     @Config(qualifiers = "w800dp-h400dp-land")
-    fun `in landscape dragging the fullscreen info up keeps the fullscreen quality`() {
+    fun `in landscape hiding the stream and dragging the header down keeps the fullscreen quality`() {
         lateinit var fullscreen: PlayerFullscreen
         compose.setContent {
             val scope = rememberCoroutineScope()
@@ -243,18 +243,9 @@ class StreamHideDragTouchTest {
                 travelPx = with(LocalDensity.current) { TRAVEL_DP.dp.toPx() },
                 onSwitched = { events += "switched" },
             )
-            Box(Modifier.size(360.dp, TRAVEL_DP.dp)) {
-                if (fullscreen.active || hiding.keepsFullscreenInfo) {
-                    Box(
-                        Modifier.fullscreenInfoBar(
-                            span = { fullscreenInfoBarSpan(null, it) },
-                            shown = { 1f },
-                            hidden = { hiding.fraction },
-                            onHeight = {},
-                        ),
-                    ) {
-                        Box(Modifier.fillMaxWidth().height(60.dp).testTag(INFO).streamHideDrag(hiding, drag))
-                    }
+            Column(Modifier.size(360.dp, TRAVEL_DP.dp).hiddenStreamContentShift(hiding)) {
+                if (!fullscreen.active) {
+                    Box(Modifier.fillMaxWidth().height(60.dp).testTag(INFO).streamHideDrag(hiding, drag))
                 }
             }
         }
@@ -263,7 +254,12 @@ class StreamHideDragTouchTest {
             assertTrue(fullscreen.active)
             assertTrue(fullscreen.fullscreenQuality)
         }
-        drag(STEP_DP, FAR_STEPS, lift = false)
+        hideFirst()
+        compose.runOnIdle {
+            assertFalse(fullscreen.active)
+            assertTrue(fullscreen.fullscreenQuality)
+        }
+        drag(-STEP_DP, FAR_STEPS, lift = false)
         compose.runOnIdle {
             assertFalse(fullscreen.active)
             assertTrue(fullscreen.fullscreenQuality)
@@ -272,8 +268,9 @@ class StreamHideDragTouchTest {
 
         compose.onNodeWithTag(INFO).performTouchInput { up() }
         compose.waitForIdle()
-        assertEquals(listOf("pause", "switched"), events)
-        assertTrue(hiding.hidden)
+        assertEquals(listOf("play", "switched"), events)
+        assertFalse(hiding.hidden)
+        assertTrue(fullscreen.active)
         assertTrue(fullscreen.fullscreenQuality)
     }
 

@@ -32,6 +32,20 @@ class PlayerPlayPauseTest {
     }
 
     @Test
+    fun aConfirmedPlayerBufferingIsStarting() {
+        assertEquals(
+            PlayerPlayback.Starting,
+            playerPlayback(
+                paused = false,
+                awaitingPlayback = false,
+                playbackConfirmed = true,
+                offline = false,
+                buffering = true,
+            ),
+        )
+    }
+
+    @Test
     fun aConfirmedPlayerNotAwaitingPlaybackIsPlaying() {
         assertEquals(
             PlayerPlayback.Playing,

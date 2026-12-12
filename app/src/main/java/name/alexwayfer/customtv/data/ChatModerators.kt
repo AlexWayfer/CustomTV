@@ -59,3 +59,21 @@ internal fun sortedChatModerators(moderators: List<ChatModerator>): List<ChatMod
             }
         }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.login },
     )
+
+internal sealed interface ChatModeratorsSummary {
+    data object Empty : ChatModeratorsSummary
+    data class WithPresence(val inChat: Int, val total: Int) : ChatModeratorsSummary
+    data class TotalOnly(val total: Int) : ChatModeratorsSummary
+}
+
+internal fun chatModeratorsSummary(
+    moderators: List<ChatModerator>,
+    fromTwitch: Boolean,
+): ChatModeratorsSummary = when {
+    moderators.isEmpty() -> ChatModeratorsSummary.Empty
+    fromTwitch && moderators.any { it.inChat != null } -> ChatModeratorsSummary.WithPresence(
+        inChat = moderators.count { it.inChat == true },
+        total = moderators.size,
+    )
+    else -> ChatModeratorsSummary.TotalOnly(moderators.size)
+}

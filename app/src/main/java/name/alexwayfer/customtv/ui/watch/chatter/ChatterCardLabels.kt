@@ -44,24 +44,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import java.io.IOException
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +58,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChatterAssignmentChannel
+import name.alexwayfer.customtv.data.ChatterAssignmentEdit
 import name.alexwayfer.customtv.data.ChatterCheckChannel
 import name.alexwayfer.customtv.data.ChatterLabelIcon
 import name.alexwayfer.customtv.data.ChatterLabelsRepository
@@ -139,7 +129,7 @@ internal fun interface ChatterLabelsSaver {
         chatter: LabeledChatter,
         shownIds: Set<String>,
         assigned: Set<String>,
-        comments: Map<String, String>,
+        edits: Map<String, ChatterAssignmentEdit>,
         channel: ChatterAssignmentChannel?,
     ): UiText?
 }
@@ -160,6 +150,9 @@ internal fun ChatterCardLabelsPage(
     val commentSuggestions = remember(labelsByUserId, labels) {
         labels.associate { it.id to chatterLabelCommentSuggestions(labelsByUserId, it.id) }
     }
+    val removedCommentSuggestions = remember(labelsByUserId, labels) {
+        labels.associate { it.id to chatterLabelCommentSuggestions(labelsByUserId, it.id, removed = true) }
+    }
     ChatterCardLabelsContent(
         chatter = chatter,
         labels = labels,
@@ -167,6 +160,7 @@ internal fun ChatterCardLabelsPage(
         onBack = onBack,
         modifier = modifier,
         commentSuggestions = commentSuggestions,
+        removedCommentSuggestions = removedCommentSuggestions,
         channel = channel,
     )
 }
@@ -179,14 +173,15 @@ internal fun ChatterCardLabelsContent(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     commentSuggestions: Map<String, List<String>> = emptyMap(),
+    removedCommentSuggestions: Map<String, List<String>> = emptyMap(),
     channel: ChatterCheckChannel? = null,
     saver: ChatterLabelsSaver = ChatterLabelsSaver(::saveLabelAssignments),
 ) {
     val assignedIds = remember(assigned) { assigned.mapTo(mutableSetOf()) { it.id } }
     // A save that succeeded changes what the chatter has, and the checks start from it again.
     var checked by remember(assignedIds) { mutableStateOf<Set<String>>(assignedIds) }
-    var editedComments by remember(chatter.userId) { mutableStateOf<Map<String, String>>(emptyMap()) }
-    val changedComments = changedChatterComments(assigned, checked, editedComments)
+    var edited by remember(chatter.userId, assigned) { mutableStateOf<Map<String, ChatterAssignmentEdit>>(emptyMap()) }
+    val changedEdits = changedChatterEdits(assigned, checked, edited)
     val saveState = remember { LabelsSaveState() }
     LaunchedEffect(saveState.saved) {
         if (saveState.saved) {
@@ -210,17 +205,18 @@ internal fun ChatterCardLabelsContent(
                 labels = labels,
                 assigned = assigned,
                 checked = checked,
-                editedComments = editedComments,
+                edited = edited,
                 enabled = !saveState.saving,
                 onCheckedChange = { id, on ->
                     saveState.saved = false
                     checked = if (on) checked + id else checked - id
                 },
-                onCommentChange = { id, comment ->
+                onEditChange = { id, edit ->
                     saveState.saved = false
-                    editedComments = editedComments + (id to comment)
+                    edited = edited + (id to edit)
                 },
                 commentSuggestions = commentSuggestions,
+                removedCommentSuggestions = removedCommentSuggestions,
             ) { label ->
                 label.script?.let { ChatterLabelCheck(it, chatter, channel, enabled = !saveState.saving) }
             }
@@ -229,12 +225,12 @@ internal fun ChatterCardLabelsContent(
         LabelsSaveButton(
             saving = saveState.saving,
             saved = saveState.saved,
-            enabled = !saveState.saving && !saveState.saved && (checked != assignedIds || changedComments.isNotEmpty()),
+            enabled = !saveState.saving && !saveState.saved && (checked != assignedIds || changedEdits.isNotEmpty()),
             onClick = {
                 val shownIds = changedChatterAssignmentIds(assignedIds, checked)
                 val toSave = checked
-                saveState.save(scope, onSuccess = { editedComments = emptyMap() }) {
-                    saver.save(chatter, shownIds, toSave, changedComments, channel?.toAssignmentChannel())
+                saveState.save(scope, onSuccess = { edited = emptyMap() }) {
+                    saver.save(chatter, shownIds, toSave, changedEdits, channel?.toAssignmentChannel())
                 }
             },
         )
@@ -304,10 +300,10 @@ private suspend fun saveLabelAssignments(
     chatter: LabeledChatter,
     shownIds: Set<String>,
     assigned: Set<String>,
-    comments: Map<String, String>,
+    edits: Map<String, ChatterAssignmentEdit>,
     channel: ChatterAssignmentChannel?,
 ): UiText? = try {
-    ChatterLabelsRepository.saveAssignments(chatter, shownIds, assigned, comments, channel)
+    ChatterLabelsRepository.saveAssignments(chatter, shownIds, assigned, edits, channel)
     null
 } catch (e: IOException) {
     e.chatterLabelsErrorText(UiText.Raw(e.javaClass.simpleName))
@@ -356,82 +352,5 @@ private fun LabelsPageHeader(onBack: (() -> Unit)?) {
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
         )
-    }
-}
-
-/** A label's icon and name, its comment on the profile, and its assignment time when known. */
-@Composable
-internal fun ChatterLabelRow(label: ChatterLabelIcon, modifier: Modifier = Modifier, showComment: Boolean = true) {
-    val locale = LocalConfiguration.current.locales[0]
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AsyncImage(
-            model = label.image,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            contentScale = ContentScale.Fit,
-        )
-        Column {
-            Text(text = label.name, style = MaterialTheme.typography.bodyLarge)
-            val comment = if (showComment) chatterLabelSummaryComment(label.comment) else null
-            comment?.let {
-                Text(text = it, style = MaterialTheme.typography.bodyMedium)
-            }
-            // A save gives a newly checked label its time and takes it from an unchecked one.
-            val metaText = formatChatterLabelAssignedMeta(label.assignedAtMillis, label.channel, locale)
-            val shownMetaText = rememberLastNonNull(metaText)
-            AnimatedVisibility(
-                visible = metaText != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                shownMetaText?.let { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
-
-internal fun formatChatterLabelAssignedAt(millis: Long, locale: Locale): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-        .withLocale(locale)
-        .format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
-
-@Composable
-internal fun formatChatterLabelAssignedMeta(
-    assignedAtMillis: Long?,
-    channel: ChatterAssignmentChannel?,
-    locale: Locale,
-): AnnotatedString? {
-    val channelName = channel?.shownName
-    val rawText = when {
-        assignedAtMillis != null && channelName != null -> stringResource(
-            R.string.chatter_label_assigned_at_on_channel,
-            formatChatterLabelAssignedAt(assignedAtMillis, locale),
-            channelName,
-        )
-        assignedAtMillis != null -> formatChatterLabelAssignedAt(assignedAtMillis, locale)
-        channelName != null -> stringResource(R.string.chatter_label_assigned_on_channel, channelName)
-        else -> null
-    } ?: return null
-    val channelHandle = channelName?.let { "@$it" }
-    val channelStart = channelHandle?.let { rawText.lastIndexOf(it) } ?: -1
-    return buildAnnotatedString {
-        append(rawText)
-        if (channelHandle != null && channelStart >= 0) {
-            addStyle(
-                SpanStyle(fontWeight = FontWeight.SemiBold),
-                start = channelStart,
-                end = channelStart + channelHandle.length,
-            )
-        }
     }
 }

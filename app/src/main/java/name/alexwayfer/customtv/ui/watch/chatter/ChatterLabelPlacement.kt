@@ -1,6 +1,7 @@
 package name.alexwayfer.customtv.ui.watch.chatter
 
 import name.alexwayfer.customtv.data.ChatterLabelIcon
+import name.alexwayfer.customtv.data.FADED_CHATTER_LABEL_ALPHA
 import name.alexwayfer.customtv.ui.watch.ChatTextSizes
 
 import androidx.compose.foundation.layout.padding
@@ -26,7 +27,7 @@ internal fun AnnotatedString.Builder.appendChatterLabelBadges(
         val key = "chatter_label_$index"
         appendInlineContent(key, label.name)
         inlineContent[key] = badgeInlineContent(
-            model = label.image,
+            model = label,
             contentDescription = label.name,
             sizes = sizes,
             onClick = onClick,
@@ -46,6 +47,7 @@ internal fun ChatterLabelIcons(labels: List<ChatterLabelIcon>, badgeSize: Dp) {
                 .padding(end = BadgeGap)
                 .size(badgeSize),
             contentScale = ContentScale.Fit,
+            alpha = if (label.faded) FADED_CHATTER_LABEL_ALPHA else 1f,
         )
     }
 }

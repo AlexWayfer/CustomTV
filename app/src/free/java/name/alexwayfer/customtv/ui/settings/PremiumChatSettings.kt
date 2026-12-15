@@ -48,4 +48,5 @@ internal fun NotificationSettings(
     signedIn: Boolean,
     viewModel: SettingsViewModel,
     anchor: SettingsScrollAnchor,
+    onOpenChannelNotifications: () -> Unit,
 ) = Unit

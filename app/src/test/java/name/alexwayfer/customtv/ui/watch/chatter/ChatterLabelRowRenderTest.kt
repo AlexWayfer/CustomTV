@@ -4,15 +4,22 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.test.core.app.ApplicationProvider
 import name.alexwayfer.customtv.data.ChatterAssignmentChannel
+import name.alexwayfer.customtv.data.ChatterAssignmentEdit
+import name.alexwayfer.customtv.data.ChatterLabelAssignmentInfo
 import name.alexwayfer.customtv.data.ChatterLabelIcon
+import name.alexwayfer.customtv.data.ChatterLabelRemovalInfo
 import name.alexwayfer.customtv.ui.ComposeHost
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -65,9 +72,9 @@ class ChatterLabelRowRenderTest {
                 label = label,
                 checked = true,
                 enabled = true,
-                comment = "Draft comment",
+                edit = ChatterAssignmentEdit(comment = "Draft comment"),
                 onCheckedChange = {},
-                onCommentChange = {},
+                onEditChange = {},
             )
         }
 
@@ -111,6 +118,76 @@ class ChatterLabelRowRenderTest {
         assertTrue(
             withoutDate.spanStyles.any {
                 it.item.fontWeight == FontWeight.SemiBold && withoutDate.text.substring(it.start, it.end) == "@forsen"
+            },
+        )
+    }
+
+    @Test
+    fun `unchecking a saved label hides its assignment metadata immediately and re-checking restores it`() {
+        val locale = ApplicationProvider.getApplicationContext<Application>().resources.configuration.locales[0]
+        val date = formatChatterLabelAssignedAt(0L, locale)
+        val label = ChatterLabelIcon(
+            id = "a",
+            name = "Friend",
+            image = byteArrayOf(),
+            assignedAtMillis = 0L,
+            channel = ChatterAssignmentChannel("42", "forsen"),
+        )
+        var checked by mutableStateOf(true)
+        compose.setContent {
+            ChatterLabelAssignmentRow(
+                label = label,
+                checked = checked,
+                enabled = true,
+                edit = ChatterAssignmentEdit(),
+                onCheckedChange = { checked = it },
+                onEditChange = {},
+            )
+        }
+
+        compose.onNodeWithText("$date on @forsen").assertExists()
+        compose.runOnIdle { checked = false }
+        compose.onNodeWithText("$date on @forsen").assertDoesNotExist()
+        compose.runOnIdle { checked = true }
+        compose.onNodeWithText("$date on @forsen").assertExists()
+    }
+
+    @Test
+    fun `a removed label on the card strikes through the name and shows removal reason and channel below`() {
+        val locale = ApplicationProvider.getApplicationContext<Application>().resources.configuration.locales[0]
+        val assignedDate = formatChatterLabelAssignedAt(0L, locale)
+        val removedDate = formatChatterLabelAssignedAt(60_000L, locale)
+        val label = ChatterLabelIcon(
+            id = "a",
+            name = "Friend",
+            image = byteArrayOf(),
+            assignment = ChatterLabelAssignmentInfo(
+                assignedAtMillis = 0L,
+                comment = "Helpful chatter",
+                channel = ChatterAssignmentChannel("1", "forsen"),
+                removal = ChatterLabelRemovalInfo(
+                    removedAtMillis = 60_000L,
+                    comment = "Turned toxic",
+                    channel = ChatterAssignmentChannel("2", "nymn"),
+                ),
+            ),
+        )
+        compose.setContent { ChatterLabelRow(label) }
+
+        val nameLayout = compose.onNodeWithText("Friend").fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        assertTrue(nameLayout.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) == true)
+        assertEquals(TextDecoration.LineThrough, results.single().layoutInput.style.textDecoration)
+        val assignedBounds = compose.onNodeWithText("$assignedDate on @forsen").getUnclippedBoundsInRoot()
+        val reasonBounds = compose.onNodeWithText("Turned toxic").getUnclippedBoundsInRoot()
+        val removedNode = compose.onNodeWithText("Removed $removedDate on @nymn")
+        val removedBounds = removedNode.getUnclippedBoundsInRoot()
+        assertTrue(assignedBounds.bottom <= reasonBounds.top)
+        assertTrue(reasonBounds.bottom <= removedBounds.top)
+        val removedText = removedNode.fetchSemanticsNode().config[SemanticsProperties.Text].single()
+        assertTrue(
+            removedText.spanStyles.any {
+                it.item.fontWeight == FontWeight.SemiBold && removedText.text.substring(it.start, it.end) == "@nymn"
             },
         )
     }

@@ -7,26 +7,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.data.ChatterAssignmentEdit
 import name.alexwayfer.customtv.data.ChatterLabelIcon
 import name.alexwayfer.customtv.ui.components.ChatterAssignmentCommentField
+import name.alexwayfer.customtv.ui.components.ChatterAssignmentFlagsRow
 
-/** The enabled labels in extension order, with each saved date and any comment draft. */
+/** The enabled labels in extension order, with each saved date and any edit draft. */
 @Composable
 internal fun ChatterLabelAssignments(
     labels: List<ChatterLabelIcon>,
     assigned: List<ChatterLabelIcon>,
     checked: Set<String>,
-    editedComments: Map<String, String>,
+    edited: Map<String, ChatterAssignmentEdit>,
     enabled: Boolean,
     onCheckedChange: (String, Boolean) -> Unit,
-    onCommentChange: (String, String) -> Unit,
+    onEditChange: (String, ChatterAssignmentEdit) -> Unit,
     commentSuggestions: Map<String, List<String>> = emptyMap(),
+    removedCommentSuggestions: Map<String, List<String>> = emptyMap(),
     check: @Composable (ChatterLabelIcon) -> Unit,
 ) {
     labels.forEach { label ->
@@ -36,26 +43,35 @@ internal fun ChatterLabelAssignments(
                 label = saved,
                 checked = label.id in checked,
                 enabled = enabled,
-                comment = editedComments[label.id] ?: saved.comment,
+                edit = edited[label.id] ?: saved.toAssignmentEdit(),
                 onCheckedChange = { onCheckedChange(label.id, it) },
-                onCommentChange = { onCommentChange(label.id, it) },
+                onEditChange = { onEditChange(label.id, it) },
                 commentSuggestions = commentSuggestions[label.id].orEmpty(),
+                removedCommentSuggestions = removedCommentSuggestions[label.id].orEmpty(),
             )
             check(label)
         }
     }
 }
 
-/** The checkbox toggles the assignment; its comment remains editable only while checked, as in the extension. */
+private fun ChatterLabelIcon.toAssignmentEdit(): ChatterAssignmentEdit = ChatterAssignmentEdit(
+    comment = comment,
+    faded = faded,
+    removed = removed,
+    removedComment = removedComment,
+)
+
+/** The checkbox toggles the assignment; its fields remain editable only while checked, as in the extension. */
 @Composable
 internal fun ChatterLabelAssignmentRow(
     label: ChatterLabelIcon,
     checked: Boolean,
     enabled: Boolean,
-    comment: String,
+    edit: ChatterAssignmentEdit,
     onCheckedChange: (Boolean) -> Unit,
-    onCommentChange: (String) -> Unit,
+    onEditChange: (ChatterAssignmentEdit) -> Unit,
     commentSuggestions: List<String> = emptyList(),
+    removedCommentSuggestions: List<String> = emptyList(),
 ) {
     Column {
         Row(
@@ -71,17 +87,76 @@ internal fun ChatterLabelAssignmentRow(
                 enabled = enabled,
                 modifier = Modifier.padding(12.dp),
             )
-            ChatterLabelRow(label = label, modifier = Modifier.padding(vertical = 6.dp), showComment = false)
+            ChatterLabelRow(
+                label = label,
+                modifier = Modifier.padding(vertical = 6.dp),
+                showComment = false,
+                showMeta = checked,
+                fadedOverride = checked && edit.faded,
+                removedOverride = checked && edit.removed,
+            )
         }
         AnimatedVisibility(visible = checked) {
-            ChatterAssignmentCommentField(
-                value = comment,
-                subject = label.name,
+            ChatterLabelAssignmentDetails(
+                label = label,
+                edit = edit,
                 enabled = enabled && checked,
-                onValueChange = onCommentChange,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                suggestions = commentSuggestions,
+                onEditChange = onEditChange,
+                commentSuggestions = commentSuggestions,
+                removedCommentSuggestions = removedCommentSuggestions,
             )
+        }
+    }
+}
+
+@Composable
+private fun ChatterLabelAssignmentDetails(
+    label: ChatterLabelIcon,
+    edit: ChatterAssignmentEdit,
+    enabled: Boolean,
+    onEditChange: (ChatterAssignmentEdit) -> Unit,
+    commentSuggestions: List<String>,
+    removedCommentSuggestions: List<String>,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+        ChatterAssignmentCommentField(
+            value = edit.comment,
+            subject = label.name,
+            enabled = enabled,
+            onValueChange = { onEditChange(edit.copy(comment = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            suggestions = commentSuggestions,
+        )
+        ChatterAssignmentFlagsRow(
+            faded = edit.faded,
+            removed = edit.removed,
+            enabled = enabled,
+            onFadedChange = { onEditChange(edit.copy(faded = it)) },
+            onRemovedChange = { onEditChange(edit.copy(removed = it, faded = false)) },
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        AnimatedVisibility(visible = edit.removed) {
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                if (label.removed) {
+                    Text(
+                        text = formatChatterLabelRemovedMeta(label.removedAtMillis, label.removedChannel, locale),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                ChatterAssignmentCommentField(
+                    value = edit.removedComment,
+                    subject = label.name,
+                    enabled = enabled && edit.removed,
+                    onValueChange = { onEditChange(edit.copy(removedComment = it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    suggestions = removedCommentSuggestions,
+                    labelRes = R.string.chatter_labels_removal_reason,
+                    descriptionRes = R.string.chatter_labels_removal_reason_for,
+                )
+            }
         }
     }
 }

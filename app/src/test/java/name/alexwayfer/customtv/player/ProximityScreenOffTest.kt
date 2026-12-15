@@ -16,8 +16,15 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProximityScreenOffTest {
-    @Test fun aSupportedPlayerUsesProximityScreenOffByDefault() {
-        assertTrue(shouldBlankPlayerScreen(AppSettings(), inPictureInPicture = false, supported = true))
+    @Test fun proximityScreenOffIsOffByDefaultAndBlanksASupportedPlayerWhenEnabled() {
+        assertFalse(shouldBlankPlayerScreen(AppSettings(), inPictureInPicture = false, supported = true))
+        assertTrue(
+            shouldBlankPlayerScreen(
+                AppSettings(blankScreenOnProximity = true),
+                inPictureInPicture = false,
+                supported = true,
+            ),
+        )
     }
 
     @Test fun theWakeLockIsNotUsedBeforeTheStoredSettingArrivesOrWhenItIsOff() {
@@ -32,17 +39,23 @@ class ProximityScreenOffTest {
     }
 
     @Test fun theWakeLockIsNotUsedInPictureInPictureOrWithoutSupport() {
-        assertFalse(shouldBlankPlayerScreen(AppSettings(), inPictureInPicture = true, supported = true))
-        assertFalse(shouldBlankPlayerScreen(AppSettings(), inPictureInPicture = false, supported = false))
+        val enabled = AppSettings(blankScreenOnProximity = true)
+        assertFalse(shouldBlankPlayerScreen(enabled, inPictureInPicture = true, supported = true))
+        assertFalse(shouldBlankPlayerScreen(enabled, inPictureInPicture = false, supported = false))
     }
 
     @Test fun landscapeLeavesTheScreenOnByDefaultAndBlanksWhenLandscapeProximityIsEnabled() {
         assertFalse(
-            shouldBlankPlayerScreen(AppSettings(), inPictureInPicture = false, supported = true, landscape = true),
+            shouldBlankPlayerScreen(
+                AppSettings(blankScreenOnProximity = true),
+                inPictureInPicture = false,
+                supported = true,
+                landscape = true,
+            ),
         )
         assertTrue(
             shouldBlankPlayerScreen(
-                AppSettings(blankScreenOnProximityInLandscape = true),
+                AppSettings(blankScreenOnProximity = true, blankScreenOnProximityInLandscape = true),
                 inPictureInPicture = false,
                 supported = true,
                 landscape = true,
@@ -59,9 +72,10 @@ class ProximityScreenOffTest {
     }
 
     @Test fun aScreenAlreadyBlankedInPortraitStaysBlankedOnTurningToLandscapeUntilUncovered() {
+        val enabled = AppSettings(blankScreenOnProximity = true)
         assertTrue(
             shouldBlankPlayerScreen(
-                AppSettings(),
+                enabled,
                 inPictureInPicture = false,
                 supported = true,
                 landscape = true,
@@ -70,7 +84,7 @@ class ProximityScreenOffTest {
         )
         assertFalse(
             shouldBlankPlayerScreen(
-                AppSettings(),
+                enabled,
                 inPictureInPicture = true,
                 supported = true,
                 landscape = true,

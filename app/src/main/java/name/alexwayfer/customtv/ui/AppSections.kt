@@ -28,6 +28,7 @@ import name.alexwayfer.customtv.data.TwitchCategory
 import name.alexwayfer.customtv.ui.account.AccountLoginScreen
 import name.alexwayfer.customtv.ui.account.AccountScreen
 import name.alexwayfer.customtv.ui.account.ChannelAboutScreen
+import name.alexwayfer.customtv.ui.account.ProfileAlertsAccount
 import name.alexwayfer.customtv.ui.account.channelProfileMenuItems
 import name.alexwayfer.customtv.ui.components.ChannelPreview
 import name.alexwayfer.customtv.ui.explore.ExploreSection
@@ -311,6 +312,16 @@ private fun ProfileSectionPage(scene: AppScene, channel: ChannelPreview) {
         onOpenVideo = scene::openProfileVideo,
         onShowCategories = scene::showExploreCategories,
         firstTabRequest = shell.profileFirstTabRequest,
+        alertsAccount = ProfileAlertsAccount(
+            ownUserId = account?.userId,
+            followedIds = scene.followedIds,
+            readOwnFollow = scene::readOwnFollow,
+            onFollowsChanged = { scene.homeViewModel.follows.reload(scene.accountViewModel.session::userAccess) },
+            onOpenNotificationSettings = {
+                shell.settingsScrollTarget = SettingsScrollTarget.Notifications
+                shell.section = AppSection.Settings
+            },
+        ),
     )
 }
 

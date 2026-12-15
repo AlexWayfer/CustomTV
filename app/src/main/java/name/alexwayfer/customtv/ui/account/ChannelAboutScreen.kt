@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,6 +68,7 @@ internal fun ChannelAboutScreen(
     onShowCategories: () -> Unit,
     firstTabRequest: Int,
     menu: ChannelProfileMenuItems,
+    alertsAccount: ProfileAlertsAccount,
 ) {
     val profile = rememberChannelProfile(channel.login, preview = channel)
     val details by produceState(initialValue = ProfileDetailsRepository.cached(channel.login), channel.login) {
@@ -92,6 +94,7 @@ internal fun ChannelAboutScreen(
         onShowCategories = onShowCategories,
         firstTabRequest = firstTabRequest,
         menu = menu,
+        alertsAccount = alertsAccount,
     )
 }
 
@@ -142,6 +145,7 @@ private fun ChannelAboutContent(
     onLogOut: (() -> Unit)? = null,
     firstTabRequest: Int = 0,
     menu: ChannelProfileMenuItems? = null,
+    alertsAccount: ProfileAlertsAccount? = null,
 ) {
     var openCategory by remember { mutableStateOf<TwitchCategory?>(null) }
     Box(Modifier.fillMaxSize()) {
@@ -155,6 +159,7 @@ private fun ChannelAboutContent(
             onLogOut = onLogOut,
             firstTabRequest = firstTabRequest,
             menu = menu,
+            alertsAccount = alertsAccount,
         )
         ProfileCategoryOverlay(
             category = openCategory,
@@ -177,6 +182,7 @@ private fun ChannelAboutPage(
     onLogOut: (() -> Unit)?,
     firstTabRequest: Int,
     menu: ChannelProfileMenuItems?,
+    alertsAccount: ProfileAlertsAccount?,
 ) {
     BackHandler(enabled = backEnabled, onBack = onLeave)
     var viewportPx by remember { mutableIntStateOf(0) }
@@ -232,7 +238,8 @@ private fun ChannelAboutPage(
             about = about,
             onLogOut = onLogOut,
             menu = menu,
-            scroll ={ scrollState.value },
+            alertsAccount = alertsAccount,
+            scroll = { scrollState.value },
             onStickyHeaderHeight = { stickyHeaderPx = it },
         )
     }
@@ -283,20 +290,26 @@ private fun ProfileDescription(description: String?, links: List<TwitchProfileLi
     }
 }
 
-/** What stays over the scrolled profile: the header that sticks once scrolled, and the menu at the top end. */
+/** What stays over the scrolled profile: the header that sticks once scrolled, and the actions at the top end. */
 @Composable
 private fun BoxScope.ProfileOverlay(
     about: ChannelAbout,
     onLogOut: (() -> Unit)?,
     menu: ChannelProfileMenuItems?,
+    alertsAccount: ProfileAlertsAccount?,
     scroll: () -> Int,
     onStickyHeaderHeight: (Int) -> Unit,
 ) {
+    val alerts = rememberProfileAlerts(about.userId, alertsAccount)
     val typography = MaterialTheme.typography
     ProfileStickyHeader(
         headerTop = BannerHeight - AvatarOverlap,
         barNameScale = typography.titleLarge.fontSize.value / typography.headlineSmall.fontSize.value,
-        roomForMenu = onLogOut != null || menu != null,
+        endButtons = profileEndButtons(
+            hasAccountMenu = onLogOut != null,
+            hasChannelMenu = menu != null,
+            hasAlertsBell = alerts.visible,
+        ),
         scroll = scroll,
         avatar = { ProfileHeaderAvatar(about.login, about.displayName, about.avatarUrl) },
         name = { ProfileHeaderName(about.displayName) },
@@ -305,21 +318,28 @@ private fun BoxScope.ProfileOverlay(
         },
         modifier = Modifier.onSizeChanged { onStickyHeaderHeight(it.height) },
     )
-    onLogOut?.let { logOut ->
-        AccountMenu(
-            login = about.login,
-            onLogOut = logOut,
-            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-        )
-    }
-    menu?.let { items ->
-        ChannelProfileMenu(
-            login = about.login,
-            displayName = about.displayName,
-            userId = about.userId,
-            items = items,
-            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-        )
+    Row(
+        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (alertsAccount != null) {
+            ProfileAlertsButton(
+                alerts = alerts,
+                channelId = about.userId,
+                onOpenSettings = alertsAccount.onOpenNotificationSettings,
+            )
+        }
+        onLogOut?.let { logOut ->
+            AccountMenu(login = about.login, onLogOut = logOut)
+        }
+        menu?.let { items ->
+            ChannelProfileMenu(
+                login = about.login,
+                displayName = about.displayName,
+                userId = about.userId,
+                items = items,
+            )
+        }
     }
 }
 

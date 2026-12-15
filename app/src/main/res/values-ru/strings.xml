@@ -239,6 +239,17 @@
     <string name="chatter_card_labels_saved">Сохранено!</string>
     <string name="chatter_label_assigned_on_channel">на @%1$s</string>
     <string name="chatter_label_assigned_at_on_channel">%1$s на @%2$s</string>
+    <string name="chatter_label_removed">Снята</string>
+    <string name="chatter_label_removed_at">Снята %1$s</string>
+    <string name="chatter_label_removed_on_channel">Снята на @%1$s</string>
+    <string name="chatter_label_removed_at_on_channel">Снята %1$s на @%2$s</string>
+    <string name="chatter_label_assignee_removed">снята</string>
+    <string name="chatter_label_assignee_removed_at">снята %1$s</string>
+    <string name="chatter_label_assignee_removed_on_channel">снята на @%1$s</string>
+    <string name="chatter_label_assignee_removed_at_on_channel">снята %1$s на @%2$s</string>
+    <string name="chatter_label_faded_badge">Полупрозрачный значок</string>
+    <string name="chatter_label_faded_chip">Полупрозрачный</string>
+    <string name="chatter_label_comment_chip">Комментарий</string>
     <string name="chatter_check_run">Проверить</string>
     <string name="chatter_check_running">Проверяем…</string>
     <string name="chatter_check_stop">Остановить</string>
@@ -289,7 +300,9 @@
     <string name="chatter_labels_edit">Изменить метки</string>
     <string name="chatter_labels_comment_for">Комментарий для %1$s (необязательно)</string>
     <string name="chatter_labels_comment">Комментарий (необязательно)</string>
-    <string name="chatter_labels_comment_toggle">Комментарий для %1$s</string>
+    <string name="chatter_labels_removal_reason_for">Причина снятия для %1$s (необязательно)</string>
+    <string name="chatter_labels_removal_reason">Причина снятия (необязательно)</string>
+    <string name="chatter_labels_details_toggle">Подробности для %1$s</string>
     <string name="chatter_labels">Метки чаттеров</string>
     <string name="chatter_labels_hint">Метки из Gist рядом со значками в чате</string>
     <string name="chatter_labels_token">Токен GitHub</string>
@@ -335,6 +348,12 @@
         <item quantity="few">Подходят %d чаттера</item>
         <item quantity="many">Подходят %d чаттеров</item>
         <item quantity="other">Подходят %d чаттера</item>
+    </plurals>
+    <plurals name="chatter_labels_removed_suffix">
+        <item quantity="one">+%d снято</item>
+        <item quantity="few">+%d снято</item>
+        <item quantity="many">+%d снято</item>
+        <item quantity="other">+%d снято</item>
     </plurals>
     <string name="chatter_labels_search">Поиск по нику</string>
     <string name="chatter_labels_search_empty">Ни у одного лейбла нет таких чаттеров.</string>

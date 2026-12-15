@@ -12,6 +12,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.DropdownMenu
@@ -53,17 +55,20 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.data.ChatterAssignmentEdit
 import name.alexwayfer.customtv.data.ChatterLabelAssignee
-import name.alexwayfer.customtv.ui.UiText
-import name.alexwayfer.customtv.ui.watch.notices.NoticeExpandArrow
 import name.alexwayfer.customtv.ui.watch.chatter.formatChatterLabelAssignedMeta
+import name.alexwayfer.customtv.ui.watch.chatter.formatChatterLabelAssigneeRemovedMeta
+import name.alexwayfer.customtv.ui.watch.notices.NoticeExpandArrow
 
 /** The list's height limit in lines of its text, as the extension limits its list to 18em. */
 private const val ASSIGNEES_MAX_HEIGHT_EM = 18
@@ -97,10 +102,15 @@ internal fun ChatterLabelAssignees(
     enabled: Boolean,
     onChatterTap: (ChatterLabelAssignee) -> Unit,
     onChatterDelete: (ChatterLabelAssignee) -> Unit,
-    onCommentSave: suspend (ChatterLabelAssignee, String) -> UiText?,
+    edits: Map<String, ChatterAssignmentEdit> = emptyMap(),
+    onEditChange: (ChatterLabelAssignee, ChatterAssignmentEdit) -> Unit = { _, _ -> },
+    onSubmit: () -> Unit = {},
     commentSuggestions: List<String> = emptyList(),
+    removedCommentSuggestions: List<String> = emptyList(),
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val removedCount = assignees.count { it.removed }
+    val activeCount = assignees.size - removedCount
     AnimatedVisibility(
         visible = assignees.isNotEmpty(),
         enter = expandVertically() + fadeIn(),
@@ -108,7 +118,8 @@ internal fun ChatterLabelAssignees(
     ) {
         Column {
             AssigneesCount(
-                count = assignees.size,
+                activeCount = activeCount,
+                removedCount = removedCount,
                 expanded = expanded,
                 onToggle = if (searching) null else ({ expanded = !expanded }),
             )
@@ -117,27 +128,43 @@ internal fun ChatterLabelAssignees(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                // A save under way would stop as the page leaves for the profile.
-                AssigneeList(assignees, enabled, onChatterTap, onChatterDelete, onCommentSave, commentSuggestions)
+                AssigneeList(
+                    assignees = assignees,
+                    enabled = enabled,
+                    edits = edits,
+                    onChatterTap = onChatterTap,
+                    onChatterDelete = onChatterDelete,
+                    onEditChange = onEditChange,
+                    onSubmit = onSubmit,
+                    commentSuggestions = commentSuggestions,
+                    removedCommentSuggestions = removedCommentSuggestions,
+                )
             }
         }
     }
 }
 
 /**
- * How many chatters have the label, with an arrow that shows the list opens from the row; without [onToggle], as
- * while searching, how many of them match, and the list stays open.
+ * How many active and removed chatters have the label, with an arrow that shows the list opens from the row; without
+ * [onToggle], as while searching, how many of them match, and the list stays open.
  */
 @Composable
-private fun AssigneesCount(count: Int, expanded: Boolean, onToggle: (() -> Unit)?) {
+private fun AssigneesCount(activeCount: Int, removedCount: Int, expanded: Boolean, onToggle: (() -> Unit)?) {
+    val baseText = if (onToggle != null) {
+        pluralStringResource(R.plurals.chatter_labels_chatters, activeCount, activeCount)
+    } else {
+        pluralStringResource(R.plurals.chatter_labels_chatters_found, activeCount, activeCount)
+    }
+    val text = if (removedCount > 0) {
+        val removedSuffix = pluralStringResource(R.plurals.chatter_labels_removed_suffix, removedCount, removedCount)
+        stringResource(R.string.chatter_labels_with_removed, baseText, removedSuffix)
+    } else {
+        baseText
+    }
     ListItem(
         content = {
             Text(
-                text = if (onToggle != null) {
-                    pluralStringResource(R.plurals.chatter_labels_chatters, count, count)
-                } else {
-                    pluralStringResource(R.plurals.chatter_labels_chatters_found, count, count)
-                },
+                text = text,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -167,10 +194,13 @@ private fun AssigneesCount(count: Int, expanded: Boolean, onToggle: (() -> Unit)
 private fun AssigneeList(
     assignees: List<ChatterLabelAssignee>,
     enabled: Boolean,
+    edits: Map<String, ChatterAssignmentEdit>,
     onChatterTap: (ChatterLabelAssignee) -> Unit,
     onChatterDelete: (ChatterLabelAssignee) -> Unit,
-    onCommentSave: suspend (ChatterLabelAssignee, String) -> UiText?,
+    onEditChange: (ChatterLabelAssignee, ChatterAssignmentEdit) -> Unit,
+    onSubmit: () -> Unit,
     commentSuggestions: List<String>,
+    removedCommentSuggestions: List<String>,
 ) {
     val textStyle = MaterialTheme.typography.bodyMedium
     val maxHeight = with(LocalDensity.current) { (textStyle.fontSize * ASSIGNEES_MAX_HEIGHT_EM).toDp() }
@@ -197,17 +227,27 @@ private fun AssigneeList(
         items(assignees, key = { it.userId }) { assignee ->
             AssigneeRow(
                 assignee = assignee,
+                edit = edits[assignee.userId] ?: assignee.toAssignmentEdit(),
                 textStyle = textStyle,
                 enabled = enabled,
                 onTap = { onChatterTap(assignee) },
                 onDelete = { onChatterDelete(assignee) },
-                onCommentSave = { onCommentSave(assignee, it) },
+                onEditChange = { onEditChange(assignee, it) },
+                onSubmit = onSubmit,
                 commentSuggestions = commentSuggestions,
+                removedCommentSuggestions = removedCommentSuggestions,
                 modifier = Modifier.animateItem(),
             )
         }
     }
 }
+
+private fun ChatterLabelAssignee.toAssignmentEdit(): ChatterAssignmentEdit = ChatterAssignmentEdit(
+    comment = comment,
+    faded = faded,
+    removed = removed,
+    removedComment = removedComment,
+)
 
 /**
  * A chatter in the list; a tap opens their profile, or tells why it cannot, and a long press opens a menu with Delete,
@@ -216,21 +256,34 @@ private fun AssigneeList(
 @Composable
 private fun AssigneeRow(
     assignee: ChatterLabelAssignee,
+    edit: ChatterAssignmentEdit,
     textStyle: TextStyle,
     enabled: Boolean,
     onTap: () -> Unit,
     onDelete: () -> Unit,
-    onCommentSave: suspend (String) -> UiText?,
+    onEditChange: (ChatterAssignmentEdit) -> Unit,
+    onSubmit: () -> Unit,
     commentSuggestions: List<String>,
+    removedCommentSuggestions: List<String>,
     modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val openLabel = stringResource(R.string.chatter_card_open_profile)
     val deleteLabel = stringResource(R.string.chatter_labels_delete)
     Box(modifier = modifier) {
-        ChatterLabelAssigneeComment(assignee, enabled, onCommentSave, commentSuggestions) {
+        ChatterLabelAssigneeComment(
+            assignee = assignee,
+            edit = edit,
+            enabled = enabled,
+            onEditChange = onEditChange,
+            onSubmit = onSubmit,
+            commentSuggestions = commentSuggestions,
+            removedCommentSuggestions = removedCommentSuggestions,
+        ) { detailsExpanded ->
             AssigneeRowContent(
                 assignee = assignee,
+                edit = edit,
+                collapsed = !detailsExpanded,
                 textStyle = textStyle,
                 modifier = Modifier
                     .weight(1f)
@@ -261,14 +314,28 @@ private fun AssigneeRow(
     }
 }
 
-/** The chatter's name after a bullet, and the date the label was assigned when the Gist has it. */
+private val StatusChipShape = RoundedCornerShape(percent = 50)
+
+/** The chatter's name after a bullet, assignment and removal metadata, and status chips when collapsed. */
 @Composable
-private fun AssigneeRowContent(assignee: ChatterLabelAssignee, textStyle: TextStyle, modifier: Modifier = Modifier) {
+private fun AssigneeRowContent(
+    assignee: ChatterLabelAssignee,
+    edit: ChatterAssignmentEdit,
+    collapsed: Boolean,
+    textStyle: TextStyle,
+    modifier: Modifier = Modifier,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val dateColor = MaterialTheme.colorScheme.onSurfaceVariant
     val dateSize = MaterialTheme.typography.bodySmall.fontSize
     val lineHeight = with(LocalDensity.current) { textStyle.lineHeight.toDp() }
     val metaText = formatChatterLabelAssignedMeta(assignee.assignedAtMillis, assignee.channel, locale)
+    val removedMetaText = if (edit.removed && assignee.removed) {
+        formatChatterLabelAssigneeRemovedMeta(assignee.removedAtMillis, assignee.removedChannel, locale)
+    } else {
+        null
+    }
+    val hasComment = edit.comment.isNotBlank() || (edit.removed && edit.removedComment.isNotBlank())
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -279,17 +346,65 @@ private fun AssigneeRowContent(assignee: ChatterLabelAssignee, textStyle: TextSt
         Box(modifier = Modifier.height(lineHeight), contentAlignment = Alignment.Center) {
             Box(Modifier.size(5.dp).background(dateColor, CircleShape))
         }
-        Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(assignee.shownName) }
-                metaText?.let { meta ->
-                    append("  ")
-                    withStyle(SpanStyle(color = dateColor, fontSize = dateSize)) {
-                        append(meta)
-                    }
-                }
-            },
-            style = textStyle,
-        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = buildAssigneeRowText(
+                    shownName = assignee.shownName,
+                    removed = edit.removed,
+                    metaText = metaText,
+                    removedMetaText = removedMetaText,
+                    metaStyle = SpanStyle(color = dateColor, fontSize = dateSize),
+                ),
+                style = textStyle,
+            )
+            if (collapsed && edit.faded) {
+                AssigneeStatusChip(stringResource(R.string.chatter_label_faded_chip))
+            }
+            if (collapsed && hasComment) {
+                AssigneeStatusChip(stringResource(R.string.chatter_label_comment_chip))
+            }
+        }
     }
+}
+
+private fun buildAssigneeRowText(
+    shownName: String,
+    removed: Boolean,
+    metaText: AnnotatedString?,
+    removedMetaText: AnnotatedString?,
+    metaStyle: SpanStyle,
+): AnnotatedString = buildAnnotatedString {
+    withStyle(
+        SpanStyle(
+            fontWeight = FontWeight.Bold,
+            color = if (removed) metaStyle.color else Color.Unspecified,
+            textDecoration = if (removed) TextDecoration.LineThrough else TextDecoration.None,
+        ),
+    ) {
+        append(shownName)
+    }
+    metaText?.let { meta ->
+        append("  ")
+        withStyle(metaStyle) { append(meta) }
+    }
+    removedMetaText?.let { removedMeta ->
+        append(if (metaText != null) " · " else "  · ")
+        withStyle(metaStyle) { append(removedMeta) }
+    }
+}
+
+@Composable
+private fun AssigneeStatusChip(text: String) {
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier
+            .clip(StatusChipShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    )
 }

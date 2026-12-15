@@ -72,7 +72,7 @@ internal fun parseChannelEventsGql(
     }
     val trains = channel?.optJSONObject("hypeTrain")
     val hypeTrain = HypeTrainParser.execution(trains?.optJSONObject("execution"), nowMillis)
-        ?.takeIf { it.phase == HypeTrainPhase.Active }
+        ?.takeIf { it.phase == HypeTrainPhase.Active && it.endsAtMillis > nowMillis }
         ?: HypeTrainParser.gqlApproaching(trains?.optJSONObject("approaching"), nowMillis)
     val themed = hypeTrain?.let {
         it.copy(theme = hypeTrainTheme(user, it.phase, data.optJSONObject("sharedChatSession"), campaignFlags))

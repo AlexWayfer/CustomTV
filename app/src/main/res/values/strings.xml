@@ -206,6 +206,17 @@
     <string name="chatter_card_labels_saved">Saved!</string>
     <string name="chatter_label_assigned_on_channel">on @%1$s</string>
     <string name="chatter_label_assigned_at_on_channel">%1$s on @%2$s</string>
+    <string name="chatter_label_removed">Removed</string>
+    <string name="chatter_label_removed_at">Removed %1$s</string>
+    <string name="chatter_label_removed_on_channel">Removed on @%1$s</string>
+    <string name="chatter_label_removed_at_on_channel">Removed %1$s on @%2$s</string>
+    <string name="chatter_label_assignee_removed">removed</string>
+    <string name="chatter_label_assignee_removed_at">removed %1$s</string>
+    <string name="chatter_label_assignee_removed_on_channel">removed on @%1$s</string>
+    <string name="chatter_label_assignee_removed_at_on_channel">removed %1$s on @%2$s</string>
+    <string name="chatter_label_faded_badge">Faded badge</string>
+    <string name="chatter_label_faded_chip">Faded</string>
+    <string name="chatter_label_comment_chip">Comment</string>
     <string name="chatter_check_run">Check</string>
     <string name="chatter_check_running">Checking…</string>
     <string name="chatter_check_stop">Stop</string>
@@ -255,7 +266,9 @@
     <string name="chatter_labels_edit">Edit labels</string>
     <string name="chatter_labels_comment_for">Comment for %1$s (optional)</string>
     <string name="chatter_labels_comment">Comment (optional)</string>
-    <string name="chatter_labels_comment_toggle">Comment for %1$s</string>
+    <string name="chatter_labels_removal_reason_for">Removal reason for %1$s (optional)</string>
+    <string name="chatter_labels_removal_reason">Removal reason (optional)</string>
+    <string name="chatter_labels_details_toggle">Details for %1$s</string>
     <string name="chatter_labels">Chatter Labels</string>
     <string name="chatter_labels_hint">Gist labels beside chat badges</string>
     <string name="chatter_labels_token">GitHub token</string>
@@ -299,6 +312,11 @@
         <item quantity="one">%d matching chatter</item>
         <item quantity="other">%d matching chatters</item>
     </plurals>
+    <plurals name="chatter_labels_removed_suffix">
+        <item quantity="one">+%d removed</item>
+        <item quantity="other">+%d removed</item>
+    </plurals>
+    <string name="chatter_labels_with_removed" translatable="false">%1$s (%2$s)</string>
     <string name="chatter_labels_search">Search by nick</string>
     <string name="chatter_labels_search_empty">No labels have such chatters.</string>
     <string name="chatter_labels_chatters_show">Show chatters</string>

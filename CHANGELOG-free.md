@@ -1,5 +1,25 @@
 # CustomTV (free version)
 
+## v1.25.0 (2026-12-15)
+
+*   Add a faded badge option for assigned chatter labels
+*   Allow marking chatter labels as removed while keeping their history
+*   Add an optional removal reason with autocomplete for removed chatter labels
+*   Disable proximity screen blanking by default
+*   Fix ended Hype Trains staying stuck on screen
+*   Refresh active channel events after reconnecting
+*   Fix the player's play/pause button staying stuck on Play while the video is playing
+
+### Russian
+
+*   Для выданных меток чаттеров добавлена настройка полупрозрачного значка
+*   Метки чаттеров теперь можно отмечать как снятые с сохранением истории
+*   Для снятых меток чаттеров добавлена причина снятия с автодополнением
+*   Отключение экрана по датчику приближения выключено по умолчанию
+*   Завершившиеся хайп-трейны больше не зависают на экране
+*   Активные события канала теперь обновляются после восстановления соединения
+*   Исправлено залипание кнопки воспроизведения в состоянии паузы во время показа видео
+
 ## v1.24.0 (2026-12-12)
 
 *   Add an audio-only button to live stream Picture-in-Picture
@@ -9,6 +29,10 @@
 *   Make player notices more compact
 *   Add Report to the chat message menu
 *   Add Share to the chat link menu
+*   Record and display the channel where a chatter label was assigned
+*   Add comment autocomplete when assigning chatter labels
+*   Make the chatter card labels section clickable as a whole
+*   Show a "Saved!" confirmation on label save buttons
 *   Move chat moderators into a standalone sheet
 *   Show the moderator count in the chat menu
 *   Move chat modes into a standalone sheet
@@ -21,6 +45,7 @@
 *   Hide the center pause button while buffering
 *   Hide chat autocomplete when the message field loses focus
 *   Close the chatter card when entering Picture-in-Picture
+*   Sort BestLogs search results from newest to oldest
 
 ### Russian
 
@@ -31,6 +56,10 @@
 *   Уведомления в плеере стали компактнее
 *   В меню сообщений чата добавлено действие «Пожаловаться»
 *   В меню ссылок чата добавлено действие «Поделиться»
+*   Для меток чаттеров сохраняется и отображается канал выдачи
+*   Добавлено автодополнение комментариев при выдаче меток чаттерам
+*   Раздел меток в карточке чаттера стал нажимаемым целиком
+*   На кнопках сохранения меток появилось подтверждение «Сохранено!»
 *   Список модераторов чата вынесен в отдельную шторку
 *   Количество модераторов теперь показывается в меню чата
 *   Режимы чата вынесены в отдельную шторку
@@ -43,6 +72,7 @@
 *   Центральная кнопка паузы больше не показывается во время буферизации
 *   Автодополнение в чате скрывается при потере фокуса полем ввода
 *   Карточка чаттера сразу закрывается при переходе в «Картинку в картинке»
+*   Результаты поиска в BestLogs сортируются от новых к старым
 
 ## v1.23.1 (2026-12-08)
 

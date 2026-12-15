@@ -22,6 +22,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChatterAssignmentChannel
+import name.alexwayfer.customtv.data.ChatterAssignmentEdit
 import name.alexwayfer.customtv.data.ChatterCheckChannel
 import name.alexwayfer.customtv.data.ChatterCheckMessage
 import name.alexwayfer.customtv.data.ChatterCheckProgress
@@ -56,9 +57,9 @@ class ChatterLabelAssignmentTouchTest {
                 label = ChatterLabelIcon("a", "Friend", byteArrayOf()),
                 checked = checked,
                 enabled = enabled,
-                comment = comment,
+                edit = ChatterAssignmentEdit(comment = comment),
                 onCheckedChange = { checked = it },
-                onCommentChange = { comment = it },
+                onEditChange = { comment = it.comment },
             )
         }
     }
@@ -368,6 +369,43 @@ class ChatterLabelAssignmentTouchTest {
         compose.mainClock.advanceTimeBy(600)
 
         assertEquals(ChatterAssignmentChannel(id = "42", login = "forsen"), savedChannel)
+    }
+
+    @Test
+    fun `toggling Removed resets Faded badge reveals removal reason and passes edits on Save`() {
+        var savedEdits: Map<String, ChatterAssignmentEdit> = emptyMap()
+        compose.setContent {
+            ChatterCardLabelsContent(
+                chatter = LabeledChatter("123", "chatter", "Chatter"),
+                labels = listOf(ChatterLabelIcon("a", "Friend", byteArrayOf())),
+                assigned = listOf(ChatterLabelIcon("a", "Friend", byteArrayOf(), assignedAtMillis = 0L)),
+                onBack = null,
+                saver = { _, _, _, edits, _ ->
+                    savedEdits = edits
+                    null
+                },
+            )
+        }
+
+        compose.onNodeWithText("Removal reason (optional)").assertDoesNotExist()
+        compose.onNodeWithText("Faded badge").performClick()
+        compose.onNodeWithText("Removed").performClick()
+        compose.onNodeWithText("Removal reason (optional)").performTextReplacement("Turned toxic")
+        compose.onNodeWithText("Faded badge").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.mainClock.advanceTimeBy(600)
+
+        assertEquals(
+            mapOf(
+                "a" to ChatterAssignmentEdit(
+                    comment = "",
+                    faded = true,
+                    removed = true,
+                    removedComment = "Turned toxic",
+                ),
+            ),
+            savedEdits,
+        )
     }
 
     private companion object {

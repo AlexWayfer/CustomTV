@@ -256,3 +256,39 @@ var customTvFading = function(v) {
 var customTvFadingOut = function(v) {
   return !!(v && v.__customTvFade && v.__customTvFade.to === 0);
 };
+
+// Reads Twitch's bottom-left play/pause button state: 'playing', 'paused', or '' when unknown.
+var customTvTwitchButtonState = function(btn) {
+  if (!btn) return '';
+  var state = (btn.getAttribute('data-a-player-state') || '').toLowerCase();
+  var label = (btn.getAttribute('aria-label') || '').toLowerCase();
+  if (state === 'playing' || label.indexOf('pause') !== -1 || label.indexOf('пауза') !== -1) {
+    return 'playing';
+  }
+  if (state === 'paused' || label.indexOf('play') !== -1 || label.indexOf('воспроизвед') !== -1) {
+    return 'paused';
+  }
+  return '';
+};
+
+// Resyncs Twitch's React playback state (and media player) when playback is active or resuming.
+// Clicking the button in its paused state calls Twitch's play({reason: "user_click"}) rather than toggling.
+var customTvSyncTwitchPlaying = function(doc, player) {
+  var btn = doc && doc.querySelector && doc.querySelector('[data-a-target="player-play-pause-button"]');
+  if (btn && !btn.disabled && customTvTwitchButtonState(btn) === 'paused') {
+    var now = Date.now();
+    if (!btn.__customTvSyncClickAt || now - btn.__customTvSyncClickAt >= 400) {
+      btn.__customTvSyncClickAt = now;
+      try { btn.click(); } catch (e) {}
+    }
+    if (player && player.isPaused && player.isPaused() && player.play) {
+      try { player.play(); } catch (e) {}
+    }
+    return true;
+  }
+  if (player && player.isPaused && player.isPaused() && player.play) {
+    try { player.play(); } catch (e) {}
+    return true;
+  }
+  return false;
+};

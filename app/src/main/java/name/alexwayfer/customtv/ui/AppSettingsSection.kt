@@ -41,6 +41,8 @@ internal fun SettingsSectionPage(scene: AppScene) {
                 { scene.returnToPlayerSheet(sheet) }
             },
             onPlayerReturnDropped = { shell.settingsPlayerReturn = null },
+            follows = scene.homeViewModel.follows,
+            onReloadFollows = { scene.homeViewModel.follows.reload(scene.accountViewModel.session::userAccess) },
         )
     }
     // Left any other way, such as through the navigation bar, the settings no longer lead back to the sheet.

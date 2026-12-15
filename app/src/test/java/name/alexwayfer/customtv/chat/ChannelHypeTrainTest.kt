@@ -189,6 +189,41 @@ class ChannelHypeTrainTest {
         }
     }
 
+    @Test
+    fun progressionReadsExpiresAtWhenRemainingSecondsIsAbsent() {
+        val start = started(START)
+        val expiresAt = java.time.Instant.ofEpochMilli(NOW + 185_000L).toString()
+        val progress = HypeTrainParser.parseFrame(
+            frame(
+                "hype-train-progression",
+                """{"id":"t1","expires_at":"$expiresAt","progress":{"level":{"value":2,"goal":3400,"rewards":[]},
+                  "value":1500,"goal":1800,"total":3100}}""",
+            ),
+            NOW,
+        )!!
+
+        val moved = applyHypeTrainEvent(start, progress)!!
+        assertEquals(1500, moved.progress)
+        assertEquals(NOW + 185_000L, moved.endsAtMillis)
+    }
+
+    @Test
+    fun leavingASharedTrainClearsTheShownTrainOnlyForTheLeavingChannel() {
+        val running = started(START)
+        val leftFrame = frame(
+            "hype-train-shared-channel-left",
+            """{"id":"t1","user":{"id":"222","login":"guest"}}""",
+        )
+        val event = HypeTrainParser.parseFrame(leftFrame, NOW) as HypeTrainEvent.ChannelLeft
+
+        assertEquals("t1", event.id)
+        assertEquals("222", event.channelId)
+        assertNull(applyHypeTrainEvent(running, event, channelId = "222"))
+        assertEquals(running, applyHypeTrainEvent(running, event, channelId = "111"))
+        val other = running.copy(id = "other")
+        assertEquals(other, applyHypeTrainEvent(other, event, channelId = "222"))
+    }
+
     private fun started(data: String): ChannelHypeTrain =
         (HypeTrainParser.parseFrame(frame("hype-train-start", data), NOW) as HypeTrainEvent.Execution).train
 

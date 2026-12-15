@@ -25,7 +25,11 @@
     setTimeout(function() {
       customTvDiagnosticEvent(doc, doc.querySelector('video'), 'restart-play');
       try {
-        p.play();
+        if (!output && typeof customTvSyncTwitchPlaying === 'function') {
+          customTvSyncTwitchPlaying(doc, p);
+        } else {
+          p.play();
+        }
       } catch (e) {
       } finally {
         if (w) w.__customTvRestartingLive = false;

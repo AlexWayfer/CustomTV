@@ -536,10 +536,19 @@
       var w = d.defaultView;
       if (playback.hasRenderedFrame(v)) {
         var p = customTvPlayer(d);
-        if (p && p.isPaused && p.isPaused()) {
+        var twitchPaused = !!(p && p.isPaused && p.isPaused());
+        var btn = d.querySelector('[data-a-target="player-play-pause-button"]');
+        var buttonPaused = !!(btn && !btn.disabled && typeof customTvTwitchButtonState === 'function' &&
+            customTvTwitchButtonState(btn) === 'paused');
+        if (twitchPaused || buttonPaused) {
           if (!w || (!w.__customTvUserPaused && !w.__customTvRestartingLive)) {
-            try { p.play(); } catch (e) {}
-          } else {
+            if (typeof customTvSyncTwitchPlaying === 'function') {
+              customTvSyncTwitchPlaying(d, p);
+            } else if (twitchPaused && p.play) {
+              try { p.play(); } catch (e) {}
+            }
+            if (!twitchPaused) playback.notifyPlayback(true);
+          } else if (twitchPaused) {
             playback.notifyPlayback(false);
           }
         } else {

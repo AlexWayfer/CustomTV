@@ -48,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import name.alexwayfer.customtv.R
@@ -345,9 +344,13 @@ private fun ReorderableColumnScope.LabelListItem(
                     onDelete = { onDelete(id) },
                     onChatterTap = onChatterTap,
                     onChatterDelete = { assignee -> onChatterDelete(id, assignee) },
-                    onCommentSave = { assignee, comment ->
-                        // Scrolling a lazy chatter row off screen must not cancel its write.
-                        scope.async { state.assignments.saveComment(assignee, id, comment) }.await()
+                    assignmentEdits = state.assignments.editsFor(id),
+                    onAssignmentEditChange = { assignee, edit ->
+                        state.error = null
+                        state.assignments.updateEdit(id, assignee, edit)
+                    },
+                    onSubmit = {
+                        if (!state.busy && state.changed) scope.launch { state.save() }
                     },
                 )
             }

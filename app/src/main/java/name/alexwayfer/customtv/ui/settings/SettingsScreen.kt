@@ -2,6 +2,7 @@ package name.alexwayfer.customtv.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +39,7 @@ import name.alexwayfer.customtv.data.AppSettings
 import name.alexwayfer.customtv.data.ChatterLabelsRepository
 import name.alexwayfer.customtv.data.TwitchCategory
 import name.alexwayfer.customtv.ui.components.ChannelPreview
+import name.alexwayfer.customtv.ui.home.HomeFollows
 import name.alexwayfer.customtv.ui.notifications.SettingsNotificationPrompt
 import name.alexwayfer.customtv.ui.watch.OneShotRequest
 
@@ -58,6 +60,8 @@ internal fun SettingsScreen(
     onBackToPlayer: (() -> Unit)? = null,
     /** The main list showed, so Back no longer leads to the stream. */
     onPlayerReturnDropped: () -> Unit = {},
+    follows: HomeFollows? = null,
+    onReloadFollows: () -> Unit = {},
 ) {
     // The main list keeps its place while a subpage is open; a subpage opens at its top.
     val mainScroll = rememberScrollState()
@@ -72,7 +76,16 @@ internal fun SettingsScreen(
     val body = storedSettingsBody(viewModel)
     val leaveGuard = remember { SettingsLeaveGuard() }
     val backToMain = { leaveGuard.leave { page = SettingsPage.Main } }
-    val back = settingsBackAction(page, leaveGuard, backToMain, onClose, onBackToPlayer, onPlayerReturnDropped)
+    val backToNotifications = { leaveGuard.leave { page = SettingsPage.Notifications } }
+    val back = settingsBackAction(
+        page,
+        leaveGuard,
+        backToMain,
+        backToNotifications,
+        onClose,
+        onBackToPlayer,
+        onPlayerReturnDropped,
+    )
     BackHandler(onBack = onClose)
     BackHandler(enabled = page != SettingsPage.Main, onBack = back)
     SettingsSearchScaffold(
@@ -90,36 +103,87 @@ internal fun SettingsScreen(
             // The keyboard's inset already holds the navigation bar the Scaffold padded for; without consuming it
             // the bar's height showed twice, as a black strip over the keyboard.
             val pageModifier = Modifier.padding(padding).consumeWindowInsets(padding)
-            when (current) {
-                SettingsPage.Main -> SettingsPageColumn(
-                    scrollTo = scrollTo?.takeIf { settingsPageFor(it) == SettingsPage.Main },
-                    onScrolled = {
-                        if (scrollTo == SettingsScrollTarget.Updates) showUpdateNotes = OneShotRequest(Unit)
-                        onScrolled()
-                    },
-                    modifier = pageModifier,
-                    scroll = mainScroll,
-                ) { anchor ->
-                    SettingsMainEntries(anchor, accountName, viewModel, showUpdateNotes, onOpen = { page = it })
-                }
-                SettingsPage.HiddenCategories -> HiddenCategoriesSettingsPage(onOpenCategory, pageModifier)
-                SettingsPage.HiddenChannels -> HiddenChannelsSettingsPage(onOpenProfile, pageModifier)
-                SettingsPage.Gestures -> GesturesSettingsPage(pageModifier)
-                SettingsPage.Licenses -> LicensesSettingsPage(pageModifier)
-                // A subpage shows once every stored value is read, so no control animates from a placeholder.
-                // The labels page lays out its own column, with Save floating over it.
-                SettingsPage.ChatterLabels -> if (body != null) {
-                    ChatterLabelsSettings(body.labelSeed, leaveGuard, viewModel, onOpenProfile, onNotice, pageModifier)
-                }
-                else -> if (body != null) {
-                    SettingsPageColumn(
-                        scrollTo = scrollTo?.takeIf { settingsPageFor(it) == current && settingsScrollsToBlock(it) },
-                        onScrolled = onScrolled,
-                        modifier = pageModifier,
-                    ) { anchor ->
-                        SettingsSubpage(current, body.settings, signedIn, accountName, viewModel, anchor)
-                    }
-                }
+            SettingsPageContent(
+                current = current,
+                body = body,
+                mainScroll = mainScroll,
+                leaveGuard = leaveGuard,
+                viewModel = viewModel,
+                signedIn = signedIn,
+                accountName = accountName,
+                scrollTo = scrollTo,
+                showUpdateNotes = showUpdateNotes,
+                follows = follows,
+                onReloadFollows = onReloadFollows,
+                onScrolled = onScrolled,
+                onShowUpdateNotes = { showUpdateNotes = OneShotRequest(Unit) },
+                onOpenPage = { page = it },
+                onOpenCategory = onOpenCategory,
+                onOpenProfile = onOpenProfile,
+                onNotice = onNotice,
+                modifier = pageModifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsPageContent(
+    current: SettingsPage,
+    body: SettingsBody?,
+    mainScroll: ScrollState,
+    leaveGuard: SettingsLeaveGuard,
+    viewModel: SettingsViewModel,
+    signedIn: Boolean,
+    accountName: String?,
+    scrollTo: SettingsScrollTarget?,
+    showUpdateNotes: OneShotRequest<Unit>?,
+    follows: HomeFollows?,
+    onReloadFollows: () -> Unit,
+    onScrolled: () -> Unit,
+    onShowUpdateNotes: () -> Unit,
+    onOpenPage: (SettingsPage) -> Unit,
+    onOpenCategory: (TwitchCategory) -> Unit,
+    onOpenProfile: (ChannelPreview) -> Unit,
+    onNotice: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (current) {
+        SettingsPage.Main -> SettingsPageColumn(
+            scrollTo = scrollTo?.takeIf { settingsPageFor(it) == SettingsPage.Main },
+            onScrolled = {
+                if (scrollTo == SettingsScrollTarget.Updates) onShowUpdateNotes()
+                onScrolled()
+            },
+            modifier = modifier,
+            scroll = mainScroll,
+        ) { anchor ->
+            SettingsMainEntries(anchor, accountName, viewModel, showUpdateNotes, onOpen = onOpenPage)
+        }
+        SettingsPage.HiddenCategories -> HiddenCategoriesSettingsPage(onOpenCategory, modifier)
+        SettingsPage.HiddenChannels -> HiddenChannelsSettingsPage(onOpenProfile, modifier)
+        SettingsPage.ChannelNotifications -> ChannelNotificationsSettingsPage(
+            signedIn = signedIn,
+            follows = follows,
+            onReloadFollows = onReloadFollows,
+            onOpenProfile = onOpenProfile,
+            onOpenNotificationsPage = { onOpenPage(SettingsPage.Notifications) },
+            modifier = modifier,
+        )
+        SettingsPage.Gestures -> GesturesSettingsPage(modifier)
+        SettingsPage.Licenses -> LicensesSettingsPage(modifier)
+        // A subpage shows once every stored value is read, so no control animates from a placeholder.
+        // The labels page lays out its own column, with Save floating over it.
+        SettingsPage.ChatterLabels -> if (body != null) {
+            ChatterLabelsSettings(body.labelSeed, leaveGuard, viewModel, onOpenProfile, onNotice, modifier)
+        }
+        else -> if (body != null) {
+            SettingsPageColumn(
+                scrollTo = scrollTo?.takeIf { settingsPageFor(it) == current && settingsScrollsToBlock(it) },
+                onScrolled = onScrolled,
+                modifier = modifier,
+            ) { anchor ->
+                SettingsSubpage(current, body.settings, signedIn, accountName, viewModel, anchor, onOpenPage)
             }
         }
     }
@@ -131,6 +195,7 @@ private fun settingsBackAction(
     page: SettingsPage,
     leaveGuard: SettingsLeaveGuard,
     backToMain: () -> Unit,
+    backToNotifications: () -> Unit,
     onClose: () -> Unit,
     onBackToPlayer: (() -> Unit)?,
     onPlayerReturnDropped: () -> Unit,
@@ -141,6 +206,7 @@ private fun settingsBackAction(
     return {
         when (settingsBack(page, returnsToPlayer = onBackToPlayer != null)) {
             SettingsBack.Player -> leaveGuard.leave { onBackToPlayer?.invoke() }
+            SettingsBack.Notifications -> backToNotifications()
             SettingsBack.Main -> backToMain()
             SettingsBack.Close -> onClose()
         }
@@ -222,15 +288,23 @@ private fun SettingsSubpage(
     accountName: String?,
     viewModel: SettingsViewModel,
     anchor: SettingsScrollAnchor,
+    onOpenPage: (SettingsPage) -> Unit,
 ) {
     when (page) {
         SettingsPage.Chat -> ChatSettings(settings, viewModel, anchor)
         SettingsPage.Mentions -> MentionSettings(settings, viewModel)
-        SettingsPage.Notifications -> NotificationSettings(settings, signedIn, viewModel, anchor)
+        SettingsPage.Notifications -> NotificationSettings(
+            settings = settings,
+            signedIn = signedIn,
+            viewModel = viewModel,
+            anchor = anchor,
+            onOpenChannelNotifications = { onOpenPage(SettingsPage.ChannelNotifications) },
+        )
         SettingsPage.Playback -> PlaybackSettings(settings, viewModel)
         SettingsPage.ChatterPortraits -> ChatterPortraitSettings(settings, viewModel)
         SettingsPage.Experimental -> ExperimentalSettings(accountName, settings, viewModel)
         SettingsPage.Main, SettingsPage.Gestures, SettingsPage.Licenses, SettingsPage.ChatterLabels,
+        SettingsPage.ChannelNotifications,
         SettingsPage.HiddenCategories -> Unit
         SettingsPage.HiddenChannels -> Unit
     }

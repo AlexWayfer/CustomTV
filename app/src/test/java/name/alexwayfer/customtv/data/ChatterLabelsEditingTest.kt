@@ -115,6 +115,72 @@ class ChatterLabelsEditingTest {
     }
 
     @Test
+    fun readsFadedAndRemovalDetailsForAssignees() {
+        val assignments = JSONArray(
+            """[
+                {
+                    "userId":"2",
+                    "login":"bob",
+                    "labelId":"a",
+                    "faded":true,
+                    "removedAt":"2026-12-02T10:00:00.000Z",
+                    "removedComment":"spam",
+                    "removedChannel":{"id":"9","login":"nymn"}
+                }
+            ]""",
+        )
+
+        val assignee = chatterLabelAssignees(assignments).getValue("a").single()
+        assertTrue(assignee.faded)
+        assertTrue(assignee.removed)
+        assertEquals("spam", assignee.removedComment)
+        assertEquals(ChatterAssignmentChannel("9", "nymn"), assignee.removedChannel)
+    }
+
+    @Test
+    fun appliesPendingAssignmentEditsOnSave() {
+        val gist = ChatterLabelsGist(
+            labels = JSONArray("""[{"id":"a","name":"A","icon":"data:a"}]"""),
+            assignments = JSONArray(
+                """[
+                    {"userId":"1","login":"anna","labelId":"a","comment":"friend"},
+                    {"userId":"2","login":"bob","labelId":"a","faded":true,
+                     "removedAt":"2026-12-02T10:00:00.000Z","removedComment":"spam",
+                     "removedChannel":{"id":"9","login":"nymn"}}
+                ]""",
+            ),
+        )
+
+        val update = chatterLabelsUpdate(
+            gist = gist,
+            edited = listOf(EditableChatterLabel("a", "A", "data:a", enabled = true)),
+            assignmentEdits = mapOf(
+                ("a" to "1") to ChatterAssignmentEdit(
+                    "ex-friend",
+                    faded = true,
+                    removed = true,
+                    removedComment = "left",
+                ),
+                ("a" to "2") to ChatterAssignmentEdit("back", faded = false, removed = false, removedComment = ""),
+            ),
+            now = Instant.parse("2026-12-05T15:00:00.123456Z"),
+        )
+
+        val written = requireNotNull(update.assignments)
+        val first = written.getJSONObject(0)
+        assertEquals("ex-friend", first.getString("comment"))
+        assertEquals(true, first.getBoolean("faded"))
+        assertEquals("2026-12-05T15:00:00.123Z", first.getString("removedAt"))
+        assertEquals("left", first.getString("removedComment"))
+        val second = written.getJSONObject(1)
+        assertEquals("back", second.getString("comment"))
+        assertEquals(false, second.has("faded"))
+        assertEquals(false, second.has("removedAt"))
+        assertEquals(false, second.has("removedComment"))
+        assertEquals(false, second.has("removedChannel"))
+    }
+
+    @Test
     fun aLabelWithoutIconOrNameCannotBeSaved() {
         val problems = chatterLabelProblems(
             listOf(

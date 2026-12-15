@@ -100,10 +100,35 @@ internal data class ChatterAssignmentContext(
     val channel: ChatterAssignmentChannel? = null,
 )
 
+/** Editable details of an assigned label on a chatter card or in settings. */
+internal data class ChatterAssignmentEdit(
+    val comment: String = "",
+    val faded: Boolean = false,
+    val removed: Boolean = false,
+    val removedComment: String = "",
+)
+
 /** The Twitch channel where a label was assigned, matching the extension's optional `channel` object. */
 data class ChatterAssignmentChannel(val id: String? = null, val login: String? = null) {
     val shownName: String?
         get() = login?.takeIf { it.isNotBlank() } ?: id?.takeIf { it.isNotBlank() }
+}
+
+internal fun parseChatterLabelAssignmentInfo(assignment: JSONObject): ChatterLabelAssignmentInfo {
+    val rawRemovedAt = assignment.text("removedAt")?.trim()?.takeIf { it.isNotEmpty() }
+    return ChatterLabelAssignmentInfo(
+        assignedAtMillis = instantMillisOrNull(assignment.optString("assignedAt")),
+        comment = chatterAssignmentComment(assignment),
+        channel = parseChatterAssignmentChannel(assignment.optJSONObject("channel")),
+        faded = assignment.optBoolean("faded", false),
+        removal = rawRemovedAt?.let { removedAt ->
+            ChatterLabelRemovalInfo(
+                removedAtMillis = instantMillisOrNull(removedAt),
+                comment = singleLineChatterComment(assignment.text("removedComment").orEmpty()),
+                channel = parseChatterAssignmentChannel(assignment.optJSONObject("removedChannel")),
+            )
+        },
+    )
 }
 
 internal fun parseChatterAssignmentChannel(json: JSONObject?): ChatterAssignmentChannel? {
@@ -123,7 +148,7 @@ internal fun ChatterCheckChannel.toAssignmentChannel(): ChatterAssignmentChannel
     }
 }
 
-private fun mergeAssignmentChannel(
+internal fun mergeAssignmentChannel(
     existing: ChatterAssignmentChannel?,
     current: ChatterAssignmentChannel,
 ): ChatterAssignmentChannel? {
@@ -140,7 +165,7 @@ private fun mergeAssignmentChannel(
     }
 }
 
-private fun ChatterAssignmentChannel.toJson(): JSONObject = JSONObject().apply {
+internal fun ChatterAssignmentChannel.toJson(): JSONObject = JSONObject().apply {
     id?.let { put("id", it) }
     login?.let { put("login", it) }
 }

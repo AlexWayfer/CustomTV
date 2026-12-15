@@ -142,6 +142,137 @@ class ChatterLabelsRepositoryTest {
     }
 
     @Test
+    fun readsFadedAndRemovedMetadataAndIgnoresRemovalFieldsWithoutRemovedAt() {
+        val labels = JSONArray("""[{"id":"friend","name":"Friend","icon":"data:image/png;base64,AQID"}]""")
+        val assignments = JSONArray(
+            """[
+                {
+                    "userId":"1",
+                    "labelId":"friend",
+                    "faded":true,
+                    "removedAt":"2026-12-02T10:00:00.000Z",
+                    "removedComment":"turned\r\ntoxic",
+                    "removedChannel":{"id":"7","login":" Melharucos "}
+                },
+                {
+                    "userId":"2",
+                    "labelId":"friend",
+                    "removedAt":"yesterday",
+                    "removedComment":"kept even with unparsed date"
+                },
+                {
+                    "userId":"3",
+                    "labelId":"friend",
+                    "removedAt":"   ",
+                    "removedComment":"ignored",
+                    "removedChannel":{"login":"forsen"}
+                }
+            ]""",
+        )
+
+        val result = parseChatterLabels(labels, assignments).byUserId
+
+        val full = result.getValue("1").single()
+        assertTrue(full.faded)
+        assertTrue(full.removed)
+        assertTrue(full.shownInChat)
+        assertEquals(
+            Instant.parse("2026-12-02T10:00:00Z").toEpochMilli(),
+            checkNotNull(full.removedAtMillis),
+        )
+        assertEquals("turned toxic", full.removedComment)
+        assertEquals(ChatterAssignmentChannel("7", "melharucos"), full.removedChannel)
+
+        val unparsedDate = result.getValue("2").single()
+        assertFalse(unparsedDate.faded)
+        assertTrue(unparsedDate.removed)
+        assertFalse(unparsedDate.shownInChat)
+        assertNull(unparsedDate.removedAtMillis)
+        assertEquals("kept even with unparsed date", unparsedDate.removedComment)
+
+        val active = result.getValue("3").single()
+        assertFalse(active.removed)
+        assertTrue(active.shownInChat)
+        assertEquals("", active.removedComment)
+        assertNull(active.removedChannel)
+    }
+
+    @Test
+    fun updatingEditsRecordsFadedAndRemovalHistoryWithSameChannelBackfill() {
+        val initial = JSONArray(
+            """[{"userId":"123","labelId":"friend","assignedAt":"2026-12-01T10:00:00.000Z",
+                "comment":"Stream friend","channel":{"id":"10","login":"melharucos"}}]""",
+        )
+
+        val removed = updateChatterAssignmentEdits(
+            assignments = initial,
+            userId = "123",
+            edits = mapOf(
+                "friend" to ChatterAssignmentEdit(
+                    "Stream friend",
+                    faded = true,
+                    removed = true,
+                    removedComment = "Turned\ntoxic",
+                ),
+            ),
+            context = ChatterAssignmentContext(
+                now = Instant.parse("2026-12-02T12:00:00.000Z"),
+                channel = ChatterAssignmentChannel(login = "forsen"),
+            ),
+        )
+        val removedEntry = removed.getJSONObject(0)
+        assertEquals("2026-12-01T10:00:00.000Z", removedEntry.getString("assignedAt"))
+        assertEquals("melharucos", removedEntry.getJSONObject("channel").getString("login"))
+        assertTrue(removedEntry.getBoolean("faded"))
+        assertEquals("2026-12-02T12:00:00Z", Instant.parse(removedEntry.getString("removedAt")).toString())
+        assertEquals("Turned toxic", removedEntry.getString("removedComment"))
+        assertEquals("forsen", removedEntry.getJSONObject("removedChannel").getString("login"))
+
+        val backfilled = updateChatterAssignmentEdits(
+            assignments = removed,
+            userId = "123",
+            edits = mapOf(
+                "friend" to ChatterAssignmentEdit("Stream friend", faded = false, removed = true, removedComment = ""),
+            ),
+            context = ChatterAssignmentContext(
+                now = Instant.parse("2026-12-03T12:00:00.000Z"),
+                channel = ChatterAssignmentChannel(id = "42", login = "forsen"),
+            ),
+        )
+        val backfilledEntry = backfilled.getJSONObject(0)
+        assertFalse(backfilledEntry.has("faded"))
+        assertFalse(backfilledEntry.has("removedComment"))
+        assertEquals(removedEntry.getString("removedAt"), backfilledEntry.getString("removedAt"))
+        assertEquals("42", backfilledEntry.getJSONObject("removedChannel").getString("id"))
+        assertEquals("forsen", backfilledEntry.getJSONObject("removedChannel").getString("login"))
+    }
+
+    @Test
+    fun updatingEditsClearsRemovalMetadataWhenReactivated() {
+        val removed = JSONArray(
+            """[{"userId":"123","labelId":"friend","assignedAt":"2026-12-01T10:00:00.000Z",
+                "removedAt":"2026-12-02T12:00:00.000Z","removedComment":"spam",
+                "removedChannel":{"id":"42","login":"forsen"}}]""",
+        )
+
+        val reactivated = updateChatterAssignmentEdits(
+            assignments = removed,
+            userId = "123",
+            edits = mapOf(
+                "friend" to ChatterAssignmentEdit("Forgiven", faded = false, removed = false, removedComment = "old"),
+            ),
+            context = ChatterAssignmentContext(Instant.parse("2026-12-04T12:00:00.000Z")),
+        )
+
+        val reactivatedEntry = reactivated.getJSONObject(0)
+        assertEquals("2026-12-01T10:00:00.000Z", reactivatedEntry.getString("assignedAt"))
+        assertEquals("Forgiven", reactivatedEntry.getString("comment"))
+        assertFalse(reactivatedEntry.has("removedAt"))
+        assertFalse(reactivatedEntry.has("removedComment"))
+        assertFalse(reactivatedEntry.has("removedChannel"))
+    }
+
+    @Test
     fun savingRemovesUncheckedKeepsCheckedTimeAndAppendsNewOne() {
         val assignments = JSONArray(
             """[

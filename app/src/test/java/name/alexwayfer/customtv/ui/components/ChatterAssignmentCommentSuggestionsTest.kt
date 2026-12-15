@@ -3,7 +3,9 @@ package name.alexwayfer.customtv.ui.components
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import name.alexwayfer.customtv.data.ChatterLabelAssignmentInfo
 import name.alexwayfer.customtv.data.ChatterLabelIcon
+import name.alexwayfer.customtv.data.ChatterLabelRemovalInfo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -77,6 +79,45 @@ class ChatterAssignmentCommentSuggestionsTest {
         assertEquals(
             CommentSuggestionsPlacement(IntOffset(90, 792), above = true),
             commentSuggestionsPopupPlacement(anchor, window, popup, imeBottomPx = 950, marginPx = 8),
+        )
+    }
+
+    @Test
+    fun `removal reason suggestions stay separate from comments and sort by removal recency`() {
+        val byUser = mapOf(
+            "1" to listOf(
+                ChatterLabelIcon(
+                    "a",
+                    "a",
+                    byteArrayOf(),
+                    ChatterLabelAssignmentInfo(
+                        assignedAtMillis = 500L,
+                        comment = "assignment reason",
+                        removal = ChatterLabelRemovalInfo(removedAtMillis = 100L, comment = "older removal"),
+                    ),
+                ),
+            ),
+            "2" to listOf(
+                ChatterLabelIcon(
+                    "a",
+                    "a",
+                    byteArrayOf(),
+                    ChatterLabelAssignmentInfo(
+                        assignedAtMillis = 50L,
+                        comment = "another comment",
+                        removal = ChatterLabelRemovalInfo(removedAtMillis = 300L, comment = "newer removal"),
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(
+            listOf("assignment reason", "another comment"),
+            chatterLabelCommentSuggestions(byUser, "a", removed = false),
+        )
+        assertEquals(
+            listOf("newer removal", "older removal"),
+            chatterLabelCommentSuggestions(byUser, "a", removed = true),
         )
     }
 }

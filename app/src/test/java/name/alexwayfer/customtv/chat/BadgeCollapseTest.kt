@@ -3,7 +3,9 @@ package name.alexwayfer.customtv.chat
 import name.alexwayfer.customtv.data.AppSettings
 import name.alexwayfer.customtv.data.BADGE_LIMIT_ALL
 import name.alexwayfer.customtv.data.BadgeCategory
+import name.alexwayfer.customtv.data.ChatterLabelAssignmentInfo
 import name.alexwayfer.customtv.data.ChatterLabelIcon
+import name.alexwayfer.customtv.data.ChatterLabelRemovalInfo
 import name.alexwayfer.customtv.data.DEFAULT_BADGE_LIMIT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -137,6 +139,37 @@ class BadgeCollapseTest {
 
         assertEquals(listOf(angry, friend, ignore), icons.labels)
         assertEquals(2, icons.hidden)
+    }
+
+    @Test
+    fun excludesRemovedLabelsUnlessFadedFromChatAndCollapseLimit() {
+        val activeFaded = ChatterLabelIcon(
+            "faded",
+            "faded",
+            byteArrayOf(),
+            ChatterLabelAssignmentInfo(faded = true),
+        )
+        val removedHidden = ChatterLabelIcon(
+            "removed",
+            "removed",
+            byteArrayOf(),
+            ChatterLabelAssignmentInfo(removal = ChatterLabelRemovalInfo(removedAtMillis = 100L)),
+        )
+        val removedFaded = ChatterLabelIcon(
+            "removed_faded",
+            "removed_faded",
+            byteArrayOf(),
+            ChatterLabelAssignmentInfo(faded = true, removal = ChatterLabelRemovalInfo(removedAtMillis = 100L)),
+        )
+        val icons = authorIcons(
+            topChatter = false,
+            badges = listOf(badge(BadgeCategory.Role)),
+            labels = listOf(removedHidden, activeFaded, removedFaded),
+            collapse = BadgeCollapse(limit = 3),
+        )
+
+        assertEquals(listOf(activeFaded, removedFaded), icons.labels)
+        assertEquals(0, icons.hidden)
     }
 
     @Test

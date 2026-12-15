@@ -4,17 +4,19 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import name.alexwayfer.customtv.data.ChatterAssignmentEdit
 import name.alexwayfer.customtv.data.ChatterLabelAssignee
+import name.alexwayfer.customtv.data.ChatterLabelAssignmentInfo
 import name.alexwayfer.customtv.ui.ComposeHost
-import name.alexwayfer.customtv.ui.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,96 +33,90 @@ class ChatterAssignmentCommentTouchTest {
     @get:Rule(order = 1)
     val compose = createComposeRule()
 
-    private val saved = mutableListOf<String>()
     private val tapped = mutableListOf<String>()
-    private var comment by mutableStateOf("")
-    private var failure: UiText? = null
+    private var edits by mutableStateOf<Map<String, ChatterAssignmentEdit>>(emptyMap())
+    private var assignee by mutableStateOf(ChatterLabelAssignee("1", "anna", "Anna", null))
 
     private fun show(enabled: Boolean = true) {
         compose.setContent {
             ChatterLabelAssignees(
-                assignees = listOf(ChatterLabelAssignee("1", "anna", "Anna", null, comment)),
+                assignees = listOf(assignee),
                 searching = true,
                 enabled = enabled,
                 onChatterTap = { tapped += it.userId },
                 onChatterDelete = {},
-                onCommentSave = { assignee, value ->
-                    assertEquals("1", assignee.userId)
-                    saved += value
-                    if (failure == null) comment = value
-                    failure
-                },
+                edits = edits,
+                onEditChange = { target, edit -> edits = edits + (target.userId to edit) },
             )
         }
     }
 
     @Test
-    fun `the comment button opens an empty field without opening the profile`() {
+    fun `the details chevron opens fields without opening the profile and has no row save button`() {
         show()
         compose.onNodeWithText(FIELD).assertDoesNotExist()
 
         compose.onNodeWithContentDescription(TOGGLE).performClick()
 
         compose.onNodeWithText(FIELD).assertExists()
-        compose.onNodeWithContentDescription("Save").assertIsNotEnabled()
+        compose.onNodeWithText("Faded badge").assertExists()
+        compose.onNodeWithText("Removed").assertExists()
+        compose.onNodeWithContentDescription("Save").assertDoesNotExist()
         assertEquals(emptyList<String>(), tapped)
     }
 
     @Test
-    fun `an existing comment opens immediately and editing saves only that chatter`() {
-        comment = "old"
+    fun `saved details auto-expand and collapsing shows Faded and Comment chips`() {
+        assignee = ChatterLabelAssignee(
+            userId = "1",
+            login = "anna",
+            displayName = "Anna",
+            info = ChatterLabelAssignmentInfo(comment = "old", faded = true),
+        )
         show()
         compose.onNodeWithText(FIELD).assertTextContains("old")
+        compose.onNodeWithText("Faded").assertDoesNotExist()
+        compose.onNodeWithText("Comment").assertDoesNotExist()
 
-        compose.onNodeWithText(FIELD).performTextReplacement("new")
-        compose.onNodeWithContentDescription("Save").assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription(TOGGLE).performClick()
 
-        assertEquals(listOf("new"), saved)
-        compose.onNodeWithText(FIELD).assertTextContains("new")
-        compose.onNodeWithContentDescription("Save").assertIsNotEnabled()
-    }
-
-    @Test
-    fun `clearing the comment saves an empty string and closes the field`() {
-        comment = "old"
-        show()
-
-        compose.onNodeWithText(FIELD).performTextReplacement("")
-        compose.onNodeWithContentDescription("Save").performClick()
-
-        assertEquals(listOf(""), saved)
         compose.onNodeWithText(FIELD).assertDoesNotExist()
+        compose.onNodeWithText("Faded").assertExists()
+        compose.onNodeWithText("Comment").assertExists()
     }
 
     @Test
-    fun `a failed save keeps the draft and offers another save`() {
-        comment = "old"
-        failure = UiText.Raw("Save failed")
-        show()
-
-        compose.onNodeWithText(FIELD).performTextReplacement("draft")
-        compose.onNodeWithContentDescription("Save").performClick()
-
-        compose.onNodeWithText("Save failed").assertExists()
-        compose.onNodeWithText(FIELD).assertTextContains("draft")
-        compose.onNodeWithContentDescription("Save").assertIsEnabled()
-        assertEquals("old", comment)
-    }
-
-    @Test
-    fun `closing and reopening the field keeps an unsaved comment`() {
+    fun `toggling Removed resets Faded badge reveals removal reason and updates pending edits`() {
         show()
         compose.onNodeWithContentDescription(TOGGLE).performClick()
+
+        compose.onNodeWithText("Faded badge").performClick()
+        compose.onNodeWithText("Faded badge").assertIsOn()
+        compose.onNodeWithText("Removed").performClick()
+        compose.onNodeWithText("Faded badge").assertIsOff()
+        compose.onNodeWithText(REMOVAL_FIELD).performTextReplacement("spam")
+
+        assertEquals(
+            ChatterAssignmentEdit(comment = "", faded = false, removed = true, removedComment = "spam"),
+            edits["1"],
+        )
+    }
+
+    @Test
+    fun `closing and reopening details keeps an unsaved draft`() {
+        show()
+        compose.onNodeWithContentDescription(TOGGLE).performClick()
         compose.onNodeWithText(FIELD).performTextReplacement("draft")
 
         compose.onNodeWithContentDescription(TOGGLE).performClick()
+        compose.onNodeWithText("Comment").assertExists()
         compose.onNodeWithContentDescription(TOGGLE).performClick()
 
         compose.onNodeWithText(FIELD).assertTextContains("draft")
     }
 
     @Test
-    fun `the comment cannot be opened while the page is busy`() {
+    fun `details cannot be opened while the page is busy`() {
         show(enabled = false)
 
         compose.onNodeWithContentDescription(TOGGLE).assertIsNotEnabled()
@@ -129,6 +125,7 @@ class ChatterAssignmentCommentTouchTest {
 
     private companion object {
         const val FIELD = "Comment (optional)"
-        const val TOGGLE = "Comment for Anna"
+        const val REMOVAL_FIELD = "Removal reason (optional)"
+        const val TOGGLE = "Details for Anna"
     }
 }

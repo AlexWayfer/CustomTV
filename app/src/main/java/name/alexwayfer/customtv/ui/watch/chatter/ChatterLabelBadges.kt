@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import name.alexwayfer.customtv.chat.ShownBadge
 import name.alexwayfer.customtv.data.ChatterLabelIcon
+import name.alexwayfer.customtv.data.FADED_CHATTER_LABEL_ALPHA
 import name.alexwayfer.customtv.ui.components.SharedEmoteImage
 
 internal val LocalChatterLabels = compositionLocalOf<Map<String, List<ChatterLabelIcon>>> { emptyMap() }
@@ -27,8 +28,8 @@ internal val LocalChatterLabels = compositionLocalOf<Map<String, List<ChatterLab
 internal val BadgeGap = 4.dp
 
 /**
- * A badge's image in a slot of the [sizes] of its line. The [model] is a URL, a [ShownBadge] drawn on its own color, or
- * another picture.
+ * A badge's image in a slot of the [sizes] of its line. The [model] is a URL, a [ShownBadge] drawn on its own color, a
+ * [ChatterLabelIcon] (drawn faded when marked faded), or another picture.
  */
 internal fun badgeInlineContent(
     model: Any?,
@@ -71,11 +72,14 @@ internal fun badgeInlineContent(
                     .badgeBackground(shown?.background ?: Color.Unspecified),
             )
         } else {
+            val label = model as? ChatterLabelIcon
+            val picture = label?.image ?: model
             AsyncImage(
-                model = model,
+                model = picture,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(sizes.badge).ffzModBadgeBackground(model),
+                modifier = Modifier.size(sizes.badge).ffzModBadgeBackground(picture),
                 contentScale = ContentScale.Fit,
+                alpha = if (label?.faded == true) FADED_CHATTER_LABEL_ALPHA else 1f,
             )
         }
     }

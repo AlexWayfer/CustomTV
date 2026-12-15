@@ -58,6 +58,13 @@ class TwitchPubSubClient internal constructor(
     )
     internal val opened: SharedFlow<String> = _opened
 
+    /** Channel IDs whose socket reopened after a drop or a server reconnect request. */
+    private val _reconnected = MutableSharedFlow<String>(
+        extraBufferCapacity = 4,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    internal val reconnected: SharedFlow<String> = _reconnected
+
     private val _shoutouts = MutableSharedFlow<ChannelShoutout>(
         extraBufferCapacity = 4,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -87,6 +94,7 @@ class TwitchPubSubClient internal constructor(
     private var channelId: String? = null
     private var authToken: String? = null
     private var pingFuture: ScheduledFuture<*>? = null
+    private var reconnecting = false
     @Volatile
     private var closedByUser = false
     private var lastLoggedPollUpdateId: String? = null
@@ -100,6 +108,7 @@ class TwitchPubSubClient internal constructor(
         val sameLogin = this.channelId == normalized && this.authToken == token
         if (sameLogin && webSocket != null && !closedByUser) return
         closedByUser = false
+        reconnecting = false
         this.channelId = normalized
         this.authToken = token
         disconnectSocket()
@@ -109,6 +118,7 @@ class TwitchPubSubClient internal constructor(
     @Synchronized
     fun disconnect() {
         closedByUser = true
+        reconnecting = false
         channelId = null
         authToken = null
         disconnectSocket()
@@ -182,9 +192,12 @@ class TwitchPubSubClient internal constructor(
 
         private fun onCurrentOpen(webSocket: WebSocket) {
             val id = channelId ?: return
+            val wasReconnect = reconnecting
+            reconnecting = false
             sendListen(webSocket, id, authToken)
             AppLog.i(TAG, "pubsub connected")
             _opened.tryEmit(id)
+            if (wasReconnect) _reconnected.tryEmit(id)
             pingFuture?.cancel(false)
             if (!socketTaskAllowed(closedByUser, pingExecutor.isShutdown)) return
             pingFuture = try {
@@ -281,6 +294,7 @@ class TwitchPubSubClient internal constructor(
         val id = channelId ?: return
         disconnectSocket()
         this.channelId = id
+        reconnecting = true
         openSocket()
     }
 
@@ -297,6 +311,7 @@ class TwitchPubSubClient internal constructor(
                 {
                     synchronized(this) {
                         if (!closedByUser && channelId == id && socketListener == null) {
+                            reconnecting = true
                             openSocket()
                         }
                     }

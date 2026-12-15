@@ -64,7 +64,7 @@ data class AppSettings(
     val repeatedMessagesWindowSeconds: Int = 30,
     /** The player's sound fades in as it starts or plays, and out as it pauses or closes. */
     val smoothSound: Boolean = true,
-    val blankScreenOnProximity: Boolean = true,
+    val blankScreenOnProximity: Boolean = false,
     val blankScreenOnProximityInLandscape: Boolean = false,
     val streamStartNotifications: Boolean = true,
     val streamChangeNotifications: Boolean = false,

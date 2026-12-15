@@ -39,17 +39,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.data.ChatterAssignmentEdit
 import name.alexwayfer.customtv.data.ChatterLabelAssignee
 import name.alexwayfer.customtv.data.ChatterLabelProblem
-import name.alexwayfer.customtv.data.ChatterLabelsRepository
 import name.alexwayfer.customtv.data.EditableChatterLabel
 import name.alexwayfer.customtv.data.decodeChatterLabelIcon
-import name.alexwayfer.customtv.ui.UiText
 import name.alexwayfer.customtv.ui.components.PaddedOutlinedTextField
-import name.alexwayfer.customtv.ui.components.chatterLabelCommentSuggestions
+import name.alexwayfer.customtv.ui.components.chatterLabelAssigneeCommentSuggestions
 import sh.calvin.reorderable.ReorderableListItemScope
 
 /**
@@ -74,7 +72,9 @@ internal fun ReorderableListItemScope.ChatterLabelCard(
     onDelete: () -> Unit,
     onChatterTap: (ChatterLabelAssignee) -> Unit,
     onChatterDelete: (ChatterLabelAssignee) -> Unit,
-    onCommentSave: suspend (ChatterLabelAssignee, String) -> UiText?,
+    assignmentEdits: Map<String, ChatterAssignmentEdit>,
+    onAssignmentEditChange: (ChatterLabelAssignee, ChatterAssignmentEdit) -> Unit,
+    onSubmit: () -> Unit,
 ) {
     val elevation by animateDpAsState(if (dragging) 6.dp else 0.dp, label = "labelElevation")
     val moveUp = stringResource(R.string.chatter_labels_move_up)
@@ -112,9 +112,11 @@ internal fun ReorderableListItemScope.ChatterLabelCard(
                 }
             }
             ChatterLabelShownInChat(label.enabled, enabled, onEnabledChange)
-            val labelsByUserId by ChatterLabelsRepository.labelsByUserId.collectAsStateWithLifecycle()
-            val commentSuggestions = remember(labelsByUserId, label.id) {
-                chatterLabelCommentSuggestions(labelsByUserId, label.id)
+            val commentSuggestions = remember(assignees) {
+                chatterLabelAssigneeCommentSuggestions(assignees, removed = false)
+            }
+            val removedCommentSuggestions = remember(assignees) {
+                chatterLabelAssigneeCommentSuggestions(assignees, removed = true)
             }
             ChatterLabelAssignees(
                 assignees = assignees,
@@ -122,8 +124,11 @@ internal fun ReorderableListItemScope.ChatterLabelCard(
                 enabled = enabled,
                 onChatterTap = onChatterTap,
                 onChatterDelete = onChatterDelete,
-                onCommentSave = onCommentSave,
+                edits = assignmentEdits,
+                onEditChange = onAssignmentEditChange,
+                onSubmit = onSubmit,
                 commentSuggestions = commentSuggestions,
+                removedCommentSuggestions = removedCommentSuggestions,
             )
         }
     }

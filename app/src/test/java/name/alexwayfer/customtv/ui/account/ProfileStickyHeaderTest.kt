@@ -50,4 +50,20 @@ class ProfileStickyHeaderTest {
     fun theTabRowStaysUnderTheBarOnceItGetsThere() {
         assertEquals(60, profileTabRowPinPx(scrollPx = 600, barPx = 160, tabRowTopPx = 700))
     }
+
+    @Test
+    fun countsEndButtonsInProfileTopCorner() {
+        assertEquals(0, profileEndButtons(hasAccountMenu = false, hasChannelMenu = false, hasAlertsBell = false))
+        assertEquals(1, profileEndButtons(hasAccountMenu = true, hasChannelMenu = false, hasAlertsBell = false))
+        assertEquals(1, profileEndButtons(hasAccountMenu = false, hasChannelMenu = true, hasAlertsBell = false))
+        assertEquals(2, profileEndButtons(hasAccountMenu = false, hasChannelMenu = true, hasAlertsBell = true))
+    }
+
+    @Test
+    fun reservesBarTrailingRoomForZeroOneOrTwoButtons() {
+        assertEquals(16, profileBarTrailingRoomDp(0))
+        assertEquals(16, profileBarTrailingRoomDp(-1))
+        assertEquals(64, profileBarTrailingRoomDp(1))
+        assertEquals(112, profileBarTrailingRoomDp(2))
+    }
 }

@@ -1,5 +1,8 @@
 package name.alexwayfer.customtv.chat
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import okhttp3.Request
 import okhttp3.Protocol
 import okhttp3.Response
@@ -152,6 +155,44 @@ class TwitchPubSubClientTest {
             assertEquals(1, opens)
             assertTrue(scheduler.tasks.isEmpty())
         } finally {
+            client.close()
+        }
+    }
+
+    @Test
+    fun reopeningAfterADisconnectOrReconnectFrameEmitsReconnectedNotOnInitialOpen() {
+        val scheduler = Scheduler()
+        val sockets = mutableListOf<Pair<FakeSocket, WebSocketListener>>()
+        val factory = WebSocket.Factory { request, listener ->
+            FakeSocket(request).also { sockets += it to listener }
+        }
+        val client = TwitchPubSubClient(factory, scheduler)
+        val opened = mutableListOf<String>()
+        val reconnected = mutableListOf<String>()
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val openedJob = scope.launch { client.opened.collect(opened::add) }
+        val reconnectedJob = scope.launch { client.reconnected.collect(reconnected::add) }
+        try {
+            client.listen("123")
+            val [first, firstListener] = sockets.single()
+            firstListener.onOpen(first, response(first))
+            assertEquals(listOf("123"), opened)
+            assertEquals(emptyList<String>(), reconnected)
+
+            firstListener.onFailure(first, UnknownHostException(), null)
+            scheduler.runNext()
+            val [second, secondListener] = sockets.last()
+            secondListener.onOpen(second, response(second))
+            assertEquals(listOf("123", "123"), opened)
+            assertEquals(listOf("123"), reconnected)
+
+            secondListener.onMessage(second, """{"type":"RECONNECT"}""")
+            val [third, thirdListener] = sockets.last()
+            thirdListener.onOpen(third, response(third))
+            assertEquals(listOf("123", "123"), reconnected)
+        } finally {
+            openedJob.cancel()
+            reconnectedJob.cancel()
             client.close()
         }
     }

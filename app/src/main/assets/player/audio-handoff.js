@@ -83,6 +83,13 @@ var customTvAudioHandoff = function(doc) {
             source.track.gain.setValueAtTime(i === 0 ? primaryValue : secondaryValue, now);
         });
     }
+    function playPrimary() {
+        if (typeof customTvSyncTwitchPlaying === 'function') {
+            customTvSyncTwitchPlaying(doc, primary.player);
+        } else {
+            primary.player.play();
+        }
+    }
     function discard(resumeVideo) {
         var previous = secondary;
         var wasActive = active;
@@ -99,7 +106,7 @@ var customTvAudioHandoff = function(doc) {
         previous.player.delete();
         if (resumeVideo !== false && wasActive && !owner.__customTvUserPaused && primary.player.isPaused()) {
             resumeGraph();
-            primary.player.play();
+            playPrimary();
         } else {
             suspendIdleGraph();
         }
@@ -279,7 +286,7 @@ var customTvAudioHandoff = function(doc) {
             } else if (!value && active && !owner.__customTvUserPaused) {
                 deadline = Date.now() + CUSTOM_TV_QUALITY_TRANSITION_TIMEOUT_MS;
                 resumeGraph();
-                primary.player.play();
+                playPrimary();
             } else if (!value) {
                 discard();
             }
@@ -304,7 +311,7 @@ var customTvAudioHandoff = function(doc) {
                     customTvFade(output.media, 1, function() { output.player.setVolume(1); });
                     if (output.player.isPaused()) output.player.play();
                 }
-                if (!wanted && primary.player.isPaused()) primary.player.play();
+                if (!wanted && primary.player.isPaused()) playPrimary();
             } else if (!output.player.isPaused()) {
                 customTvFade(output.media, 0, function() {
                     if (output !== secondary) return;

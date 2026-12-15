@@ -1,7 +1,6 @@
 package name.alexwayfer.customtv.data
 
 import java.time.Instant
-import java.time.format.DateTimeParseException
 import java.util.Base64
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -52,10 +51,30 @@ internal data class ChatterLabelAssignee(
     val userId: String,
     val login: String,
     val displayName: String,
-    val assignedAtMillis: Long?,
-    val comment: String = "",
-    val channel: ChatterAssignmentChannel? = null,
+    val info: ChatterLabelAssignmentInfo = ChatterLabelAssignmentInfo(),
 ) {
+    constructor(
+        userId: String,
+        login: String,
+        displayName: String,
+        assignedAtMillis: Long?,
+        comment: String = "",
+        channel: ChatterAssignmentChannel? = null,
+    ) : this(
+        userId = userId,
+        login = login,
+        displayName = displayName,
+        info = ChatterLabelAssignmentInfo(assignedAtMillis = assignedAtMillis, comment = comment, channel = channel),
+    )
+
+    val assignedAtMillis: Long? get() = info.assignedAtMillis
+    val comment: String get() = info.comment
+    val channel: ChatterAssignmentChannel? get() = info.channel
+    val faded: Boolean get() = info.faded
+    val removed: Boolean get() = info.removal != null
+    val removedAtMillis: Long? get() = info.removal?.removedAtMillis
+    val removedComment: String get() = info.removal?.comment.orEmpty()
+    val removedChannel: ChatterAssignmentChannel? get() = info.removal?.channel
     /** The name with the login after it when the two differ, as the extension lists its assignments. */
     val shownName: String
         get() = when {
@@ -82,21 +101,13 @@ internal fun chatterLabelAssignees(assignments: JSONArray): Map<String, List<Cha
                 // A null the extension wrote would read as the word.
                 login = assignment.text("login").orEmpty(),
                 displayName = assignment.text("username").orEmpty(),
-                assignedAtMillis = parseAssignedAt(assignment.optString("assignedAt")),
-                comment = chatterAssignmentComment(assignment),
-                channel = parseChatterAssignmentChannel(assignment.optJSONObject("channel")),
+                info = parseChatterLabelAssignmentInfo(assignment),
             )
         }
     }
     return users.mapValues { [_, byUser] ->
         byUser.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.login.ifBlank { it.displayName } })
     }
-}
-
-private fun parseAssignedAt(value: String): Long? = try {
-    Instant.parse(value).toEpochMilli()
-} catch (_: DateTimeParseException) {
-    null
 }
 
 /**
@@ -124,7 +135,12 @@ internal fun chatterLabelProblems(labels: List<EditableChatterLabel>): Map<Strin
  * The Gist files with the labels set to [edited], in that order. A label keeps the fields the app does not know.
  * The assignments of a deleted label go in the same save, as the extension drops them; every other entry stays.
  */
-internal fun chatterLabelsUpdate(gist: ChatterLabelsGist, edited: List<EditableChatterLabel>): ChatterLabelsUpdate {
+internal fun chatterLabelsUpdate(
+    gist: ChatterLabelsGist,
+    edited: List<EditableChatterLabel>,
+    assignmentEdits: Map<Pair<String, String>, ChatterAssignmentEdit> = emptyMap(),
+    now: Instant = Instant.EPOCH,
+): ChatterLabelsUpdate {
     val originals = mutableMapOf<String, JSONObject>()
     for (index in 0 until gist.labels.length()) {
         val label = gist.labels.optJSONObject(index) ?: continue
@@ -144,15 +160,30 @@ internal fun chatterLabelsUpdate(gist: ChatterLabelsGist, edited: List<EditableC
         )
     }
     val removed = originals.keys - edited.mapTo(mutableSetOf()) { it.id }
-    if (removed.isEmpty()) return ChatterLabelsUpdate(labels, assignments = null)
+    val activeEdits = assignmentEdits.filterKeys { [labelId, _] -> labelId !in removed }
+    if (removed.isEmpty() && activeEdits.isEmpty()) return ChatterLabelsUpdate(labels, assignments = null)
+    return ChatterLabelsUpdate(labels, updateEditedAssignments(gist.assignments, removed, activeEdits, now))
+}
+
+private fun updateEditedAssignments(
+    source: JSONArray,
+    removedLabelIds: Set<String>,
+    activeEdits: Map<Pair<String, String>, ChatterAssignmentEdit>,
+    now: Instant,
+): JSONArray {
+    val context = ChatterAssignmentContext(now = now)
     val assignments = JSONArray()
-    for (index in 0 until gist.assignments.length()) {
-        val entry = gist.assignments.opt(index)
-        val labelId = (entry as? JSONObject)?.optString("labelId")
-        if (labelId != null && labelId in removed) continue
-        assignments.put(entry)
+    for (index in 0 until source.length()) {
+        val entry = source.opt(index)
+        val assignment = entry as? JSONObject
+        val labelId = assignment?.optString("labelId")
+        if (labelId != null && labelId in removedLabelIds) continue
+        val edit = assignment?.let { activeEdits[it.optString("labelId") to it.optString("userId")] }
+        assignments.put(
+            if (assignment != null && edit != null) applyChatterAssignmentEdit(assignment, edit, context) else entry,
+        )
     }
-    return ChatterLabelsUpdate(labels, assignments)
+    return assignments
 }
 
 /** The size the extension stores a picked image at: [CHATTER_LABEL_ICON_HEIGHT] high at most, never enlarged. */

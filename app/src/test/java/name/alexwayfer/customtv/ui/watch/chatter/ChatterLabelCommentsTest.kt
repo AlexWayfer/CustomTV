@@ -1,6 +1,9 @@
 package name.alexwayfer.customtv.ui.watch.chatter
 
+import name.alexwayfer.customtv.data.ChatterAssignmentEdit
+import name.alexwayfer.customtv.data.ChatterLabelAssignmentInfo
 import name.alexwayfer.customtv.data.ChatterLabelIcon
+import name.alexwayfer.customtv.data.ChatterLabelRemovalInfo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -43,6 +46,41 @@ class ChatterLabelCommentsTest {
         assertEquals(
             mapOf("a" to "one two"),
             changedChatterComments(assigned, setOf("a"), mapOf("a" to "one\r\ntwo")),
+        )
+    }
+
+    @Test
+    fun `changedChatterEdits tracks faded and removal edits on checked labels only`() {
+        val saved = listOf(
+            ChatterLabelIcon(
+                "a",
+                "A",
+                byteArrayOf(1),
+                ChatterLabelAssignmentInfo(
+                    comment = "saved",
+                    faded = false,
+                    removal = ChatterLabelRemovalInfo(removedAtMillis = 10L, comment = "old reason"),
+                ),
+            ),
+        )
+        val edits = changedChatterEdits(
+            assigned = saved,
+            checked = setOf("a", "new"),
+            edited = mapOf(
+                "a" to ChatterAssignmentEdit(
+                    comment = "saved",
+                    faded = true,
+                    removed = false,
+                    removedComment = "dropped when not removed",
+                ),
+                "new" to ChatterAssignmentEdit(comment = "", faded = false, removed = false, removedComment = ""),
+                "unchecked" to ChatterAssignmentEdit(comment = "ignored", faded = true),
+            ),
+        )
+
+        assertEquals(
+            mapOf("a" to ChatterAssignmentEdit(comment = "saved", faded = true, removed = false, removedComment = "")),
+            edits,
         )
     }
 }

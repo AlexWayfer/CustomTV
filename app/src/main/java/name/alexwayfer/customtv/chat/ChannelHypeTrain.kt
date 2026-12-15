@@ -1,5 +1,6 @@
 package name.alexwayfer.customtv.chat
 
+import name.alexwayfer.customtv.data.booleanOrNull
 import name.alexwayfer.customtv.data.instantMillisOrNull
 import name.alexwayfer.customtv.data.trimmedText
 import org.json.JSONArray
@@ -65,6 +66,8 @@ internal sealed interface HypeTrainEvent {
 
     data class Conductor(val trainId: String, val conductor: HypeTrainConductor) : HypeTrainEvent
 
+    data class ChannelLeft(val id: String, val channelId: String) : HypeTrainEvent
+
     data class End(val id: String) : HypeTrainEvent
 }
 
@@ -73,7 +76,11 @@ internal sealed interface HypeTrainEvent {
  * and conductors of a train that is not shown start it without the color, which the next level-up
  * brings. The end of another train leaves the current one.
  */
-internal fun applyHypeTrainEvent(current: ChannelHypeTrain?, event: HypeTrainEvent): ChannelHypeTrain? = when (event) {
+internal fun applyHypeTrainEvent(
+    current: ChannelHypeTrain?,
+    event: HypeTrainEvent,
+    channelId: String? = null,
+): ChannelHypeTrain? = when (event) {
     is HypeTrainEvent.Approaching -> if (current?.phase == HypeTrainPhase.Active) {
         current
     } else {
@@ -113,6 +120,7 @@ internal fun applyHypeTrainEvent(current: ChannelHypeTrain?, event: HypeTrainEve
     } else {
         current
     }
+    is HypeTrainEvent.ChannelLeft -> if (current?.id == event.id && event.channelId == channelId) null else current
     is HypeTrainEvent.End -> if (current?.id == event.id) current.copy(phase = HypeTrainPhase.Ended) else current
 }
 
@@ -130,6 +138,7 @@ internal object HypeTrainParser {
                 execution(data.optJSONObject("hypeTrain"), nowMillis)?.let(HypeTrainEvent::SharedConversion)
             "hype-train-progression" -> progress(data, nowMillis)
             "hype-train-conductor-update" -> conductor(data)
+            "hype-train-shared-channel-left" -> channelLeft(data)
             "hype-train-end" -> data.trimmedText("id")?.let(HypeTrainEvent::End)
             else -> null
         }
@@ -149,12 +158,13 @@ internal object HypeTrainParser {
             progress.optLong("remainingSeconds").coerceAtLeast(0L) * 1_000L
         } else {
             val expires = instant(json.trimmedText("expiresAt"))
-            val updated = instant(json.trimmedText("updatedAt"))
-            if (expires != null && updated != null) (expires - updated).coerceAtLeast(0L) else 0L
+            val base = instant(json.trimmedText("updatedAt")) ?: nowMillis
+            if (expires != null) (expires - base).coerceAtLeast(0L) else 0L
         }
+        val ended = json.trimmedText("endedAt") != null || json.booleanOrNull("isActive") == false
         return ChannelHypeTrain(
             id = id,
-            phase = if (json.trimmedText("endedAt") != null) HypeTrainPhase.Ended else HypeTrainPhase.Active,
+            phase = if (ended) HypeTrainPhase.Ended else HypeTrainPhase.Active,
             level = level?.optInt("value") ?: 0,
             progress = progress.optInt("progression").coerceAtLeast(0),
             goal = progress.optInt("goal").coerceAtLeast(0),
@@ -203,14 +213,25 @@ internal object HypeTrainParser {
         val id = data.trimmedText("id") ?: return null
         val progress = data.optJSONObject("progress") ?: return null
         val level = progress.optJSONObject("level")
+        val endsAtMillis = if (progress.has("remaining_seconds")) {
+            nowMillis + progress.optLong("remaining_seconds").coerceAtLeast(0L) * 1_000L
+        } else {
+            instant(data.trimmedText("expires_at"))?.coerceAtLeast(nowMillis) ?: nowMillis
+        }
         return HypeTrainEvent.Progress(
             id = id,
             level = level?.optInt("value") ?: 0,
             progress = progress.optInt("value").coerceAtLeast(0),
             goal = progress.optInt("goal").coerceAtLeast(0),
-            endsAtMillis = nowMillis + progress.optLong("remaining_seconds").coerceAtLeast(0L) * 1_000L,
+            endsAtMillis = endsAtMillis,
             rewards = rewards(level?.optJSONArray("rewards")),
         )
+    }
+
+    private fun channelLeft(data: JSONObject): HypeTrainEvent.ChannelLeft? {
+        val id = data.trimmedText("id") ?: return null
+        val channelId = data.optJSONObject("user")?.trimmedText("id") ?: return null
+        return HypeTrainEvent.ChannelLeft(id, channelId)
     }
 
     private fun conductor(data: JSONObject): HypeTrainEvent.Conductor? {

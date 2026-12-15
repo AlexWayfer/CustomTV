@@ -77,4 +77,25 @@ class SettingsPagesTest {
         assertEquals(SettingsBack.Close, settingsBack(SettingsPage.Main, returnsToPlayer = false))
         assertEquals(SettingsBack.Close, settingsBack(SettingsPage.Main, returnsToPlayer = true))
     }
+
+    @Test
+    fun backFromChannelNotificationsReturnsToNotificationsEvenWhenOpenedFromPlayer() {
+        assertEquals(
+            SettingsBack.Notifications,
+            settingsBack(SettingsPage.ChannelNotifications, returnsToPlayer = false),
+        )
+        assertEquals(
+            SettingsBack.Notifications,
+            settingsBack(SettingsPage.ChannelNotifications, returnsToPlayer = true),
+        )
+    }
+
+    @Test
+    fun channelNotificationsSlidesForwardFromNotificationsAndBackwardOnReturn() {
+        assertTrue(settingsPageSlideForward(SettingsPage.Main, SettingsPage.Notifications))
+        assertTrue(settingsPageSlideForward(SettingsPage.Notifications, SettingsPage.ChannelNotifications))
+        assertFalse(settingsPageSlideForward(SettingsPage.ChannelNotifications, SettingsPage.Notifications))
+        assertFalse(settingsPageSlideForward(SettingsPage.ChannelNotifications, SettingsPage.Main))
+        assertFalse(settingsPageSlideForward(SettingsPage.Notifications, SettingsPage.Main))
+    }
 }

@@ -1,6 +1,8 @@
 package name.alexwayfer.customtv.chat
 
 import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -352,6 +354,176 @@ class ChannelEventsTest {
         assertEquals(2, calls)
         assertEquals(2, controller.events.value.hypeTrain?.level)
         assertEquals(HypeTrainTheme.SharedHeist, controller.events.value.hypeTrain?.theme)
+    }
+
+    @Test
+    fun gqlIgnoresAnExpiredOrInactiveHypeTrainExecutionWithoutEndedAt() {
+        val expired = parseChannelEventsGql(
+            """
+            {"data":{"user":{"id":"1","viewablePoll":null,"channel":{"hypeTrain":{"execution":{
+              "id":"t1","updatedAt":"2026-09-29T18:02:09Z","expiresAt":"2026-09-29T18:07:09Z","endedAt":null,
+              "progress":{"goal":5000,"progression":4000,"total":4000,"remainingSeconds":0,
+                "level":{"value":1,"goal":5000,"rewards":[]}},"conductors":[]},"approaching":null}}}}}
+            """.trimIndent(),
+            NOW,
+        )
+        val inactive = parseChannelEventsGql(
+            """
+            {"data":{"user":{"id":"1","viewablePoll":null,"channel":{"hypeTrain":{"execution":{
+              "id":"t1","isActive":false,"updatedAt":"2026-09-29T18:02:09Z","expiresAt":"2026-09-29T18:07:09Z",
+              "endedAt":null,"progress":{"goal":5000,"progression":4000,"total":4000,"remainingSeconds":45,
+                "level":{"value":1,"goal":5000,"rewards":[]}},"conductors":[]},"approaching":null}}}}}
+            """.trimIndent(),
+            NOW,
+        )
+
+        assertNull(expired?.hypeTrain)
+        assertNull(inactive?.hypeTrain)
+    }
+
+    @Test
+    fun anActiveHypeTrainWithoutAnEndFrameRechecksGqlAfterGraceAndEndsThenHides() {
+        val waits = mutableListOf<Pair<Duration, CompletableDeferred<Unit>>>()
+        var currentNow = NOW
+        var fetchCalls = 0
+        val controller = ChannelEventsController(
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            fetch = {
+                fetchCalls++
+                ChannelEvents()
+            },
+            wait = { duration -> CompletableDeferred<Unit>().also { waits += duration to it }.await() },
+            now = { currentNow },
+        )
+        val train =
+            ChannelHypeTrain("t1", HypeTrainPhase.Active, 2, 900, 1800, NOW + 60_000L, null, emptyList(), emptyList())
+
+        controller.load("117474239")
+        assertEquals(1, fetchCalls)
+        controller.onHypeTrain(HypeTrainEvent.Execution(train))
+        assertEquals(2, fetchCalls)
+        assertEquals(75.seconds, waits.single().first)
+
+        currentNow = NOW + 75_000L
+        waits.single().second.complete(Unit)
+        assertEquals(3, fetchCalls)
+        assertEquals(HypeTrainPhase.Ended, controller.events.value.hypeTrain?.phase)
+        assertEquals(1.minutes, waits.last().first)
+
+        waits.last().second.complete(Unit)
+        assertNull(controller.events.value.hypeTrain)
+    }
+
+    @Test
+    fun anOverdueActiveHypeTrainAlreadyPastItsEndedMinuteHidesAtOnceEvenOffline() {
+        val waits = mutableListOf<CompletableDeferred<Unit>>()
+        var currentNow = NOW
+        val controller = ChannelEventsController(
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            fetch = { null },
+            wait = { CompletableDeferred<Unit>().also(waits::add).await() },
+            now = { currentNow },
+        )
+        val train =
+            ChannelHypeTrain("t1", HypeTrainPhase.Active, 2, 900, 1800, NOW + 30_000L, null, emptyList(), emptyList())
+
+        controller.onHypeTrain(HypeTrainEvent.Execution(train))
+        currentNow = NOW + 120_000L
+        waits.single().complete(Unit)
+
+        assertNull(controller.events.value.hypeTrain)
+    }
+
+    @Test
+    fun anOverdueActiveHypeTrainExtendedInGqlContinuesRunning() {
+        val waits = mutableListOf<Pair<Duration, CompletableDeferred<Unit>>>()
+        var currentNow = NOW
+        val extended = ChannelHypeTrain(
+            "t1",
+            HypeTrainPhase.Active,
+            3,
+            400,
+            2400,
+            NOW + 255_000L,
+            null,
+            emptyList(),
+            emptyList(),
+            theme = HypeTrainTheme.Heist,
+        )
+        var gqlEvents = ChannelEvents()
+        val controller = ChannelEventsController(
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            fetch = { gqlEvents },
+            wait = { duration -> CompletableDeferred<Unit>().also { waits += duration to it }.await() },
+            now = { currentNow },
+        )
+        val train =
+            ChannelHypeTrain("t1", HypeTrainPhase.Active, 2, 900, 1800, NOW + 60_000L, null, emptyList(), emptyList())
+
+        controller.load("117474239")
+        controller.onHypeTrain(HypeTrainEvent.Execution(train))
+        gqlEvents = ChannelEvents(hypeTrain = extended)
+        currentNow = NOW + 75_000L
+        waits.single().second.complete(Unit)
+
+        assertEquals(extended, controller.events.value.hypeTrain)
+        assertEquals(195.seconds, waits.last().first)
+    }
+
+    @Test
+    fun anotherChannelLeavingASharedTrainReloadsFromGql() {
+        val gqlEvents = ChannelEvents()
+        val controller = ChannelEventsController(
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            fetch = { gqlEvents },
+            wait = { CompletableDeferred<Unit>().await() },
+            now = { NOW },
+        )
+        val train = ChannelHypeTrain(
+            "t1",
+            HypeTrainPhase.Active,
+            2,
+            900,
+            1800,
+            NOW + 120_000L,
+            null,
+            emptyList(),
+            emptyList(),
+            theme = HypeTrainTheme.SharedHeist,
+        )
+
+        controller.load("viewer-channel")
+        controller.onHypeTrain(HypeTrainEvent.Execution(train))
+        controller.onHypeTrain(HypeTrainEvent.ChannelLeft("t1", "initiator-channel"))
+
+        assertNull(controller.events.value.hypeTrain)
+    }
+
+    @Test
+    fun reloadingOnReconnectClearsAStaleActiveTrainButKeepsAnEndedTrainOnItsTimer() {
+        val waits = mutableListOf<CompletableDeferred<Unit>>()
+        val controller = ChannelEventsController(
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            fetch = { ChannelEvents() },
+            wait = { CompletableDeferred<Unit>().also(waits::add).await() },
+            now = { NOW },
+        )
+        val train =
+            ChannelHypeTrain("t1", HypeTrainPhase.Active, 2, 900, 1800, NOW + 60_000L, null, emptyList(), emptyList())
+
+        controller.load("117474239")
+        controller.onHypeTrain(HypeTrainEvent.Execution(train))
+        controller.load("117474239", keepEnded = true)
+        assertNull(controller.events.value.hypeTrain)
+
+        controller.onHypeTrain(HypeTrainEvent.Execution(train))
+        controller.onHypeTrain(HypeTrainEvent.End("t1"))
+        val endedTimer = waits.last()
+        controller.load("117474239", keepEnded = true)
+        assertEquals(HypeTrainPhase.Ended, controller.events.value.hypeTrain?.phase)
+
+        endedTimer.complete(Unit)
+        assertNull(controller.events.value.hypeTrain)
     }
 
     private companion object {

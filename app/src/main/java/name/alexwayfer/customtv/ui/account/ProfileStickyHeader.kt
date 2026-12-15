@@ -20,6 +20,8 @@ private val BarAvatarSize = 40.dp
 
 /** The bar's start padding, and the gap between its avatar and the name. */
 private val BarSpacing = 16.dp
+private const val BAR_MARGIN_DP = 16
+private const val BAR_BUTTON_DP = 48
 
 /** How far below the avatar's top the name sits while the header is open. */
 private val NameTopOffset = 56.dp
@@ -44,6 +46,15 @@ internal fun profileHeaderDetailsAlpha(collapse: Float): Float = (1f - collapse 
 internal fun profileTabRowPinPx(scrollPx: Int, barPx: Int, tabRowTopPx: Int): Int =
     (scrollPx + barPx - tabRowTopPx).coerceAtLeast(0)
 
+internal fun profileEndButtons(
+    hasAccountMenu: Boolean,
+    hasChannelMenu: Boolean,
+    hasAlertsBell: Boolean,
+): Int = (if (hasAccountMenu) 1 else 0) + (if (hasChannelMenu) 1 else 0) + (if (hasAlertsBell) 1 else 0)
+
+internal fun profileBarTrailingRoomDp(endButtons: Int): Int =
+    BAR_MARGIN_DP + BAR_BUTTON_DP * endButtons.coerceAtLeast(0)
+
 private fun lerp(start: Float, stop: Float, fraction: Float): Float = start + (stop - start) * fraction
 
 /**
@@ -57,7 +68,7 @@ private fun lerp(start: Float, stop: Float, fraction: Float): Float = start + (s
 internal fun ProfileStickyHeader(
     headerTop: Dp,
     barNameScale: Float,
-    roomForMenu: Boolean,
+    endButtons: Int,
     scroll: () -> Int,
     avatar: @Composable () -> Unit,
     name: @Composable () -> Unit,
@@ -97,8 +108,8 @@ internal fun ProfileStickyHeader(
         val nameX = lerp(textStartPx.toFloat(), BarSpacing.toPx() * 2 + barAvatarPx, collapse)
         val nameY = lerp(openTop + nameTopPx, (barPx - namePlaceable.height * barNameScale) / 2f, collapse)
         val detailsAlpha = profileHeaderDetailsAlpha(collapse)
-        // The menu button keeps the bar's end, so a long name stops short of it.
-        val nameRoomPx = width - nameX - (if (roomForMenu) 64.dp.toPx() else BarSpacing.toPx())
+        // The corner buttons keep the bar's end, so a long name stops short of them.
+        val nameRoomPx = width - nameX - profileBarTrailingRoomDp(endButtons).dp.toPx()
         val nameClip = (nameRoomPx / (namePlaceable.width * nameScale).coerceAtLeast(1f)).coerceAtMost(1f)
 
         layout(width, headerTopPx + headerHeightPx) {

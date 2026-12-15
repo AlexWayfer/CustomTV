@@ -1,19 +1,30 @@
 package name.alexwayfer.customtv.data
 
+internal const val FADED_CHATTER_LABEL_ALPHA = 0.6f
+
+/** When and where a label was marked removed, with an optional reason. */
+internal data class ChatterLabelRemovalInfo(
+    val removedAtMillis: Long? = null,
+    val comment: String = "",
+    val channel: ChatterAssignmentChannel? = null,
+)
+
 /** Assignment-specific metadata on a [ChatterLabelIcon]. */
 internal data class ChatterLabelAssignmentInfo(
     val assignedAtMillis: Long? = null,
     val comment: String = "",
     val channel: ChatterAssignmentChannel? = null,
+    val faded: Boolean = false,
+    val removal: ChatterLabelRemovalInfo? = null,
 )
 
 /** A Chatter Labels label; [assignedAtMillis] is when it was given to the chatter, if this is an assignment. */
-class ChatterLabelIcon private constructor(
+class ChatterLabelIcon internal constructor(
     val id: String,
     val name: String,
     val image: ByteArray,
-    private val assignment: ChatterLabelAssignmentInfo,
-    internal val script: String?,
+    internal val assignment: ChatterLabelAssignmentInfo,
+    internal val script: String? = null,
 ) {
     constructor(
         id: String,
@@ -33,6 +44,12 @@ class ChatterLabelIcon private constructor(
     val assignedAtMillis: Long? get() = assignment.assignedAtMillis
     val comment: String get() = assignment.comment
     val channel: ChatterAssignmentChannel? get() = assignment.channel
+    val faded: Boolean get() = assignment.faded
+    val removed: Boolean get() = assignment.removal != null
+    val removedAtMillis: Long? get() = assignment.removal?.removedAtMillis
+    val removedComment: String get() = assignment.removal?.comment.orEmpty()
+    val removedChannel: ChatterAssignmentChannel? get() = assignment.removal?.channel
+    val shownInChat: Boolean get() = !removed || faded
 
     internal fun withTemplate(image: ByteArray = this.image, script: String? = this.script): ChatterLabelIcon =
         ChatterLabelIcon(id, name, image, assignment, script)

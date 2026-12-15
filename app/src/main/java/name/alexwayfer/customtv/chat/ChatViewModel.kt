@@ -185,6 +185,11 @@ class ChatViewModel(
         viewModelScope.launch { pubSub.predictions.collect(liveEvents::onPrediction) }
         viewModelScope.launch { pubSub.hypeTrains.collect(liveEvents::onHypeTrain) }
         viewModelScope.launch {
+            pubSub.reconnected.collect { channelId ->
+                if (channelId == currentChannelId) liveEvents.load(channelId, keepEnded = true)
+            }
+        }
+        viewModelScope.launch {
             AppSettingsStore.restored
                 .map(::emoteSources)
                 .distinctUntilChanged()

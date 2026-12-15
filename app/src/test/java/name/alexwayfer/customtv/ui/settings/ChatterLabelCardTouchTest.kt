@@ -64,7 +64,9 @@ class ChatterLabelCardTouchTest {
                             onDelete = {},
                             onChatterTap = { tapped += it.userId },
                             onChatterDelete = {},
-                            onCommentSave = { _, _ -> null },
+                            assignmentEdits = emptyMap(),
+                            onAssignmentEditChange = { _, _ -> },
+                            onSubmit = {},
                         )
                     }
                 }
@@ -110,7 +112,9 @@ class ChatterLabelCardTouchTest {
                             onDelete = {},
                             onChatterTap = {},
                             onChatterDelete = {},
-                            onCommentSave = { _, _ -> null },
+                            assignmentEdits = emptyMap(),
+                            onAssignmentEditChange = { _, _ -> },
+                            onSubmit = {},
                         )
                     }
                 }

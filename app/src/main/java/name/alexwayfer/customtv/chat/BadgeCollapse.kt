@@ -61,10 +61,11 @@ internal fun authorIcons(
     labels: List<ChatterLabelIcon>,
     collapse: BadgeCollapse,
 ): AuthorIcons {
+    val visibleLabels = labels.filter { it.shownInChat }
     val slots = buildList {
         if (topChatter) add(BadgeSlot(BadgeCategory.TopChatter))
         badges.forEach { add(BadgeSlot(it.category)) }
-        labels.forEach { add(BadgeSlot(BadgeCategory.Label, collapse.labelRank[it.id] ?: Int.MAX_VALUE)) }
+        visibleLabels.forEach { add(BadgeSlot(BadgeCategory.Label, collapse.labelRank[it.id] ?: Int.MAX_VALUE)) }
     }
     val shown = shownSlots(slots, collapse)
     val badgesStart = if (topChatter) 1 else 0
@@ -72,7 +73,7 @@ internal fun authorIcons(
     return AuthorIcons(
         topChatter = topChatter && 0 in shown,
         badges = badges.filterIndexed { index, _ -> badgesStart + index in shown },
-        labels = labels.filterIndexed { index, _ -> labelsStart + index in shown },
+        labels = visibleLabels.filterIndexed { index, _ -> labelsStart + index in shown },
         hidden = slots.size - shown.size,
     )
 }

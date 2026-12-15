@@ -150,10 +150,19 @@ var customTvOverlayPlayback = window.__customTvOverlayPlayback || (window.__cust
     return state === 'Buffering' || !!(v && (v.seeking || v.readyState < 3));
   }
   function notifyPlaybackIfRendered(v) {
-    var owner = v && v.ownerDocument && v.ownerDocument.defaultView;
+    var doc = v && v.ownerDocument;
+    var owner = doc && doc.defaultView;
     var handoff = owner && owner.__customTvAudioHandoff;
     if (handoff && handoff.output()) return;
-    if (hasRenderedFrame(v)) notifyPlayback(true);
+    if (!hasRenderedFrame(v)) return;
+    if (!isAdBreak(doc) && (!owner || (!owner.__customTvUserPaused && !owner.__customTvRestartingLive)) &&
+        typeof customTvTwitchButtonState === 'function' && typeof customTvSyncTwitchPlaying === 'function') {
+      var btn = doc && doc.querySelector && doc.querySelector('[data-a-target="player-play-pause-button"]');
+      if (btn && !btn.disabled && customTvTwitchButtonState(btn) === 'paused') {
+        customTvSyncTwitchPlaying(doc, v.__customTvPlayer || null);
+      }
+    }
+    notifyPlayback(true);
   }
   function armPlaybackSync(targetDoc) {
     if (!targetDoc || !targetDoc.documentElement || targetDoc.documentElement.__customTvSync) return;

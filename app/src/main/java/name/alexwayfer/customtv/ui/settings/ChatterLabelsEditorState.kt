@@ -66,7 +66,7 @@ internal class ChatterLabelsEditorState {
         private set
 
     val ready: Boolean get() = loadedLabelsJson != null
-    val changed: Boolean get() = labels != loadedLabels
+    val changed: Boolean get() = labels != loadedLabels || assignments.hasChanges
     val problems: Map<String, Set<ChatterLabelProblem>> get() = chatterLabelProblems(labels)
 
     /** Whether the label is in the Gist already, so deleting it there needs a confirmation. */
@@ -104,7 +104,7 @@ internal class ChatterLabelsEditorState {
         saving = true
         error = null
         try {
-            show(ChatterLabelsRepository.saveLabels(loaded, labels))
+            show(ChatterLabelsRepository.saveLabels(loaded, labels, assignments.pendingEdits))
         } catch (failure: IOException) {
             error = failure.chatterLabelsErrorText(UiText.Resource(R.string.chatter_labels_error_save_failed))
         } catch (failure: JSONException) {
@@ -126,6 +126,7 @@ internal class ChatterLabelsEditorState {
 
     fun delete(id: String) {
         labels = labels.filterNot { it.id == id }
+        assignments.dropLabel(id)
         error = null
     }
 
@@ -139,7 +140,7 @@ internal class ChatterLabelsEditorState {
         loadedLabelsJson = loaded.labels
         loadedLabels = editableChatterLabels(loaded.labels)
         labels = loadedLabels
-        assignments.show(loaded.assignments)
+        assignments.show(loaded.assignments, clearEdits = true)
         showProblems = false
     }
 

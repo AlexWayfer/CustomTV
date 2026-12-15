@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -31,6 +32,7 @@ import name.alexwayfer.customtv.R
 import name.alexwayfer.customtv.data.ChatterCheckChannel
 import name.alexwayfer.customtv.data.ChatterLabelIcon
 import name.alexwayfer.customtv.data.ChatterLabelsRepository
+import name.alexwayfer.customtv.data.FADED_CHATTER_LABEL_ALPHA
 import name.alexwayfer.customtv.ui.watch.chatter.ChatterLabelsSheet
 
 /**
@@ -104,11 +106,13 @@ private fun ProfileChatterLabel(label: ChatterLabelIcon) {
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             contentScale = ContentScale.Fit,
+            alpha = if (label.faded) FADED_CHATTER_LABEL_ALPHA else 1f,
         )
         Text(
             text = label.name,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
+            textDecoration = if (label.removed) TextDecoration.LineThrough else TextDecoration.None,
         )
     }
 }

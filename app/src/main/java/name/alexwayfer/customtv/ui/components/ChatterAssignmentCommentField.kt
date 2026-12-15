@@ -1,5 +1,6 @@
 package name.alexwayfer.customtv.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -38,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -68,8 +72,11 @@ internal fun ChatterAssignmentCommentField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     suggestions: List<String> = emptyList(),
+    @StringRes labelRes: Int = R.string.chatter_labels_comment,
+    @StringRes descriptionRes: Int = R.string.chatter_labels_comment_for,
+    onDone: (() -> Unit)? = null,
 ) {
-    val description = stringResource(R.string.chatter_labels_comment_for, subject)
+    val description = stringResource(descriptionRes, subject)
     val filtered = remember(suggestions, value) { filterChatterCommentSuggestions(suggestions, value) }
     var focused by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -91,7 +98,9 @@ internal fun ChatterAssignmentCommentField(
             },
             enabled = enabled,
             singleLine = true,
-            label = { Text(stringResource(R.string.chatter_labels_comment)) },
+            label = { Text(stringResource(labelRes)) },
+            keyboardOptions = KeyboardOptions(imeAction = if (onDone != null) ImeAction.Done else ImeAction.Default),
+            keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
             interactionSource = interactionSource,
             modifier = Modifier
                 .fillMaxWidth()

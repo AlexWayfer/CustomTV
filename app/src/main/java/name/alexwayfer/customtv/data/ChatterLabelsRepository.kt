@@ -87,22 +87,26 @@ object ChatterLabelsRepository {
         chatter: LabeledChatter,
         shownLabelIds: Set<String>,
         checkedLabelIds: Set<String>,
-        comments: Map<String, String> = emptyMap(),
+        edits: Map<String, ChatterAssignmentEdit> = emptyMap(),
         channel: ChatterAssignmentChannel? = null,
     ): JSONArray = mutex.withLock {
         val saved = _credentials.value ?: throw ChatterLabelsException(R.string.chatter_labels_error_not_connected)
         val written = withContext(Dispatchers.IO) {
             val files = ChatterLabelsGistClient.fetchFiles(saved)
             val labels = JSONArray(ChatterLabelsGistClient.readFile(files, LABELS_FILE) ?: "[]")
+            val assignmentContext = ChatterAssignmentContext(now = Instant.now(), channel = channel)
             val selected = updateChatterAssignments(
                 assignments = JSONArray(ChatterLabelsGistClient.readFile(files, ASSIGNMENTS_FILE) ?: "[]"),
                 chatter = chatter,
                 shownLabelIds = shownLabelIds,
                 checkedLabelIds = checkedLabelIds,
-                context = ChatterAssignmentContext(now = Instant.now(), channel = channel),
+                context = assignmentContext,
             )
-            val assignments = updateChatterAssignmentComments(
-                selected, chatter.userId, comments.filterKeys { it in checkedLabelIds },
+            val assignments = updateChatterAssignmentEdits(
+                selected,
+                chatter.userId,
+                edits.filterKeys { it in checkedLabelIds },
+                assignmentContext,
             )
             ChatterLabelsGistClient.writeFiles(saved, mapOf(ASSIGNMENTS_FILE to formatChatterLabelsJson(assignments)))
             labels to assignments
@@ -145,13 +149,17 @@ object ChatterLabelsRepository {
     }
 
     /**
-     * Writes [edited] as the labels of the [loaded] Gist, with the assignments of deleted labels removed, in one
-     * request. Returns the files as they are now.
+     * Writes [edited] as the labels of the [loaded] Gist, with the assignments of deleted labels removed and any
+     * [assignmentEdits] applied, in one request. Returns the files as they are now.
      */
-    internal suspend fun saveLabels(loaded: ChatterLabelsGist, edited: List<EditableChatterLabel>): ChatterLabelsGist =
+    internal suspend fun saveLabels(
+        loaded: ChatterLabelsGist,
+        edited: List<EditableChatterLabel>,
+        assignmentEdits: Map<Pair<String, String>, ChatterAssignmentEdit> = emptyMap(),
+    ): ChatterLabelsGist =
         mutex.withLock {
             val saved = _credentials.value ?: throw ChatterLabelsException(R.string.chatter_labels_error_not_connected)
-            val update = chatterLabelsUpdate(loaded, edited)
+            val update = chatterLabelsUpdate(loaded, edited, assignmentEdits, Instant.now())
             val files = buildMap {
                 put(LABELS_FILE, formatChatterLabelsJson(update.labels))
                 update.assignments?.let { put(ASSIGNMENTS_FILE, formatChatterLabelsJson(it)) }
@@ -247,16 +255,12 @@ internal fun parseChatterLabels(
         val userId = assignment.optString("userId")
         val icon = icons[assignment.optString("labelId")]
         if (userId.isNotBlank() && icon != null) {
-            val assignedAt = instantMillisOrNull(assignment.optString("assignedAt"))
-            val channel = parseChatterAssignmentChannel(assignment.optJSONObject("channel"))
             result.getOrPut(userId) { mutableListOf() }.add(
                 ChatterLabelIcon(
                     id = icon.id,
                     name = icon.name,
                     image = icon.image,
-                    assignedAtMillis = assignedAt,
-                    comment = chatterAssignmentComment(assignment),
-                    channel = channel,
+                    assignment = parseChatterLabelAssignmentInfo(assignment),
                 ),
             )
         }

@@ -6,122 +6,128 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import name.alexwayfer.customtv.R
+import name.alexwayfer.customtv.data.ChatterAssignmentEdit
 import name.alexwayfer.customtv.data.ChatterLabelAssignee
-import name.alexwayfer.customtv.ui.UiText
-import name.alexwayfer.customtv.ui.asString
 import name.alexwayfer.customtv.ui.components.ChatterAssignmentCommentField
+import name.alexwayfer.customtv.ui.components.ChatterAssignmentFlagsRow
+import name.alexwayfer.customtv.ui.watch.notices.NoticeExpandArrow
 
-/** The extension's comment toggle beside a chatter, and an inline editor that keeps its draft after a failed save. */
+/** The extension's chevron disclosure beside a chatter, and inline fields saved via the page's Save button. */
 @Composable
 internal fun ChatterLabelAssigneeComment(
     assignee: ChatterLabelAssignee,
+    edit: ChatterAssignmentEdit,
     enabled: Boolean,
-    onSave: suspend (String) -> UiText?,
+    onEditChange: (ChatterAssignmentEdit) -> Unit,
+    onSubmit: () -> Unit = {},
     commentSuggestions: List<String> = emptyList(),
-    content: @Composable RowScope.() -> Unit,
+    removedCommentSuggestions: List<String> = emptyList(),
+    content: @Composable RowScope.(expanded: Boolean) -> Unit,
 ) {
-    var expanded by rememberSaveable(assignee.comment) { mutableStateOf(assignee.comment.isNotEmpty()) }
-    var edited by rememberSaveable { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<UiText?>(null) }
-    val comment = edited ?: assignee.comment
-    val scope = rememberCoroutineScope()
+    val hasSavedDetails = assignee.comment.isNotEmpty() ||
+        assignee.removedComment.isNotEmpty() ||
+        assignee.faded ||
+        assignee.removed
+    var expanded by rememberSaveable(assignee.userId, hasSavedDetails) { mutableStateOf(hasSavedDetails) }
+    var removedCommentDraft by rememberSaveable(assignee.userId, assignee.removedComment) {
+        mutableStateOf(assignee.removedComment)
+    }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            content()
-            IconToggleButton(
-                checked = expanded,
-                onCheckedChange = { expanded = it },
-                enabled = enabled && !saving,
+            content(expanded)
+            IconButton(
+                onClick = { expanded = !expanded },
+                enabled = enabled,
             ) {
-                Icon(
-                    painter = painterResource(
-                        if (expanded) R.drawable.ic_chat_bubble else R.drawable.ic_chat_bubble_outline,
-                    ),
-                    contentDescription = stringResource(R.string.chatter_labels_comment_toggle, assignee.shownName),
+                NoticeExpandArrow(
+                    expanded = expanded,
+                    contentDescription = stringResource(R.string.chatter_labels_details_toggle, assignee.shownName),
+                    tint = LocalContentColor.current,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
         AnimatedVisibility(visible = expanded) {
-            AssigneeCommentEditor(
+            AssigneeDetailsEditor(
                 assignee = assignee,
-                comment = comment,
-                enabled = enabled && !saving,
-                error = error,
+                edit = edit,
+                removedCommentDraft = if (edit.removed) edit.removedComment else removedCommentDraft,
+                enabled = enabled,
                 commentSuggestions = commentSuggestions,
-                onChange = { edited = it; error = null },
-                onSave = {
-                    saving = true
-                    error = null
-                    scope.launch {
-                        try {
-                            error = onSave(comment)
-                            if (error == null) {
-                                edited = null
-                                expanded = comment.isNotEmpty()
-                            }
-                        } finally {
-                            saving = false
-                        }
-                    }
+                removedCommentSuggestions = removedCommentSuggestions,
+                onEditChange = { next ->
+                    if (next.removed) removedCommentDraft = next.removedComment
+                    onEditChange(next)
                 },
+                onRemovedToggle = { nextRemoved ->
+                    onEditChange(
+                        edit.copy(
+                            removed = nextRemoved,
+                            faded = false,
+                            removedComment = if (nextRemoved) removedCommentDraft else "",
+                        ),
+                    )
+                },
+                onSubmit = onSubmit,
             )
         }
     }
 }
 
 @Composable
-private fun AssigneeCommentEditor(
+private fun AssigneeDetailsEditor(
     assignee: ChatterLabelAssignee,
-    comment: String,
+    edit: ChatterAssignmentEdit,
+    removedCommentDraft: String,
     enabled: Boolean,
-    error: UiText?,
     commentSuggestions: List<String>,
-    onChange: (String) -> Unit,
-    onSave: () -> Unit,
+    removedCommentSuggestions: List<String>,
+    onEditChange: (ChatterAssignmentEdit) -> Unit,
+    onRemovedToggle: (Boolean) -> Unit,
+    onSubmit: () -> Unit,
 ) {
     Column(Modifier.padding(bottom = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        ChatterAssignmentCommentField(
+            value = edit.comment,
+            subject = assignee.shownName,
+            enabled = enabled,
+            onValueChange = { onEditChange(edit.copy(comment = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            suggestions = commentSuggestions,
+            onDone = onSubmit,
+        )
+        ChatterAssignmentFlagsRow(
+            faded = edit.faded,
+            removed = edit.removed,
+            enabled = enabled,
+            onFadedChange = { onEditChange(edit.copy(faded = it)) },
+            onRemovedChange = onRemovedToggle,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        AnimatedVisibility(visible = edit.removed) {
             ChatterAssignmentCommentField(
-                value = comment,
+                value = removedCommentDraft,
                 subject = assignee.shownName,
-                enabled = enabled,
-                onValueChange = onChange,
-                modifier = Modifier.weight(1f),
-                suggestions = commentSuggestions,
-            )
-            IconButton(enabled = enabled && comment != assignee.comment, onClick = onSave) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_save),
-                    contentDescription = stringResource(R.string.chatter_labels_save),
-                )
-            }
-        }
-        error?.let {
-            Text(
-                text = it.asString(),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled && edit.removed,
+                onValueChange = { onEditChange(edit.copy(removedComment = it)) },
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                suggestions = removedCommentSuggestions,
+                labelRes = R.string.chatter_labels_removal_reason,
+                descriptionRes = R.string.chatter_labels_removal_reason_for,
+                onDone = onSubmit,
             )
         }
     }

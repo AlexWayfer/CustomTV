@@ -8,8 +8,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import name.alexwayfer.customtv.data.ChatterAssignmentChannel
 import name.alexwayfer.customtv.data.ChatterLabelAssignee
+import name.alexwayfer.customtv.data.ChatterLabelAssignmentInfo
+import name.alexwayfer.customtv.data.ChatterLabelRemovalInfo
 import name.alexwayfer.customtv.ui.ComposeHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,7 +56,6 @@ class ChatterLabelAssigneesTouchTest {
                 enabled = enabled,
                 onChatterTap = { tapped += it.userId },
                 onChatterDelete = { deleted += it.userId },
-                onCommentSave = { _, _ -> null },
             )
         }
     }
@@ -99,5 +101,43 @@ class ChatterLabelAssigneesTouchTest {
                 it.item.fontWeight == FontWeight.SemiBold && text.text.substring(it.start, it.end) == "@forsen"
             },
         )
+    }
+
+    @Test
+    fun `splits active and removed counts and strikes through removed chatter names`() {
+        val assignees = listOf(
+            ChatterLabelAssignee("1", login = "anna", displayName = "Anna", assignedAtMillis = null),
+            ChatterLabelAssignee(
+                userId = "2",
+                login = "bob",
+                displayName = "Bob",
+                info = ChatterLabelAssignmentInfo(
+                    removal = ChatterLabelRemovalInfo(
+                        removedAtMillis = null,
+                        channel = ChatterAssignmentChannel("9", "nymn"),
+                    ),
+                ),
+            ),
+        )
+        compose.setContent {
+            ChatterLabelAssignees(
+                assignees = assignees,
+                searching = false,
+                enabled = true,
+                onChatterTap = {},
+                onChatterDelete = {},
+            )
+        }
+
+        compose.onNodeWithText("Assigned to 1 chatter (+1 removed)").performClick()
+        val bobText = compose.onNodeWithText("Bob", substring = true).fetchSemanticsNode()
+            .config[SemanticsProperties.Text].single()
+        assertTrue(
+            bobText.spanStyles.any {
+                it.item.textDecoration == TextDecoration.LineThrough &&
+                    bobText.text.substring(it.start, it.end) == "Bob"
+            },
+        )
+        assertTrue(bobText.text.contains("removed on @nymn"))
     }
 }

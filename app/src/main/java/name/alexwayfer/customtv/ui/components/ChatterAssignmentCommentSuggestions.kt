@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import java.util.Locale
+import name.alexwayfer.customtv.data.ChatterLabelAssignee
 import name.alexwayfer.customtv.data.ChatterLabelIcon
 
 private class CommentBucket(
@@ -20,20 +21,44 @@ private class CommentBucket(
 internal fun chatterLabelCommentSuggestions(
     labelsByUserId: Map<String, List<ChatterLabelIcon>>,
     labelId: String,
-): List<String> {
-    val buckets = mutableMapOf<String, CommentBucket>()
-    for (labels in labelsByUserId.values) {
-        for (label in labels) {
-            val text = label.comment.trim()
-            if (label.id != labelId || text.isEmpty()) continue
-            val bucket = buckets.getOrPut(text.lowercase(Locale.ROOT)) { CommentBucket() }
-            bucket.count++
-            bucket.variants[text] = (bucket.variants[text] ?: 0) + 1
-            val assignedAt = label.assignedAtMillis ?: Long.MIN_VALUE
-            if (assignedAt >= bucket.latestAt) {
-                bucket.latestAt = assignedAt
-                bucket.latestText = text
+    removed: Boolean = false,
+): List<String> = collectCommentSuggestions(
+    labelsByUserId.values.asSequence().flatten()
+        .filter { it.id == labelId }
+        .map { label ->
+            if (removed) {
+                label.removedComment to (label.removedAtMillis ?: label.assignedAtMillis)
+            } else {
+                label.comment to label.assignedAtMillis
             }
+        },
+)
+
+internal fun chatterLabelAssigneeCommentSuggestions(
+    assignees: List<ChatterLabelAssignee>,
+    removed: Boolean = false,
+): List<String> = collectCommentSuggestions(
+    assignees.asSequence().map { assignee ->
+        if (removed) {
+            assignee.removedComment to (assignee.removedAtMillis ?: assignee.assignedAtMillis)
+        } else {
+            assignee.comment to assignee.assignedAtMillis
+        }
+    },
+)
+
+private fun collectCommentSuggestions(entries: Sequence<Pair<String, Long?>>): List<String> {
+    val buckets = mutableMapOf<String, CommentBucket>()
+    for ([rawText, timestampMillis] in entries) {
+        val text = rawText.trim()
+        if (text.isEmpty()) continue
+        val bucket = buckets.getOrPut(text.lowercase(Locale.ROOT)) { CommentBucket() }
+        bucket.count++
+        bucket.variants[text] = (bucket.variants[text] ?: 0) + 1
+        val at = timestampMillis ?: Long.MIN_VALUE
+        if (at >= bucket.latestAt) {
+            bucket.latestAt = at
+            bucket.latestText = text
         }
     }
     return buckets.values

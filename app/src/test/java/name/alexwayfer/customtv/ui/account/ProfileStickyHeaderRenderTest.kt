@@ -31,16 +31,18 @@ class ProfileStickyHeaderRenderTest {
     @Test
     fun `the header lays out open and folded at any size, narrower than its avatar too`() {
         compose.renderAtEdgeSizes {
-            listOf(0, FOLDED_SCROLL_PX).forEach { scroll ->
-                ProfileStickyHeader(
-                    headerTop = 80.dp,
-                    barNameScale = 0.8f,
-                    roomForMenu = true,
-                    scroll = { scroll },
-                    avatar = { Box(Modifier.size(80.dp)) },
-                    name = { Text("A display name long enough to wrap") },
-                    details = { Text("12K followers · Last live 2 days ago") },
-                )
+            listOf(0, 1, 2).forEach { endButtons ->
+                listOf(0, FOLDED_SCROLL_PX).forEach { scroll ->
+                    ProfileStickyHeader(
+                        headerTop = 80.dp,
+                        barNameScale = 0.8f,
+                        endButtons = endButtons,
+                        scroll = { scroll },
+                        avatar = { Box(Modifier.size(80.dp)) },
+                        name = { Text("A display name long enough to wrap") },
+                        details = { Text("12K followers · Last live 2 days ago") },
+                    )
+                }
             }
         }
     }
